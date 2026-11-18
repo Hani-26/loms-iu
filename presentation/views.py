@@ -57,6 +57,7 @@ def index(request: HttpRequest) -> HttpResponse:
     actor = service.actor(request.user.pk)
     role = actor.role
     return render(request, "index.html", {
+        "can_manage_accounts": actor.has_role("administrator"),
         "is_instructor": role == "instructor",
         "has_instructor_dashboard": actor.has_role("instructor"),
         "offerings": service.offerings(request.user.pk),
