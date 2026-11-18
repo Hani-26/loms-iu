@@ -507,3 +507,11 @@ CATALOG.update({'البحث عن مقرر أو شعبة أو مدرس': 'Find a 
  'مدرس الشعبة': 'Section instructor'})
 
 CATALOG["أسئلة الاختيار المتعدد تحتاج إجابات الطلاب للتصحيح التلقائي؛ استخدم استيراد درجات الأسئلة لإجاباتها."] = "MCQ questions need student responses for automatic marking. Use Import question marks for those responses."
+
+CATALOG.update({
+    "إضافة طالب": "Add student", "إضافة الطالب": "Add student",
+    "الرقم الجامعي": "University ID", "اسم الطالب": "Student name", "حالة الطالب": "Student status",
+    "تمت إضافة الطالب إلى الشعبة.": "Student added to the section.",
+    "الطالب مسجل بالفعل في هذه الشعبة.": "This student is already enrolled in this section.",
+    "إضافة الطلاب واستيرادهم متاحان لمدرس الشعبة المعيّن. أنت تعرض الشعبة دون صلاحية تعديل قائمتها.": "The assigned section instructor can add or import students. You are viewing this section without roster editing access.",
+})

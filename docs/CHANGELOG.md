@@ -46,3 +46,5 @@ Added bilingual hover and keyboard-focus tooltips for shared button controls. To
 ## 2026-11-18
 
 Fixed reviewer course listing, account-layer dependency violations and atomic account creation. Added Arabic account labels, search/filter/pagination, course staffing editor, export progress and content-derived caching, rectangular mark paste preview, student status filters, course search, submission summary, review queue filtering, reopening change summary, and explicit Blackboard export column mapping. Extended setup preview and module/diagram documentation. Verification and remaining limits are recorded in QUALITY_FOLLOWUP.md.
+
+Added bilingual manual student entry for assigned instructors using the existing transactional roster rules. Duplicate additions preserve existing enrollment status. Read-only viewers see why roster controls are unavailable.

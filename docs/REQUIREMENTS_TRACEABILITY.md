@@ -125,3 +125,5 @@ Supporting code for these amendments is justified by DESIGN DECISION D8; it is n
 | Browser interactions and mobile layout | Existing browser UI | Browser review documented in QUALITY_FOLLOWUP.md | See verification limits |
 
 New code implements the user's audit-follow-up request and the original supporting calculation, workflow and import rules. It introduces no new account role or database field.
+
+| Manual student entry (user request 2026-11-18; supports FR9) | StudentForm, student_add, ImportService.add_student | test_manual_student_http_and_duplicate_preserves_status; test_manual_student_rejects_conflicts_and_locked_reports | Implemented |

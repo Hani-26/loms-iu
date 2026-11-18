@@ -707,6 +707,7 @@ Imports are upserts; rejected files restore the entire pre-import database state
 - `_preview(group: Any, rows: list[dict]): dict` — Compare uploaded identities with the current section and shared roster.
 - `confirm(user_id: int, offering_id: int, section_id: int, preview: dict): int` — Reauthorize and reject stale previews before the atomic import.
 - `import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int` — Parse inside the authorized write boundary, commit all records together.
+- `add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None` — Add one student without overwriting an existing enrollment or status.
 
 ## `services/setup_reuse.py`
 
@@ -909,6 +910,11 @@ One explicit department-selected section assignment.
 Capture an action, accountable owner and follow-up date.
 
 
+### `StudentForm`
+
+Manual roster entry preserves student IDs as text.
+
+
 ## `presentation/i18n.py`
 
 Bilingual interface catalog; entered course content and Arabic exports stay unchanged.
@@ -1040,6 +1046,10 @@ Review calculated completion and overrides before course submission.
 ### `report_changes(request: Any, offering_id: Any): Any`
 
 Read the latest reopening reason and subsequent audited changes.
+
+### `student_add(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
+
+Manually enroll a student through the same transactional roster rules.
 
 ## `config/__init__.py`
 

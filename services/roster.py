@@ -98,3 +98,20 @@ class ImportService(BaseService):
             self.update_automatic_grades(actor, offering_id, section_id)
             self.changed(offering_id, section_id)
             return count
+
+    def add_student(self, user_id: int, offering_id: int, section_id: int, student: RosterRow) -> None:
+        """Add one student without overwriting an existing enrollment or status."""
+        import csv
+        stream = StringIO()
+        writer = csv.writer(stream)
+        writer.writerow(("number", "name", "status"))
+        writer.writerow((student.number, student.name, student.status))
+        rows = [asdict(row) for row in parse_roster("student.csv", stream.getvalue().encode("utf-8"))]
+        with self.writing(user_id, offering_id, (Role.INSTRUCTOR,), section_id) as (actor, snapshot):
+            group = self.group(snapshot, section_id)
+            if any(learner.number == rows[0]["number"] for learner in group.learners):
+                raise ValueError("الطالب مسجل بالفعل في هذه الشعبة.")
+            self._preview(group, rows)
+            self.repository.import_roster(section_id, rows)
+            self.update_automatic_grades(actor, offering_id, section_id)
+            self.changed(offering_id, section_id)

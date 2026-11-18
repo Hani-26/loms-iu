@@ -124,3 +124,11 @@ class ImprovementForm(ArabicForm):
     action = forms.CharField(label="إجراء التحسين", max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
     owner = forms.CharField(label="مسؤول التنفيذ", max_length=160)
     follow_up = forms.DateField(label="تاريخ المتابعة (ميلادي)", widget=forms.DateInput(attrs={"type": "date"}))
+
+class StudentForm(ArabicForm):
+    """Manual roster entry preserves student IDs as text."""
+    number = forms.CharField(label="الرقم الجامعي", max_length=40)
+    name = forms.CharField(label="اسم الطالب", max_length=200)
+    status = forms.ChoiceField(label="حالة الطالب", initial="active", choices=[
+        ("active", "منتظم"), ("withdrawn", "منسحب"), ("denied", "محروم"),
+        ("incomplete", "غير مكتمل"), ("continuing", "مستمر")])

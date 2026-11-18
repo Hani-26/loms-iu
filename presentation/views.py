@@ -9,7 +9,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from domain.objects import MarkSpec, Objective, QuestionSpec, Role
+from domain.objects import RosterRow, MarkSpec, Objective, QuestionSpec, Role
 from domain.rules import require_role
 from services.course import CourseService
 from services.trash import TrashService
@@ -25,7 +25,7 @@ from services.teaching import TeachingService
 from services.trash import TrashService
 from services.setup_reuse import SetupReuseService
 from services.workflow import WorkflowService
-from .forms import AssessmentForm, NarrativeForm, OutcomeForm, QuestionForm, ReopenForm, RosterForm
+from .forms import StudentForm, AssessmentForm, NarrativeForm, OutcomeForm, QuestionForm, ReopenForm, RosterForm
 from .forms import ImprovementForm, SubjectForm, SectionFormSet
 from .i18n import ui_text, error_text
 from .submission_links import issue_links
@@ -142,7 +142,7 @@ def section(request: HttpRequest, offering_id: int, section_id: int) -> HttpResp
     """Assigned section's roster, marks, assessments, and grade entry."""
     data = ReportService().section(request.user.pk, offering_id, section_id)
     data["issue_links"] = issue_links(data)
-    data.update(assessment_form=AssessmentForm(), roster_form=RosterForm(), grade_choices=("A+", "A", "B+", "B", "C+", "C", "D+", "D", "F"))
+    data.update(student_form=StudentForm(), assessment_form=AssessmentForm(), roster_form=RosterForm(), grade_choices=("A+", "A", "B+", "B", "C+", "C", "D+", "D", "F"))
     return render(request, "section.html", data)
 
 
@@ -367,3 +367,26 @@ def submission_review(request, offering_id):
 def report_changes(request, offering_id):
     """Read the latest reopening reason and subsequent audited changes."""
     return render(request, "report_changes.html", ReportService().changes_since_reopen(request.user.pk, offering_id))
+
+@login_required
+@require_POST
+@handled
+def student_add(request: HttpRequest, offering_id: int, section_id: int) -> HttpResponse:
+    """Manually enroll a student through the same transactional roster rules."""
+    data = ReportService().section(request.user.pk, offering_id, section_id)
+    require_role(data["actor"], Role.INSTRUCTOR)
+    from domain.rules import editable
+    editable(data["snapshot"])
+    form = StudentForm(request.POST)
+    if form.is_valid():
+        try:
+            ImportService().add_student(request.user.pk, offering_id, section_id, RosterRow(**form.cleaned_data))
+        except ValueError as exc:
+            form.add_error(None, error_text(exc))
+        else:
+            messages.success(request, ui_text("تمت إضافة الطالب إلى الشعبة."))
+            return redirect("section", offering_id=offering_id, section_id=section_id)
+    data["issue_links"] = issue_links(data)
+    data.update(student_form=form, assessment_form=AssessmentForm(), roster_form=RosterForm(),
+                grade_choices=("A+", "A", "B+", "B", "C+", "C", "D+", "D", "F"))
+    return render(request, "section.html", data, status=400)

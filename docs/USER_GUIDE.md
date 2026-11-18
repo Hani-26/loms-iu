@@ -87,3 +87,9 @@ Roster import: upload CSV/XLSX and select Preview changes. Review Add / Update s
 - رئيس القسم — صفِّ قائمة المراجعة بحسب الحالة، وافتح التقرير لمراجعته واعتماده. تعرض صفحة «التغييرات بعد إعادة الفتح» السبب وأحدث مئة تغيير مع العدد الإجمالي.
 
 Blackboard scope — The mapped importer accepts numeric marks for manually marked questions and final letter grades. MCQ numeric scores are rejected, because the current MCQ model calculates marks from student responses. Use the existing question import for MCQ responses.
+
+## Manual student entry — 18 November 2026
+
+Assigned instructors can open their section and use Add student / إضافة طالب. Enter the university ID, student name and enrollment status, then save. IDs preserve leading zeroes. Existing section enrollments cannot be overwritten through this form. Name conflicts and enrollment in another section of the same offering are rejected. Submitted course reports and approved reports remain read-only.
+
+يمكن للمدرس المعيّن للشعبة إضافة طالب يدوياً بإدخال الرقم الجامعي والاسم والحالة. لا تؤدي محاولة إضافة طالب موجود إلى تغيير حالته أو درجاته.

@@ -73,3 +73,5 @@ DESIGN DECISION — User-requested aesthetic refinement: shared CSS tokens, logi
 - DESIGN DECISION — The reopening summary shows the latest 100 audited changes and the total count to keep rendering bounded.
 
 Blackboard scope — The mapped importer accepts numeric marks for manually marked questions and final letter grades. MCQ numeric scores are rejected, because the current MCQ model calculates marks from student responses. Use the existing question import for MCQ responses.
+
+DESIGN DECISION — Manual student entry reuses the validated RosterRow import path under the offering lock. It adds an enrollment and rejects an existing enrollment instead of treating Add as an update.

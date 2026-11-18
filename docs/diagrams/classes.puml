@@ -258,6 +258,7 @@ class ImportService {
   -_preview(group: Any, rows: list[dict]): dict
   +confirm(user_id: int, offering_id: int, section_id: int, preview: dict): int
   +import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int
+  +add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None
 }
 BaseService <|-- ImportService
 class SetupReuseService {
