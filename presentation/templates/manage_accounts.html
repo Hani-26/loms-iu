@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
+<section class="card p-4 mb-4"><h1 class="h3">Manage accounts</h1><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Username</th><th>Name</th><th>Roles</th><th>Status</th><th></th></tr></thead><tbody>{% for account in accounts %}<tr><td>{{ account.username }}</td><td>{{ account.get_full_name|default:"—" }}</td><td>{% for role in account.loms_role.all %}{{ role.get_role_display }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{% if account.is_active %}Active{% else %}Inactive{% endif %}</td><td><a class="btn btn-outline-primary btn-sm" href="{% url 'edit_account' account.pk %}">Edit account</a></td></tr>{% endfor %}</tbody></table></div></section>
 <div class="page-heading"><p class="eyebrow">Account management</p><h1>Create an account</h1><p class="text-secondary">Add a team member and choose their role in LOMS.</p></div>
 <section class="card p-4 form-panel" style="max-width:720px">
 <form method="post">{% csrf_token %}{{ form.non_field_errors }}

@@ -6,7 +6,7 @@ from django.urls import path
 from django.urls import reverse_lazy
 from django.views.i18n import set_language
 from presentation import views
-from presentation.accounts import manage_accounts
+from presentation.accounts import manage_accounts, edit_account
 from presentation import diagrams
 from presentation.marks_import import marks_import
 from presentation.roster_import import roster_import
@@ -22,6 +22,7 @@ def healthcheck(request):
 
 
 urlpatterns = [
+    path("accounts/manage/<int:user_id>/", edit_account, name="edit_account"),
     path("accounts/manage/", manage_accounts, name="manage_accounts"),
     path("healthz/", healthcheck, name="healthcheck"),
     path("professor/diagrams/", diagrams.workspace, name="diagrams"),

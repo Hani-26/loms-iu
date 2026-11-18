@@ -32,3 +32,69 @@ class AccountManagementTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.admin)
         self.assertEqual(client.post("/accounts/manage/", {}).status_code, 403)
+
+
+    def test_edit_details_roles_password_and_keep_password(self):
+        self.client.force_login(self.admin)
+        url = f"/accounts/manage/{self.instructor.pk}/"
+        data = {"username": "renamed", "first_name": "Demo", "last_name": "Teacher", "email": "demo@example.com", "is_active": "on", "roles": ["instructor", "coordinator"], "password": "Updated!98341"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.instructor.refresh_from_db()
+        self.assertTrue(self.instructor.check_password(data["password"]))
+        self.assertEqual(self.instructor.username, "renamed")
+        self.assertEqual(self.instructor.email, "demo@example.com")
+        self.assertEqual(set(self.instructor.loms_role.values_list("role", flat=True)), {"instructor", "coordinator"})
+        data["password"] = ""
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.instructor.refresh_from_db()
+        self.assertTrue(self.instructor.check_password("Updated!98341"))
+
+    def test_edit_and_delete_require_admin(self):
+        self.client.force_login(self.instructor)
+        url = f"/accounts/manage/{self.admin.pk}/"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.post(url, {"action": "delete", "confirm_username": "admin"}).status_code, 403)
+
+    def test_delete_confirmation_and_self_protection(self):
+        self.client.force_login(self.admin)
+        url = f"/accounts/manage/{self.instructor.pk}/"
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.post(url, {"action": "delete", "confirm_username": "wrong"}).status_code, 200)
+        self.assertTrue(get_user_model().objects.filter(pk=self.instructor.pk).exists())
+        self.assertEqual(self.client.post(url, {"action": "delete", "confirm_username": "teacher"}).status_code, 302)
+        self.assertFalse(get_user_model().objects.filter(pk=self.instructor.pk).exists())
+        self.assertEqual(self.client.post(f"/accounts/manage/{self.admin.pk}/", {"action": "delete", "confirm_username": "admin"}).status_code, 200)
+        self.assertTrue(get_user_model().objects.filter(pk=self.admin.pk).exists())
+
+    def test_invalid_edit_is_atomic_and_self_demotion_blocked(self):
+        self.client.force_login(self.admin)
+        url = f"/accounts/manage/{self.instructor.pk}/"
+        data = {"username": "admin", "roles": ["coordinator"], "is_active": "on"}
+        self.assertEqual(self.client.post(url, data).status_code, 200)
+        self.instructor.refresh_from_db()
+        self.assertEqual(self.instructor.username, "teacher")
+        self.assertEqual(list(self.instructor.loms_role.values_list("role", flat=True)), ["instructor"])
+        data["roles"] = ["instructor"]
+        self.assertEqual(self.client.post(f"/accounts/manage/{self.admin.pk}/", data).status_code, 200)
+        self.assertTrue(self.admin.loms_role.filter(role="administrator").exists())
+
+
+    def test_linked_account_deletion_preserves_records(self):
+        from repository.models import CourseOffering
+        course = CourseOffering.objects.create(course_code="DEMO", hijri_year=1447, semester=1, coordinator=self.instructor)
+        self.client.force_login(self.admin)
+        response = self.client.post(f"/accounts/manage/{self.instructor.pk}/", {"action": "delete", "confirm_username": "teacher"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "linked to courses or audit history")
+        self.assertTrue(CourseOffering.objects.filter(pk=course.pk).exists())
+        self.assertTrue(get_user_model().objects.filter(pk=self.instructor.pk).exists())
+
+    def test_edit_csrf_and_password_validation(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        url = f"/accounts/manage/{self.instructor.pk}/"
+        self.assertEqual(client.post(url, {"action": "delete"}).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(url, {"username": "changed", "roles": ["instructor"], "password": "123", "is_active": "on"}).status_code, 200)
+        self.instructor.refresh_from_db()
+        self.assertEqual(self.instructor.username, "teacher")
