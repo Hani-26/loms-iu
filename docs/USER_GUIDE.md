@@ -65,3 +65,25 @@ English: My classes shows only your assigned sections. Continue opens the next r
 Roster import: upload CSV/XLSX and select Preview changes. Review Add / Update status / Unchanged rows, then Confirm and save roster. Cancel saves nothing. If the preview expires or the roster changes, upload again. Omitted students are retained.
 
 استيراد الطلاب: ارفع ملف CSV أو Excel ثم اختر معاينة التغييرات. راجع الإضافات وتحديث الحالات ثم أكد الحفظ. الإلغاء لا يحفظ شيئاً. أعد المعاينة عند انتهاء صلاحيتها أو تغير القائمة. لا يحذف الاستيراد الطلاب غير المذكورين.
+
+
+## Faculty usability update — 18 November 2026
+
+### English
+
+- Administrator — Open a course, choose Assign instructors and coordinator, review every section and save. Changed staffing on an editable report resets sign-offs for review. Manage accounts remains in the profile menu and now supports search, role/status filters and 25 accounts per page.
+- Instructor — On a section's marks table, focus a cell and paste an Excel rectangle. Review old/new values and apply, then Save marks. Blank cells preserve existing entries. Filters include denied, incomplete and continuing students.
+- Instructor — Choose Import Blackboard grades. Upload CSV, TSV or XLSX, select the student-ID column, map question columns or the final letter grade, preview and confirm. Ignore unrelated columns. An assessment total cannot supply question marks. Keep student IDs as text. Unknown/duplicate students or invalid marks reject the preview. Blank cells preserve data. Imported letter grades become manual overrides.
+- Coordinator — Use Review report before submission to check sections, student counts, manual overrides, outcomes and comments. Existing blocker links lead to the relevant editor.
+- Head — Filter the review queue by state. Use Review and approve report to open the report actions. Changes since reopening shows the latest reopening reason and up to 100 subsequent changes.
+- Reports — A progress message appears during downloads. Unchanged reports can reuse a cached result for five minutes. A changed report generates a fresh export.
+
+### العربية
+
+- مسؤول النظام — افتح المقرر ثم «تعيين المدرسين والمنسق». راجع جميع الشعب واحفظ. تغيير طاقم المقرر القابل للتعديل يلغي تقديم الشعب لمراجعتها مجدداً. تدعم إدارة الحسابات البحث والتصفية حسب الدور والحالة.
+- المدرس — حدد خلية في جدول الدرجات والصق نطاق Excel. راجع القيم السابقة والجديدة ثم طبّق واضغط حفظ الدرجات. الخلايا الفارغة تحتفظ بقيمها. تتوفر تصفية المحرومين وغير المكتملين والمستمرين.
+- المدرس — افتح «استيراد درجات Blackboard»، وارفع الملف ثم حدد عمود رقم الطالب وأعمدة درجات الأسئلة أو التقدير الحرفي. راجع المعاينة ثم أكد الحفظ. احفظ أرقام الطلاب كنص. إجمالي الاختبار لا يكفي لاستخراج درجات أسئلته. التقديرات المستوردة تحفظ كتعديلات يدوية.
+- المنسق — افتح «مراجعة التقرير قبل التقديم» لمراجعة الشعب والأعداد والتقديرات المعدلة والمخرجات والتعليقات. روابط المتطلبات تنقلك إلى موضع التصحيح.
+- رئيس القسم — صفِّ قائمة المراجعة بحسب الحالة، وافتح التقرير لمراجعته واعتماده. تعرض صفحة «التغييرات بعد إعادة الفتح» السبب وأحدث مئة تغيير مع العدد الإجمالي.
+
+Blackboard scope — The mapped importer accepts numeric marks for manually marked questions and final letter grades. MCQ numeric scores are rejected, because the current MCQ model calculates marks from student responses. Use the existing question import for MCQ responses.

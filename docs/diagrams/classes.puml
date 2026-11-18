@@ -172,6 +172,22 @@ Offering identity: course_code + hijri_year + semester.
 ORM save/full_clean are inherited; omitted from each box.
 end note
 package "Application services and repositories" {
+class AccountService {
+  +__init__(): Any
+  +can_manage(user_id: int): bool
+  +authorize(actor_id: int): None
+  +get(actor_id: int, user_id: int): Any
+  +accounts(actor_id: int, query: str, role: str, status: str): Any
+  +validate_roles(roles: Any): None
+  +create(actor_id: int, values: dict): int
+  +update(actor_id: int, user_id: int, values: dict): Any
+  +delete(actor_id: int, user_id: int, confirmation: str): None
+}
+class AssignmentService {
+  +details(user_id: int, offering_id: int): dict
+  +save(user_id: int, offering_id: int, coordinator_id: int, sections: dict[int, int]): None
+}
+BaseService <|-- AssignmentService
 class BaseService {
   +__init__(repository: DjangoRepository | None): None
   +actor(user_id: int): Actor
@@ -183,6 +199,11 @@ class BaseService {
   +changed(offering_id: int, section_id: int | None): None
   +group(snapshot: Snapshot, section_id: int): Group
 }
+class BlackboardImportService {
+  +preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any): Any
+  +confirm_columns(user_id: Any, offering_id: Any, section_id: Any, preview: Any): Any
+}
+MarksImportService <|-- BlackboardImportService
 class CourseService {
   +add_domain(user_id: int, offering_id: int, names: dict[str, str]): str
   +save_outcome(user_id: int, offering_id: int, outcome: Objective): int
@@ -225,10 +246,11 @@ class ProvisionService {
 }
 BaseService <|-- ProvisionService
 class ReportService {
-  +offerings(user_id: int): list[dict]
+  +offerings(user_id: int, filters: dict | None): list[dict]
   +dashboard(user_id: int): dict
   +report(user_id: int, offering_id: int): dict
   +section(user_id: int, offering_id: int, section_id: int): dict
+  +changes_since_reopen(user_id: int, offering_id: int): dict
 }
 BaseService <|-- ReportService
 class ImportService {
@@ -276,7 +298,7 @@ class DjangoRepository {
   +identity(user_id: int): dict
   +locked(offering_id: int): Iterator[None]
   +report_names(user_ids: set[int]): dict[int, str]
-  +offerings(actor: dict): list[dict]
+  +offerings(actor: dict, filters: dict | None): list[dict]
   +instructor_dashboard(user_id: int): list[dict]
   +snapshot(offering_id: int): dict
   +audit(actor_id: int, offering_id: int, change: dict): None
@@ -298,6 +320,7 @@ class DjangoRepository {
   +improvement_actions(offering_id: Any): Any
   +previous_improvement_actions(prior_id: Any): Any
   +save_improvement_action(outcome_id: Any, values: Any): Any
+  +reopened_changes(offering_id: int): dict
 }
 class ProvisionRepository {
   +assignment_choices(): dict
@@ -311,9 +334,21 @@ class TrashRepository {
   +purge(actor: Any, offering_id: int): None
   +change(actor: Any): Any
 }
+class AccountRepository {
+  +can_manage(user_id: int): bool
+  +get(user_id: int): Any
+  +list(query: str, role: str, status: str): Any
+  +create(values: dict): int
+  +update(actor_id: int, user_id: int, values: dict): Any
+  +delete(actor_id: int, user_id: int, confirmation: str): None
+  +assignment_choices(): dict
+  +assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None
+}
 }
 BaseService --> DjangoRepository : repository
 ProvisionService --> ProvisionRepository
+AccountService --> AccountRepository
+AssignmentService --> AccountRepository
 DjangoRepository ..> CourseOffering
 DjangoRepository ..> AuditEntry
 package "Enumerations (domain.objects)" {

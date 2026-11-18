@@ -1,4 +1,5 @@
 """Verify pilot workflows and their access boundaries."""
+from decimal import Decimal
 from repository import models
 from services.improvement import ImprovementService
 from services.setup_reuse import SetupReuseService
@@ -60,3 +61,26 @@ def test_improvement_is_locked_on_approval_and_visible_in_next_offering(course, 
     result = ImprovementService().follow_up(prior.coordinator_id, target.id, target.outcomes.get().id)
     assert result["previous"]["owner"] == "Coordinator"
     assert result["previous"]["outcome__actual"] == 70
+
+
+def test_reviewer_dashboard_lists_only_openable_reports(course, client):
+    client.force_login(course["users"]["quality_reviewer"])
+    assert client.get("/").context["offerings"] == []
+    approve(course)
+    response = client.get("/")
+    assert len(response.context["offerings"]) == 1
+    assert client.get(f"/courses/{course['offering'].id}/").status_code == 200
+
+def test_post_reopen_change_summary(course, client):
+    from services.workflow import WorkflowService
+    from services.teaching import TeachingService
+    from domain.objects import MarkSpec
+    approve(course)
+    WorkflowService().reopen(course["users"]["administrator"].pk, course["offering"].pk, "Faculty review")
+    TeachingService().save_marks(course["users"]["instructor"].pk, course["offering"].pk, course["sections"][0].pk,
+                                 [MarkSpec(course["enrollments"][0].pk, course["questions"][0].pk, Decimal(9))])
+    client.force_login(course["users"]["department_head"])
+    response = client.get(f"/courses/{course['offering'].pk}/changes/")
+    assert response.status_code == 200
+    assert response.context["total"] > 0
+    assert response.context["reopened"]["reason"] == "Faculty review"

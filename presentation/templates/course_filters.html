@@ -1,0 +1,5 @@
+{% load ui %}<form method="get" class="card p-3 mb-4"><div class="row g-3 align-items-end">
+<div class="col-md-6"><label for="course-search" class="form-label">{% ui 'البحث عن مقرر أو شعبة أو مدرس' %}</label><input id="course-search" class="form-control" name="q" value="{{ filters.q }}"></div>
+<div class="col-md-2"><label for="course-year" class="form-label">{% ui 'العام الهجري' %}</label><input id="course-year" class="form-control" name="hijri_year" type="number" min="1" value="{{ filters.hijri_year }}"></div>
+<div class="col-md-2"><label for="course-semester" class="form-label">{% ui 'الفصل' %}</label><select id="course-semester" name="semester" class="form-select"><option value="">{% ui 'جميع الفصول' %}</option><option value="1" {% if filters.semester == '1' %}selected{% endif %}>1</option><option value="2" {% if filters.semester == '2' %}selected{% endif %}>2</option><option value="3" {% if filters.semester == '3' %}selected{% endif %}>3</option></select></div>
+<div class="col-md-2"><button class="btn btn-primary">{% ui 'بحث' %}</button> <a href="{% url 'index' %}">{% ui 'مسح البحث' %}</a></div></div></form>

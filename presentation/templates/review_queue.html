@@ -2,12 +2,12 @@
 {% block content %}
 <a class="breadcrumb-link" href="{% url 'index' %}">{% ui 'المقررات ←' %}</a>
 <h1 class="h3 mb-4">{% ui 'قائمة مراجعة التقارير' %}</h1>
-<div class="card p-3 table-responsive"><table class="table">
+<form method="get" class="d-flex gap-3 mb-4"><label for="review-state">{% ui 'الحالة' %}</label><select class="form-select w-auto" id="review-state" name="state"><option value="">{% ui 'جميع الحالات' %}</option><option value="draft" {% if state_filter == 'draft' %}selected{% endif %}>{% ui 'مسودة' %}</option><option value="section_submitted" {% if state_filter == 'section_submitted' %}selected{% endif %}>{% ui 'شعب مقدمة' %}</option><option value="course_submitted" {% if state_filter == 'course_submitted' %}selected{% endif %}>{% ui 'مقدم للاعتماد' %}</option><option value="approved" {% if state_filter == 'approved' %}selected{% endif %}>{% ui 'معتمد ومقفل' %}</option></select><button class="btn btn-primary">{% ui 'بحث' %}</button></form><div class="card p-3 table-responsive"><table class="table">
 <thead><tr><th>{% ui 'المقرر' %}</th><th>{% ui 'الحالة' %}</th><th>{% ui 'الإجراء التالي' %}</th></tr></thead>
 <tbody>{% for offering in offerings %}
 <tr>
   <th><a href="{% url 'course' offering.id %}">{{ offering.course_code }}</a><small class="d-block">{{ offering.hijri_year }} · {{ offering.semester }}</small></th>
-  {% if offering.report__state == 'course_submitted' %}<td>{% ui 'مقدم للاعتماد' %}</td><td>{% ui 'رئيس القسم يراجع التقرير' %}</td>
+  {% if offering.report__state == 'course_submitted' %}<td>{% ui 'مقدم للاعتماد' %}</td><td><a href="{% url 'course' offering.id %}#report-actions">{% ui 'مراجعة التقرير واعتماده' %}</a></td>
   {% elif offering.report__state == 'approved' %}<td>{% ui 'معتمد ومقفل' %}</td><td>—</td>
   {% elif offering.report__state == 'section_submitted' %}<td>{% ui 'شعب مقدمة' %}</td><td>{% ui 'المنسق يتحقق من اكتمال الشعب' %}</td>
   {% elif offering.report__state == 'draft' %}<td>{% ui 'مسودة' %}</td><td>{% ui 'المدرسون يكملون بيانات الشعب' %}</td>

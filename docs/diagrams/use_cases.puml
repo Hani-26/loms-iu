@@ -15,6 +15,7 @@ skinparam usecase {
   BackgroundColor #F8FAFC
   BorderColor #557F79
   FontColor #193D38
+
 }
 skinparam package {
   BackgroundColor #FFFFFF
@@ -66,6 +67,12 @@ rectangle "LOMS" {
     usecase "Undo last trash action" as Undo
     usecase "Permanently delete trashed draft" as Purge
     usecase "Explore diagrams\nZoom / pan / download" as Diagrams
+    usecase "Manage staff accounts" as Accounts
+    usecase "Assign course staff" as Assignments
+    usecase "Import Blackboard file\nMap, preview and confirm" as Blackboard
+    usecase "Review submission summary" as Summary
+    usecase "Review changes since reopening" as Changes
+
 }
 Subject <-- A
 C --> Category
@@ -148,4 +155,12 @@ ImportMarks ..> Marks : <<include>>
 Marks ..> Grades : <<include>>
 ' One account may hold instructor and coordinator roles.
 ' All access remains scoped to explicit course/section assignments.
+A --> Accounts
+A --> Assignments
+I --> Blackboard
+C --> Summary
+H --> Changes
+C --> Changes
+Blackboard ..> Marks : <<include>>
+Summary ..> Validate : <<include>>
 @enduml

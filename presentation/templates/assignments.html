@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+<a href="{% url 'course' snapshot.id %}">{% ui 'تقرير المقرر ←' %}</a><h1 class="h3 my-4">{% ui 'تعيين المدرسين والمنسق' %} · {{ snapshot.course_code }}</h1>
+<form method="post" class="card p-4 form-panel">{% csrf_token %}{{ form.as_p }}{{ formset.management_form }}{{ formset.non_form_errors }}
+{% for group,row in rows %}<fieldset class="border rounded p-3 mb-3"><legend class="h5">{% ui 'الشعبة' %} {{ group.number }}</legend>{{ row.as_p }}</fieldset>{% endfor %}
+<button class="btn btn-primary">{% ui 'حفظ التعيينات' %}</button></form>{% endblock %}

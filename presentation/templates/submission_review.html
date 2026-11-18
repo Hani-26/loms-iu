@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+<a href="{% url 'course' snapshot.id %}">{% ui 'تقرير المقرر ←' %}</a><h1 class="h3 my-4">{% ui 'مراجعة التقرير قبل التقديم' %}</h1>
+{% include 'submission_checklist.html' %}
+<div class="card p-4 mb-4"><table class="table"><thead><tr><th>{% ui 'الشعبة' %}</th><th>{% ui 'الطلاب المسجلون' %}</th><th>{% ui 'تقديرات معدلة يدوياً' %}</th><th>{% ui 'الحالة' %}</th></tr></thead><tbody>{% for row in summary_sections %}<tr><td>{{ row.group.number }}</td><td>{{ row.students }}</td><td>{{ row.overrides }}</td><td>{% if row.group.submitted %}{% ui 'تم تقديم الشعبة' %}{% else %}{% ui 'قيد الإعداد' %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card p-4 mb-4"><h2 class="h4">{% ui 'مخرجات التعلم' %}</h2>{% for row in outcome_rows %}<p>{{ row.result.objective.code }} · {{ row.result.actual|default_if_none:'—' }}% / {{ row.result.objective.target }}%<br>{{ row.result.objective.measurement_comment }}</p>{% endfor %}</div>
+{% if editable and not issues %}<form method="post" action="{% url 'workflow' snapshot.id 'submit' %}">{% csrf_token %}<button class="btn btn-primary">{% ui 'تأكيد تقديم تقرير المقرر' %}</button></form>{% endif %}
+{% endblock %}

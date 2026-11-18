@@ -85,7 +85,7 @@ class AccountManagementTests(TestCase):
         self.client.force_login(self.admin)
         response = self.client.post(f"/accounts/manage/{self.instructor.pk}/", {"action": "delete", "confirm_username": "teacher"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "linked to courses or audit history")
+        self.assertContains(response, "مرتبط بمقررات أو سجل تغييرات")
         self.assertTrue(CourseOffering.objects.filter(pk=course.pk).exists())
         self.assertTrue(get_user_model().objects.filter(pk=self.instructor.pk).exists())
 
@@ -98,3 +98,34 @@ class AccountManagementTests(TestCase):
         self.assertEqual(self.client.post(url, {"username": "changed", "roles": ["instructor"], "password": "123", "is_active": "on"}).status_code, 200)
         self.instructor.refresh_from_db()
         self.assertEqual(self.instructor.username, "teacher")
+
+    def test_creation_email_failure_rolls_back_whole_account(self):
+        from unittest.mock import patch
+        from django.core.exceptions import ValidationError
+        from services.accounts import AccountService
+        values = {"username": "rollback", "full_name": "Demo Teacher", "email": "demo@example.com", "roles": ["instructor"], "password": "Unique!9384word"}
+        original = get_user_model().full_clean
+        def validate(user, *args, **kwargs):
+            if user.email:
+                raise ValidationError("Email rejected")
+            return original(user, *args, **kwargs)
+        with patch.object(get_user_model(), "full_clean", validate):
+            with self.assertRaises(ValidationError):
+                AccountService().create(self.admin.pk, values)
+        self.assertFalse(get_user_model().objects.filter(username="rollback").exists())
+
+    def test_account_filters_pagination_and_arabic_labels(self):
+        self.client.force_login(self.admin)
+        for index in range(27):
+            user = get_user_model().objects.create_user(f"faculty{index:02}")
+            UserRole.objects.create(user=user, role="coordinator")
+        response = self.client.get("/accounts/manage/", {"role": "coordinator", "q": "faculty"})
+        self.assertEqual(len(response.context["accounts"]), 25)
+        self.assertContains(response, "اسم المستخدم")
+        self.assertContains(response, "الاسم الكامل")
+        self.assertContains(response, "نشط")
+        self.assertNotContains(response, ">Username<")
+        response = self.client.get("/accounts/manage/", {"role": "coordinator", "q": "faculty", "page": 2})
+        self.assertEqual(len(response.context["accounts"]), 2)
+        self.client.cookies["django_language"] = "en"
+        self.assertContains(self.client.get("/accounts/manage/"), "Create an account")

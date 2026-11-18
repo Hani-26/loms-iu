@@ -45,3 +45,12 @@ def test_dashboard_empty_locked_and_bilingual(course, client):
     assert "شعبي الدراسية" in client.get("/").content.decode()
     course["enrollments"][0].delete()
     assert service.dashboard(instructor.id)["dashboard_sections"][0]["next_anchor"] == "roster"
+
+def test_course_search_and_submission_review(course, client):
+    client.force_login(course["users"]["coordinator"])
+    assert len(client.get("/", {"q": "3020", "semester": "1"}).context["offerings"]) == 1
+    assert client.get("/", {"q": "unknown"}).context["offerings"] == []
+    assert client.get("/", {"q": "instructor"}).status_code == 200
+    response = client.get(f"/courses/{course['offering'].pk}/submission-review/")
+    assert response.status_code == 200
+    assert len(response.context["summary_sections"]) == 2

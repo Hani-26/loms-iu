@@ -60,3 +60,16 @@ DESIGN DECISION — Roster previews reuse the signed, expiring confirmation patt
 
 
 DESIGN DECISION — User-requested aesthetic refinement: shared CSS tokens, logical RTL properties and local system fonts keep the interface consistent without external font dependencies. Reduced-motion preferences disable animated transitions. Course anchor navigation uses native links; the account menu retains native details/summary keyboard semantics.
+
+
+## 2026-11-18 faculty usability changes
+
+- DESIGN DECISION — AccountService owns administrator and role validation. AccountRepository owns transactional persistence. Presentation forms translate messages and manage HTTP/session behavior. Account creation, including email, uses one transaction.
+- DESIGN DECISION — Administrators can reassign the existing coordinator and section instructors on editable reports. The full section list is validated under the offering lock, changes are audited, and changed staffing invalidates section sign-offs and regenerates notifications.
+- DESIGN DECISION — Reviewers see approved reports on the homepage, matching their readable report states.
+- DESIGN DECISION — Five-minute content-derived export caching includes the authorized snapshot and printable staff names. Report and import caches are separate, process-local, bounded to eight entries. Reports over 4 MiB are generated without caching. The initial render still takes time. A restart clears caches. Multiple workers would need a shared cache for temporary Blackboard uploads.
+- DESIGN DECISION — Blackboard CSV/TSV/XLSX uploads require explicit student-column and question/letter-grade mappings. Numeric assessment totals are not expanded into fictional question marks. The first XLSX sheet is read. Preview expires after 30 minutes and rejects a changed section revision. Blank cells preserve values. Letter grades are explicit manual overrides.
+- DESIGN DECISION — Excel multi-cell paste previews the rectangle and applies it only after validation and confirmation. The existing Save marks action commits it. Browser number inputs validate ranges, while domain calculations remain Decimal.
+- DESIGN DECISION — The reopening summary shows the latest 100 audited changes and the total count to keep rendering bounded.
+
+Blackboard scope — The mapped importer accepts numeric marks for manually marked questions and final letter grades. MCQ numeric scores are rejected, because the current MCQ model calculates marks from student responses. Use the existing question import for MCQ responses.

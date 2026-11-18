@@ -1,0 +1,78 @@
+"""Upload, explicitly map columns, review and confirm Blackboard exports."""
+from uuid import uuid4
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core import signing
+from django.core.cache import cache
+from django.shortcuts import render, redirect
+from domain.objects import Role
+from domain.rules import editable, require_role
+from services.blackboard import BlackboardImportService, read_export
+from services.marks_import import FILE_LIMIT
+from services.reports import ReportService
+from .i18n import ui_text
+from .views import handled
+
+SALT = "blackboard-column-import"
+
+
+@login_required
+@handled
+def blackboard_import(request, offering_id, section_id):
+    """Confirm only a user-bound preview and expire temporary source rows."""
+    scope = [request.user.pk, offering_id, section_id]
+    data = ReportService().section(*scope)
+    require_role(data["actor"], Role.INSTRUCTOR)
+    editable(data["snapshot"])
+    service = BlackboardImportService()
+    error, source_token, preview_token = "", "", ""
+    mapping_form, sample, preview = None, None, None
+    if request.method == "POST":
+        try:
+            action = request.POST.get("action", "upload")
+            if action == "confirm":
+                payload = signing.loads(request.POST.get("preview", ""), salt=SALT, max_age=1800)
+                if payload["scope"] != scope:
+                    raise signing.BadSignature()
+                service.confirm_columns(*scope, payload["preview"])
+                cache.delete(payload["key"])
+                messages.success(request, ui_text("تم الحفظ بنجاح"))
+                return redirect("section", offering_id=offering_id, section_id=section_id)
+            if action == "upload":
+                upload = request.FILES.get("file")
+                if not upload:
+                    raise ValueError("اختر ملف درجات Blackboard.")
+                rows = read_export(upload.name, upload.read(FILE_LIMIT + 1))
+                key = "blackboard-source:" + uuid4().hex
+                cache.set(key, rows, timeout=1800)
+                source_token = signing.dumps({"scope": scope, "key": key}, salt=SALT)
+            else:
+                source_token = request.POST.get("source", "")
+                payload = signing.loads(source_token, salt=SALT, max_age=1800)
+                if payload["scope"] != scope:
+                    raise signing.BadSignature()
+                key = payload["key"]
+                rows = cache.get(key)
+                if rows is None:
+                    raise ValueError("انتهت صلاحية الملف. أعد رفعه.")
+            columns = [(str(index), f"{index + 1} · {label}") for index, label in enumerate(rows[0])]
+            mapping_form = forms.Form(request.POST if action == "map" else None)
+            mapping_form.fields["student_column"] = forms.TypedChoiceField(label=ui_text("عمود رقم الطالب"), choices=columns, coerce=int)
+            targets = [("", ui_text("تجاهل العمود")), ("grade", ui_text("التقدير النهائي"))]
+            targets += [(str(question.id), f"{question.assessment_id} · {question.number} / {question.max_mark}") for question in data["group"].items if not question.answer_key]
+            for index, label in enumerate(rows[0]):
+                mapping_form.fields[f"column_{index}"] = forms.ChoiceField(label=label, choices=targets, required=False)
+            for field in mapping_form.fields.values():
+                field.widget.attrs["class"] = "form-select"
+            sample = {"headers": rows[0], "rows": rows[1:4]}
+            if action == "map" and mapping_form.is_valid():
+                values = mapping_form.cleaned_data
+                preview = service.preview_columns(*scope, rows, values["student_column"], {index: values[f"column_{index}"] for index in range(len(rows[0]))})
+                if preview["marks"] or preview["grades"]:
+                    preview_token = signing.dumps({"scope": scope, "preview": preview, "key": key}, salt=SALT, compress=True)
+        except signing.BadSignature:
+            error = ui_text("المعاينة منتهية أو غير صالحة. أعد رفع الملف")
+        except ValueError as exc:
+            error = str(exc)
+    return render(request, "blackboard_import.html", {**data, "import_error": error, "source_token": source_token, "mapping_form": mapping_form, "sample": sample, "preview": preview, "preview_token": preview_token})

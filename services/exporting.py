@@ -1,5 +1,9 @@
 """Authorized faculty report exports from one Word template."""
 import os
+import json
+from hashlib import sha256
+from dataclasses import asdict
+from django.core.cache import caches
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -44,19 +48,32 @@ class ExportService(ReportService):
         data = self.report(user_id, offering_id)
         if format not in ("docx", "pdf", "xlsx"):
             raise ValueError("صيغة التصدير غير مدعومة")
-        if format == "xlsx":
-            from .faculty_template_export import render_template
-            snapshot = data["snapshot"]
-            data["report_names"] = self.repository.report_names({g.instructor_id for g in snapshot.groups})
-            return render_template(data)
-        require_role(data["actor"], Role.COORDINATOR, Role.HEAD, Role.REVIEWER, Role.ADMINISTRATOR)
+        if format != "xlsx":
+            require_role(data["actor"], Role.COORDINATOR, Role.HEAD, Role.REVIEWER, Role.ADMINISTRATOR)
         snapshot = data["snapshot"]
         staff = {snapshot.coordinator_id, *(group.instructor_id for group in snapshot.groups)}
         data["report_names"] = self.repository.report_names(staff)
-        word = render_faculty_word(data)
-        if format == "docx":
-            return word
-        try:
-            return render_faculty_pdf(word)
-        except ReportConversionError:
-            return render_pdf_fallback(word)
+        # Content-derived revisions also invalidate after marks, links, targets,
+        # narratives, student status, or printable staff names change.
+        revision = json.dumps({"snapshot": asdict(snapshot), "names": data["report_names"]},
+                              ensure_ascii=False, sort_keys=True, default=str)
+        key = "faculty-export-v2:" + format + ":" + sha256(revision.encode()).hexdigest()
+        cache = caches["reports"]
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
+        if format == "xlsx":
+            from .faculty_template_export import render_template
+            result = render_template(data)
+        else:
+            word = render_faculty_word(data)
+            if format == "docx":
+                result = word
+            else:
+                try:
+                    result = render_faculty_pdf(word)
+                except ReportConversionError:
+                    result = render_pdf_fallback(word)
+        if len(result) <= 4 * 1024 * 1024:
+            cache.set(key, result, timeout=300)
+        return result

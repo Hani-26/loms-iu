@@ -9,6 +9,7 @@
 <ul>{% for number, exams, questions in preview.sections %}
 <li>{% ui 'الشعبة' %} {{ number }} · {{ exams }} {% ui 'تقييمات' %} · {{ questions }} {% ui 'أسئلة' %}</li>
 {% empty %}<li>{% ui 'لا توجد شعب مطابقة. ستنسخ المخرجات فقط.' %}</li>{% endfor %}</ul>
-<form method="post">{% csrf_token %}<input type="hidden" name="source" value="{{ preview.source }}"><button class="btn btn-primary">{% ui 'تأكيد نسخ الإعداد' %}</button></form>
+<div class="table-responsive"><table class="table"><thead><tr><th>{% ui 'المخرج' %}</th><th>{% ui 'المستهدف' %}</th></tr></thead><tbody>{% for outcome in preview.outcome_details %}<tr><td>{{ outcome.code }} · {{ outcome.statement }}</td><td>{{ outcome.target }}%</td></tr>{% endfor %}</tbody></table></div>
+<p>{% ui 'راجع المخرجات والمستهدفات وربط الأسئلة بعد النسخ لتناسب الفصل الحالي.' %}</p><form method="post">{% csrf_token %}<input type="hidden" name="source" value="{{ preview.source }}"><button class="btn btn-primary">{% ui 'تأكيد نسخ الإعداد' %}</button></form>
 </section>
 {% endblock %}

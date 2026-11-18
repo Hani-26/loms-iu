@@ -1,4 +1,7 @@
-from repository.models import UserRole
+"""Account menu capabilities supplied by application services."""
+from services.accounts import AccountService
+
 
 def account_navigation(request):
-    return {"can_manage_accounts": request.user.is_authenticated and UserRole.objects.filter(user=request.user, role="administrator").exists()}
+    """Show account management to active application administrators."""
+    return {"can_manage_accounts": request.user.is_authenticated and AccountService().can_manage(request.user.pk)}

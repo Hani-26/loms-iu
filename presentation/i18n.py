@@ -3,6 +3,56 @@ from django.utils.translation import get_language
 from django.utils.functional import lazy
 
 CATALOG = {
+'إدارة الحسابات': 'Manage accounts',
+'اسم المستخدم': 'Username',
+'الاسم الكامل': 'Full name',
+'الاسم الأول': 'First name',
+'اسم العائلة': 'Last name',
+'البريد الإلكتروني': 'Email',
+'كلمة المرور': 'Password',
+'الأدوار': 'Roles',
+'الاسم': 'Name',
+'الحالة': 'Status',
+'نشط': 'Active',
+'غير نشط': 'Inactive',
+'تعديل الحساب': 'Edit account',
+'إدارة الحسابات': 'Account management',
+'إنشاء حساب': 'Create an account',
+'أضف عضو هيئة تدريس وحدد دوره في النظام.': 'Add a team member and choose their role in LOMS.',
+'اختر دوراً واحداً أو اجمع بين المدرس ومنسق المقرر.': 'Choose one role, or combine Instructor and Coordinator.',
+'إنشاء الحساب': 'Create account',
+'إلغاء': 'Cancel',
+'جميع الحسابات': 'All accounts',
+'حفظ التغييرات': 'Save changes',
+'حذف الحساب': 'Delete account',
+'الحذف نهائي. عطّل الحساب المرتبط بمقررات أو سجل تغييرات للحفاظ على بياناته.': 'Deletion is permanent. Accounts linked to courses or audit history must be deactivated instead.',
+'اكتب اسم المستخدم للتأكيد': 'Type the username to confirm',
+'كلمة مرور جديدة': 'New password',
+'الحساب نشط': 'Account active',
+'اترك الحقل فارغاً للاحتفاظ بكلمة المرور الحالية.': 'Leave blank to keep the current password.',
+'مسؤول النظام': 'Administrator',
+'منسق المقرر': 'Coordinator',
+'مدرس الشعبة': 'Instructor',
+'رئيس القسم': 'Department Head',
+'مراجع الجودة': 'Quality Reviewer',
+'تم إنشاء الحساب وتعيين أدواره.': 'Account created and roles assigned.',
+'تم تحديث الحساب.': 'Account updated.',
+'تم حذف الحساب.': 'Account deleted.',
+'اسم المستخدم مستخدم مسبقاً.': 'This username is already in use.',
+'يمكن الجمع بين دور المدرس ومنسق المقرر فقط.': 'Only Instructor and Coordinator can be combined.',
+'يمكن الجمع بين دور المدرس ومنسق المقرر فقط.': 'Only instructor and coordinator may be combined',
+'الدور غير معروف.': 'Unknown role',
+'اكتب اسم المستخدم مطابقاً تماماً لتأكيد الحذف.': 'Type the exact username to confirm deletion.',
+'لا يمكنك حذف حسابك أو إلغاء صلاحيتك كمسؤول.': 'You cannot remove your own administrator access or delete your own account.',
+'يجب الإبقاء على مسؤول نظام نشط واحد على الأقل.': 'Keep at least one active administrator.',
+'هذا الحساب مرتبط بمقررات أو سجل تغييرات. أعد تعيين مقرراته ثم عطّل الحساب للحفاظ على سجله.': 'This account is linked to courses or audit history. Reassign its courses and deactivate the account to preserve its history.',
+'البحث في الحسابات': 'Search accounts',
+'بحث': 'Search',
+'جميع الأدوار': 'All roles',
+'جميع الحالات': 'All statuses',
+'السابق': 'Previous',
+'التالي': 'Next',
+'لا توجد حسابات تطابق خيارات البحث.': 'No accounts match these filters.',
 "الانتقال إلى المحتوى": "Skip to content",
 "التنقل داخل الصفحة": "Page navigation",
 "معاينة وتصدير": "Preview and export",
@@ -361,3 +411,99 @@ CATALOG.update({
 })
 
 CATALOG["ملف تقرير الكلية يحتوي على درجات بلا أرقام طلاب. ارفعه من استيراد درجات الأسئلة بعد إعداد القائمة."] = "The faculty report contains marks without student numbers. Use Import question marks after setting up your roster."
+
+CATALOG.update({'البحث عن مقرر أو شعبة أو مدرس': 'Find a course, section or instructor',
+ 'جميع الفصول': 'All semesters',
+ 'مسح البحث': 'Clear search',
+ 'تعيين المدرسين والمنسق': 'Assign instructors and coordinator',
+ 'حفظ التعيينات': 'Save assignments',
+ 'تم حفظ تعيينات المقرر.': 'Course assignments saved.',
+ 'تكررت الشعبة في الطلب. أعد تحميل الصفحة.': 'Duplicate section in request. Reload the page.',
+ 'يمكنك لصق نطاق من Excel. راجع التغييرات ثم اضغط حفظ الدرجات. الخلايا الفارغة لا تغير الدرجات المحفوظة.': 'Paste '
+                                                                                                           'a '
+                                                                                                           'range '
+                                                                                                           'from '
+                                                                                                           'Excel, '
+                                                                                                           'review '
+                                                                                                           'changes, '
+                                                                                                           'then '
+                                                                                                           'save '
+                                                                                                           'marks. '
+                                                                                                           'Blank '
+                                                                                                           'cells '
+                                                                                                           'preserve '
+                                                                                                           'existing '
+                                                                                                           'marks.',
+ 'مراجعة التقرير قبل التقديم': 'Review report before submission',
+ 'تأكيد تقديم تقرير المقرر': 'Confirm course report submission',
+ 'تقديرات معدلة يدوياً': 'Manual grade overrides',
+ 'راجع المخرجات والمستهدفات وربط الأسئلة بعد النسخ لتناسب الفصل الحالي.': 'Review copied outcomes, '
+                                                                          'targets and question '
+                                                                          'links for the current '
+                                                                          'semester.',
+ 'مراجعة التقرير واعتماده': 'Review and approve report',
+ 'التغييرات بعد إعادة الفتح': 'Changes since reopening',
+ 'أحدث ١٠٠ تغيير من إجمالي': 'Latest 100 changes out of',
+ 'التاريخ': 'Date',
+ 'المستخدم': 'User',
+ 'السجل': 'Record',
+ 'الحقل': 'Field',
+ 'الجديد': 'New value',
+ 'لا توجد تغييرات بعد إعادة الفتح.': 'No changes since reopening.',
+ 'لم تتم إعادة فتح التقرير.': 'This report has not been reopened.',
+ 'استيراد درجات Blackboard': 'Import Blackboard grades',
+ 'عمود رقم الطالب': 'Student ID column',
+ 'تجاهل العمود': 'Ignore column',
+ 'التقدير النهائي': 'Final letter grade',
+ 'ملف الدرجات': 'Grade file',
+ 'رفع الملف': 'Upload file',
+ 'السؤال أو التقدير': 'Question or grade',
+ 'اختر ملف CSV أو TSV أو XLSX. لملف Excel تقرأ الورقة الأولى. احفظ أرقام الطلاب كنص. اربط درجات الأسئلة أو التقدير الحرفي النهائي فقط؛ إجمالي التقييم لا يحدد درجات أسئلته. الخلايا الفارغة تحفظ القيم الحالية.': 'Upload '
+                                                                                                                                                                                                                  'CSV, '
+                                                                                                                                                                                                                  'TSV '
+                                                                                                                                                                                                                  'or '
+                                                                                                                                                                                                                  'XLSX. '
+                                                                                                                                                                                                                  'For '
+                                                                                                                                                                                                                  'Excel, '
+                                                                                                                                                                                                                  'the '
+                                                                                                                                                                                                                  'first '
+                                                                                                                                                                                                                  'worksheet '
+                                                                                                                                                                                                                  'is '
+                                                                                                                                                                                                                  'read. '
+                                                                                                                                                                                                                  'Keep '
+                                                                                                                                                                                                                  'student '
+                                                                                                                                                                                                                  'IDs '
+                                                                                                                                                                                                                  'as '
+                                                                                                                                                                                                                  'text. '
+                                                                                                                                                                                                                  'Map '
+                                                                                                                                                                                                                  'question '
+                                                                                                                                                                                                                  'marks '
+                                                                                                                                                                                                                  'or '
+                                                                                                                                                                                                                  'final '
+                                                                                                                                                                                                                  'letter '
+                                                                                                                                                                                                                  'grades. '
+                                                                                                                                                                                                                  'An '
+                                                                                                                                                                                                                  'assessment '
+                                                                                                                                                                                                                  'total '
+                                                                                                                                                                                                                  'cannot '
+                                                                                                                                                                                                                  'determine '
+                                                                                                                                                                                                                  'individual '
+                                                                                                                                                                                                                  'question '
+                                                                                                                                                                                                                  'marks. '
+                                                                                                                                                                                                                  'Blank '
+                                                                                                                                                                                                                  'cells '
+                                                                                                                                                                                                                  'preserve '
+                                                                                                                                                                                                                  'current '
+                                                                                                                                                                                                                  'values.',
+ 'التقديرات الحرفية المستوردة تحفظ كتعديل يدوي. يمكنك اختيار تلقائي لاحقاً.': 'Imported letter '
+                                                                              'grades are saved as '
+                                                                              'manual overrides. '
+                                                                              'You can select '
+                                                                              'Automatic later.',
+ 'تعديل التقدير يدوياً': 'Manual grade override',
+ 'المقرر': 'Course',
+ 'التقرير': 'Report',
+ 'منسق المقرر': 'Course coordinator',
+ 'مدرس الشعبة': 'Section instructor'})
+
+CATALOG["أسئلة الاختيار المتعدد تحتاج إجابات الطلاب للتصحيح التلقائي؛ استخدم استيراد درجات الأسئلة لإجاباتها."] = "MCQ questions need student responses for automatic marking. Use Import question marks for those responses."

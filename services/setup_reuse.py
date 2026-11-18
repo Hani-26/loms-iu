@@ -32,6 +32,7 @@ class SetupReuseService(BaseService):
             return {
                 "source": prior.id, "year": prior.hijri_year, "semester": prior.semester,
                 "outcomes": len(prior.objectives),
+                "outcome_details": prior.objectives,
                 "sections": [(new.number, len(old.assessments), len(old.items)) for old, new in pairs],
             }
 

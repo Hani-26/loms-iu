@@ -105,3 +105,23 @@ Supporting code for these amendments is justified by DESIGN DECISION D8; it is n
 ## 2026-11-13 — Roster and operational checks
 | Roster preview (user enhancement; NFR10) | ImportService.preview/confirm; roster_import.py | test_preview_confirm_stale_and_permissions; test_preview_http_confirm_and_tampering | Implemented |
 | Operational backup enhancement | scripts/sqlite_backup.py | Local snapshot and isolated restore drill | SQLite verified; PostgreSQL/scheduling pending |
+
+
+## 2026-11-18 user-authorized audit improvements
+
+| Request or supporting requirement | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| Reviewer dead ends / FR16 role workflow | DjangoRepository.offerings approved filter | test_reviewer_dashboard_lists_only_openable_reports | Implemented |
+| Required layer architecture / account atomicity | AccountService, AccountRepository, account_navigation | test_layer_import_rules, test_creation_email_failure_rolls_back_whole_account | Implemented |
+| Account Arabic/search/pagination | accounts.py, account_i18n.py, account templates | test_account_filters_pagination_and_arabic_labels | Implemented |
+| Assignment management | AssignmentService, assignments view/repository | test_assignments_and_stale_input | Implemented |
+| Export feedback and reuse / NFR1 | ExportService content revision cache, report-export.js | test_export_cache_invalidates_when_data_changes, existing exports | Implemented; initial conversion and free-host wake-up remain |
+| Excel paste and status filters | mark-grid.js, section-ux.js | Isolated browser paste/save/reject and filter checks | Implemented |
+| Course/semester search | offerings filters, index/course_filters | test_course_search_and_submission_review, Arabic-title browser search | Implemented |
+| Submission review | submission_review view/template, existing WorkflowService validation | test_course_search_and_submission_review, test_http_workflow | Implemented |
+| Queue filters and post-reopen summary | review_queue, ReportService.changes_since_reopen | test_post_reopen_change_summary | Implemented |
+| Prior setup review | SetupReuseService.preview outcome_details | Existing setup copy tests | Implemented |
+| Blackboard file import / NFR10 atomicity | BlackboardImportService, blackboard_import view | test_mapped_marks_and_grades, test_bad_mapping_preserves_marks, test_utf16_tsv_preserves_leading_zeroes, test_blackboard_upload_map_confirm_http | Synthetic files verified; actual university export pending |
+| Browser interactions and mobile layout | Existing browser UI | Browser review documented in QUALITY_FOLLOWUP.md | See verification limits |
+
+New code implements the user's audit-follow-up request and the original supporting calculation, workflow and import rules. It introduces no new account role or database field.

@@ -9,9 +9,9 @@ from .base import BaseService
 class ReportService(BaseService):
     """Read models contain only the caller's permitted student information."""
 
-    def offerings(self, user_id: int) -> list[dict]:
+    def offerings(self, user_id: int, filters: dict | None = None) -> list[dict]:
         """FR1-4 course selection after authentication."""
-        return self.repository.offerings(asdict(self.actor(user_id)))
+        return self.repository.offerings(asdict(self.actor(user_id)), filters)
 
     def dashboard(self, user_id: int) -> dict:
         """FR16: instructor-only overview; never expose another instructor's class."""
@@ -64,3 +64,10 @@ class ReportService(BaseService):
         if group.instructor_id == actor.id and actor.has_role(Role.INSTRUCTOR):
             actor = Actor(actor.id, Role.INSTRUCTOR)
         return {**report, "actor": actor, "group": group, "student_rows": rows, "setup_steps": steps, "issues": section_issues(group)}
+
+    def changes_since_reopen(self, user_id: int, offering_id: int) -> dict:
+        """Only whole-course readers can inspect the post-reopen summary."""
+        data = self.report(user_id, offering_id)
+        if data["actor"].role == Role.INSTRUCTOR:
+            raise AccessDenied("Course review requires a whole-course role.")
+        return {**data, **self.repository.reopened_changes(offering_id)}

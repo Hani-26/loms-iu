@@ -56,12 +56,20 @@ def index(request: HttpRequest) -> HttpResponse:
     service = ReportService()
     actor = service.actor(request.user.pk)
     role = actor.role
+    filters = {key: request.GET.get(key, "").strip() for key in ("q", "hijri_year", "semester")}
+    offerings = service.offerings(request.user.pk, filters)
+    dashboard = service.dashboard(request.user.pk) if actor.has_role("instructor") else {}
+    if dashboard and any(filters.values()):
+        allowed = {row["id"] for row in offerings}
+        dashboard["dashboard_sections"] = [row for row in dashboard["dashboard_sections"] if row["offering_id"] in allowed]
+        dashboard["dashboard_students"] = sum(row["students"] for row in dashboard["dashboard_sections"])
+        dashboard["dashboard_missing"] = sum(row["missing_marks"] for row in dashboard["dashboard_sections"])
     return render(request, "index.html", {
         "can_manage_accounts": actor.has_role("administrator"),
         "is_instructor": role == "instructor",
         "has_instructor_dashboard": actor.has_role("instructor"),
-        "offerings": service.offerings(request.user.pk),
-        **(service.dashboard(request.user.pk) if actor.has_role("instructor") else {}),
+        "offerings": offerings, "filters": filters,
+        **dashboard,
         "can_create_subject": role in ("administrator", "coordinator"),
         "can_review": role == "department_head",
         "can_map": role in ("department_head", "quality_reviewer", "administrator"),
@@ -263,7 +271,11 @@ def setup_reuse(request: HttpRequest, offering_id: int) -> HttpResponse:
 @handled
 def review_queue(request: HttpRequest) -> HttpResponse:
     """Show authorized department-head report work."""
-    return render(request, "review_queue.html", {"offerings": PilotService().review_queue(request.user.pk)})
+    rows = PilotService().review_queue(request.user.pk)
+    state = request.GET.get("state", "")
+    if state in {"draft", "section_submitted", "course_submitted", "approved"}:
+        rows = [row for row in rows if row["report__state"] == state]
+    return render(request, "review_queue.html", {"offerings": rows, "state_filter": state})
 
 
 @login_required
@@ -336,3 +348,22 @@ def trash_action(request):
     TrashService().change(request.user.pk, action, int(offering) if offering else None, period, expected)
     messages.success(request, ui_text("تم حذف المقرر نهائياً." if action == "purge" else "تم الحفظ بنجاح"))
     return redirect("trash_bin")
+
+@login_required
+@handled
+def submission_review(request, offering_id):
+    """Review calculated completion and overrides before course submission."""
+    data = ReportService().report(request.user.pk, offering_id)
+    require_role(data["actor"], Role.COORDINATOR)
+    data["issue_links"] = issue_links(data)
+    data["summary_sections"] = [
+        {"group": group, "students": len(group.learners),
+         "overrides": sum(learner.grade_override for learner in group.learners)}
+        for group in data["snapshot"].groups]
+    return render(request, "submission_review.html", data)
+
+@login_required
+@handled
+def report_changes(request, offering_id):
+    """Read the latest reopening reason and subsequent audited changes."""
+    return render(request, "report_changes.html", ReportService().changes_since_reopen(request.user.pk, offering_id))

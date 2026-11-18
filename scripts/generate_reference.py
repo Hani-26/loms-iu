@@ -70,7 +70,7 @@ def generate() -> None:
         diagram.append("}")
     diagram.extend(["}", *relations, 'note as Constraints', 'FK multiplicities describe persisted schema.', 'Question requires 1..* links at the service boundary.', 'Offering identity: course_code + hijri_year + semester.', 'ORM save/full_clean are inherited; omitted from each box.', 'end note'])
     diagram.append('package "Application services and repositories" {')
-    for path in [*sorted((ROOT / "services").glob("*.py")), ROOT / "repository/access.py", ROOT / "repository/provisioning.py", ROOT / "repository/trash.py"]:
+    for path in [*sorted((ROOT / "services").glob("*.py")), ROOT / "repository/access.py", ROOT / "repository/provisioning.py", ROOT / "repository/trash.py", ROOT / "repository/accounts.py"]:
         if path.name == "exporting.py":
             # ArabicParagraph is rendering infrastructure; included in supplemental DTO/render diagram.
             lines = ast_classes(path)
@@ -78,7 +78,7 @@ def generate() -> None:
             diagram.extend(lines[start:])
         else:
             diagram.extend(ast_classes(path))
-    diagram.extend(["}", "BaseService --> DjangoRepository : repository", "ProvisionService --> ProvisionRepository", "DjangoRepository ..> CourseOffering", "DjangoRepository ..> AuditEntry"])
+    diagram.extend(["}", "BaseService --> DjangoRepository : repository", "ProvisionService --> ProvisionRepository", "AccountService --> AccountRepository", "AssignmentService --> AccountRepository", "DjangoRepository ..> CourseOffering", "DjangoRepository ..> AuditEntry"])
     enums = ast_classes(ROOT / "domain/objects.py")
     enum_lines, active = [], False
     for line in enums:

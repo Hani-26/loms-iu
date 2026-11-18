@@ -34,7 +34,7 @@
     rows.forEach(row => {
       const matches = row.dataset.name.toLocaleLowerCase().includes(query) && (
         filter.value === 'all' || filter.value === 'missing' && row.dataset.missing === 'true' ||
-        filter.value === 'withdrawn' && row.dataset.status === 'withdrawn' ||
+        ['withdrawn', 'denied', 'incomplete', 'continuing'].includes(filter.value) && row.dataset.status === filter.value ||
         filter.value === 'override' && row.dataset.override === 'true');
       row.hidden = !matches;
       if (matches && row.id.startsWith('marks-')) visible++;

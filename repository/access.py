@@ -5,7 +5,7 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError, ObjectDoesNotExist
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Prefetch, Q, OuterRef, Subquery
 from . import models as m
 
 
@@ -57,17 +57,30 @@ class DjangoRepository:
         users = get_user_model().objects.in_bulk(user_ids)
         return {user_id: user.get_full_name() or user.get_username() for user_id, user in users.items()}
 
-    def offerings(self, actor: dict) -> list[dict]:
+    def offerings(self, actor: dict, filters: dict | None = None) -> list[dict]:
         """Return only authorized offering headers, using one aggregate query."""
         rows = m.CourseOffering.objects.filter(trashed_at__isnull=True).select_related("report")
         roles = {actor["role"], *actor["additional_roles"]}
+        if roles == {"quality_reviewer"}:
+            rows = rows.filter(report__state="approved")
         section_scope = Q()
         if not roles.intersection({"administrator", "department_head", "quality_reviewer"}):
             instructor_scope = Q(sections__instructor_id=actor["id"]) if "instructor" in roles else Q(pk__in=[])
             coordinator_scope = Q(coordinator_id=actor["id"]) if "coordinator" in roles else Q(pk__in=[])
             section_scope = instructor_scope | coordinator_scope
             rows = rows.filter(section_scope)
-        return list(rows.annotate(section_count=Count("sections", filter=section_scope, distinct=True)).values("id", "course_code", "hijri_year", "semester", "report__state", "section_count"))
+        filters = filters or {}
+        query = filters.get("q", "").strip()
+        if query:
+            rows = rows.filter(Q(course_code__icontains=query) |
+                Q(report__narratives__kind="course_title", report__narratives__text__icontains=query) |
+                Q(sections__number__icontains=query) | Q(sections__instructor__first_name__icontains=query) |
+                Q(sections__instructor__last_name__icontains=query) | Q(sections__instructor__username__icontains=query))
+        for key in ("hijri_year", "semester"):
+            value = filters.get(key, "")
+            if value.isdigit():
+                rows = rows.filter(**{key: int(value)})
+        return list(rows.annotate(course_title=Subquery(m.NarrativeSection.objects.filter(report__offering_id=OuterRef("pk"), kind="course_title").values("text")[:1]), section_count=Count("sections", filter=section_scope, distinct=True)).values("id", "course_code", "course_title", "hijri_year", "semester", "report__state", "section_count"))
 
     def instructor_dashboard(self, user_id: int) -> list[dict]:
         """Fetch assigned, non-trashed section summaries in four bounded queries."""
@@ -245,3 +258,30 @@ class DjangoRepository:
     def save_improvement_action(self, outcome_id, values):
         """Save one validated action."""
         m.ImprovementAction.objects.update_or_create(outcome_id=outcome_id, defaults=values)
+
+    def reopened_changes(self, offering_id: int) -> dict:
+        """Return a bounded, readable summary after the latest audited reopening."""
+        reopened = m.AuditEntry.objects.filter(offering_id=offering_id, entity="report", field="state", current="draft").order_by("-id").first()
+        if reopened is None:
+            return {"reopened": None, "changes": [], "total": 0}
+        entries = m.AuditEntry.objects.filter(offering_id=offering_id, id__gt=reopened.id).select_related("user").order_by("-id")
+        total = entries.count()
+        rows = list(entries[:100])
+        ids = {}
+        for row in rows:
+            ids.setdefault(row.entity, set()).add(row.entity_id)
+        labels = {}
+        for item in m.Enrollment.objects.filter(pk__in=ids.get("enrollment", set())).select_related("student"):
+            labels[("enrollment", item.pk)] = item.student.number
+        for item in m.Question.objects.filter(pk__in=ids.get("question", set())).select_related("assessment"):
+            labels[("question", item.pk)] = f"{item.assessment.kind} · {item.number}"
+        for item in m.Outcome.objects.filter(pk__in=ids.get("outcome", set())):
+            labels[("outcome", item.pk)] = item.code
+        for item in m.Section.objects.filter(pk__in=ids.get("section", set())):
+            labels[("section", item.pk)] = item.number
+        return {"reopened": {"time": reopened.time, "reason": reopened.reason, "user": reopened.user_id},
+                "total": total, "changes": [
+                    {"time": row.time, "user": row.user.get_full_name() or row.user.username,
+                     "entity": row.entity, "label": labels.get((row.entity, row.entity_id), str(row.entity_id)),
+                     "field": row.field, "previous": row.previous, "current": row.current}
+                    for row in rows]}

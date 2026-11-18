@@ -106,3 +106,26 @@ def test_faculty_template_expands_without_spare_students_or_questions(course):
     assert all("#REF!" not in str(c.value) for row in sheet for c in row)
 
 
+
+def test_export_cache_invalidates_when_data_changes(course, monkeypatch):
+    from django.core.cache import caches
+    cache = caches["reports"]
+    from services import exporting
+    cache.clear()
+    calls = []
+    original = exporting.render_faculty_word
+    def render(data):
+        calls.append(1)
+        return original(data)
+    monkeypatch.setattr(exporting, "render_faculty_word", render)
+    service = ExportService()
+    actor = course["users"]["coordinator"].pk
+    offering = course["offering"].pk
+    first = service.export(actor, offering, "docx")
+    assert service.export(actor, offering, "docx") == first
+    assert len(calls) == 1
+    outcome = course["outcome"]
+    outcome.statement = "A changed outcome"
+    outcome.save()
+    assert service.export(actor, offering, "docx") != first
+    assert len(calls) == 2

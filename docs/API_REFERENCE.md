@@ -217,7 +217,7 @@ Persistence facade; public results are IDs, dictionaries, or primitives.
 - `identity(user_id: int): dict` — Resolve active identity from storage; never trust caller-supplied roles.
 - `locked(offering_id: int): Iterator[None]` — Serialize all offering writes against approval/import on PostgreSQL.
 - `report_names(user_ids: set[int]): dict[int, str]` — Return printable names for the assigned staff on a course report.
-- `offerings(actor: dict): list[dict]` — Return only authorized offering headers, using one aggregate query.
+- `offerings(actor: dict, filters: dict | None): list[dict]` — Return only authorized offering headers, using one aggregate query.
 - `instructor_dashboard(user_id: int): list[dict]` — Fetch assigned, non-trashed section summaries in four bounded queries.
 - `snapshot(offering_id: int): dict` — Load a complete course in nine queries, independent of student count.
 - `audit(actor_id: int, offering_id: int, change: dict): None` — Append user/time/old/new and optional reopen reason, NFR8.
@@ -239,6 +239,28 @@ Persistence facade; public results are IDs, dictionaries, or primitives.
 - `improvement_actions(offering_id: Any): Any` — Read actions keyed by the course outcome ID.
 - `previous_improvement_actions(prior_id: Any): Any` — Match prior approved actions by outcome code rather than database ID.
 - `save_improvement_action(outcome_id: Any, values: Any): Any` — Save one validated action.
+- `reopened_changes(offering_id: int): dict` — Return a bounded, readable summary after the latest audited reopening.
+
+## `repository/accounts.py`
+
+Transactional persistence for application staff accounts.
+
+### `protect_administrator(actor: Any, target: Any, roles: Any, active: Any): Any`
+
+Django schema declaration.
+
+### `AccountRepository`
+
+Store accounts without exposing ORM operations to presentation.
+
+- `can_manage(user_id: int): bool` — Inherited framework hook.
+- `get(user_id: int): Any` — Inherited framework hook.
+- `list(query: str, role: str, status: str): Any` — Inherited framework hook.
+- `create(values: dict): int` — Inherited framework hook.
+- `update(actor_id: int, user_id: int, values: dict): Any` — Inherited framework hook.
+- `delete(actor_id: int, user_id: int, confirmation: str): None` — Inherited framework hook.
+- `assignment_choices(): dict` — Inherited framework hook.
+- `assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Inherited framework hook.
 
 ## `repository/models.py`
 
@@ -359,6 +381,35 @@ Serialize each user's Undo and lock affected offerings before changing visibilit
 
 Application services enforce permissions and coordinate lower layers.
 
+## `services/accounts.py`
+
+Application boundary for staff account administration.
+
+### `AccountService`
+
+Apply administrator and role rules before account persistence.
+
+- `__init__(): Any` — Inherited framework hook.
+- `can_manage(user_id: int): bool` — Inherited framework hook.
+- `authorize(actor_id: int): None` — Inherited framework hook.
+- `get(actor_id: int, user_id: int): Any` — Inherited framework hook.
+- `accounts(actor_id: int, query: str, role: str, status: str): Any` — Inherited framework hook.
+- `validate_roles(roles: Any): None` — Inherited framework hook.
+- `create(actor_id: int, values: dict): int` — Inherited framework hook.
+- `update(actor_id: int, user_id: int, values: dict): Any` — Inherited framework hook.
+- `delete(actor_id: int, user_id: int, confirmation: str): None` — Inherited framework hook.
+
+## `services/assignments.py`
+
+Explicit course staffing through the administrator service boundary.
+
+### `AssignmentService`
+
+Validate and audit staffing changes inside the offering transaction.
+
+- `details(user_id: int, offering_id: int): dict` — Inherited framework hook.
+- `save(user_id: int, offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Inherited framework hook.
+
 ## `services/base.py`
 
 Common identity, transaction, snapshot mapping, and recalculation behavior.
@@ -376,6 +427,25 @@ Every mutation locks one offering before permission/state validation.
 - `update_automatic_grades(actor: Actor, offering_id: int, section_id: int): None` — Recompute eligible grades from the saved marks in the current transaction.
 - `changed(offering_id: int, section_id: int | None): None` — Invalidate stale sign-offs and refresh results after any data mutation.
 - `group(snapshot: Snapshot, section_id: int): Group` — Resolve a section within the offering, preventing cross-course ID writes.
+
+## `services/blackboard.py`
+
+Column-mapped Blackboard exports using existing mark and grade commands.
+
+### `read_export(filename: str, content: bytes): list[list[str]]`
+
+Read CSV/TSV or the first XLSX worksheet while preserving textual IDs.
+
+### `fingerprint(group: Any): str`
+
+Bind confirmation to the section marks, setup, roster and grades reviewed.
+
+### `BlackboardImportService`
+
+Preview question marks and explicit letter grades without estimating CLO marks.
+
+- `preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any): Any` — Inherited framework hook.
+- `confirm_columns(user_id: Any, offering_id: Any, section_id: Any, preview: Any): Any` — Inherited framework hook.
 
 ## `services/course.py`
 
@@ -615,10 +685,11 @@ Authorized report/progress reads and FR24 previous offering comparison.
 
 Read models contain only the caller's permitted student information.
 
-- `offerings(user_id: int): list[dict]` — FR1-4 course selection after authentication.
+- `offerings(user_id: int, filters: dict | None): list[dict]` — FR1-4 course selection after authentication.
 - `dashboard(user_id: int): dict` — FR16: instructor-only overview; never expose another instructor's class.
 - `report(user_id: int, offering_id: int): dict` — Build a bounded-query report model; reviewer reads approved reports only.
 - `section(user_id: int, offering_id: int, section_id: int): dict` — Read assigned section marks and once-only examination totals.
+- `changes_since_reopen(user_id: int, offering_id: int): dict` — Only whole-course readers can inspect the post-reopen summary.
 
 ## `services/roster.py`
 
@@ -702,6 +773,69 @@ No state change can bypass validation through a direct service call.
 ## `presentation/__init__.py`
 
 Arabic presentation layer; depends on application services, never ORM models.
+
+## `presentation/account_i18n.py`
+
+Translate account forms and service messages using the shared catalog.
+
+### `account_text(message: Any): Any`
+
+Translate a known account label or message for the active language.
+
+## `presentation/accounts.py`
+
+Administrator account forms backed by application services.
+
+### `AccountForm`
+
+Django schema declaration.
+
+- `__init__(): Any` — Inherited framework hook.
+
+### `AccountEditForm`
+
+Django schema declaration.
+
+- `__init__(): Any` — Inherited framework hook.
+- `clean_roles(): Any` — Inherited framework hook.
+
+### `manage_accounts(request: Any): Any`
+
+Create and browse staff accounts through the service boundary.
+
+### `edit_account(request: Any, user_id: Any): Any`
+
+Edit or explicitly delete an account through the service boundary.
+
+## `presentation/assignments.py`
+
+Administrator staffing editor.
+
+### `StaffAssignmentForm`
+
+Django schema declaration.
+
+- `__init__(): Any` — Inherited framework hook.
+
+### `assignments(request: Any, offering_id: Any): Any`
+
+Review every existing section before atomically saving staffing.
+
+## `presentation/blackboard.py`
+
+Upload, explicitly map columns, review and confirm Blackboard exports.
+
+### `blackboard_import(request: Any, offering_id: Any, section_id: Any): Any`
+
+Confirm only a user-bound preview and expire temporary source rows.
+
+## `presentation/context_processors.py`
+
+Account menu capabilities supplied by application services.
+
+### `account_navigation(request: Any): Any`
+
+Show account management to active application administrators.
 
 ## `presentation/diagrams.py`
 
@@ -899,6 +1033,14 @@ Group managed drafts by semester and list recoverable courses.
 
 Move, restore, permanently delete, or undo a course trash operation.
 
+### `submission_review(request: Any, offering_id: Any): Any`
+
+Review calculated completion and overrides before course submission.
+
+### `report_changes(request: Any, offering_id: Any): Any`
+
+Read the latest reopening reason and subsequent audited changes.
+
 ## `config/__init__.py`
 
 Django composition root.
@@ -910,6 +1052,10 @@ SQLite development and environment-configured PostgreSQL production settings.
 ## `config/urls.py`
 
 Named presentation routes, without a bypassing Django admin write surface.
+
+### `healthcheck(request: Any): Any`
+
+Django schema declaration.
 
 ## `config/wsgi.py`
 

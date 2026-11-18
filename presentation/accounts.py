@@ -1,18 +1,17 @@
-"""Administrator-only account provisioning."""
+"""Administrator account forms backed by application services."""
 from django import forms
 from django.contrib import messages
-from django.contrib.auth import get_user_model, update_session_auth_hash
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models.deletion import ProtectedError
-from django.http import HttpResponseForbidden
-from django.shortcuts import render, redirect, get_object_or_404
+from django.http import Http404, HttpResponseForbidden
+from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
-from repository.models import ROLE_CHOICES, UserRole
-from repository.provisioning import ProvisionRepository
-
+from services.accounts import AccountService, ROLE_CHOICES
+from .account_i18n import account_text
 
 class AccountForm(forms.Form):
     username = forms.CharField(max_length=150)
@@ -24,35 +23,14 @@ class AccountForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
+            field.label = account_text(field.label or name.replace("_", " ").capitalize())
+            if field.help_text:
+                field.help_text = account_text(field.help_text)
             if name != "roles":
                 field.widget.attrs["class"] = "form-control"
         self.fields["password"].widget.attrs["autocomplete"] = "new-password"
-        self.fields["roles"].choices = [(value, value.replace("_", " ").title()) for value, _ in ROLE_CHOICES]
+        self.fields["roles"].choices = [(value, account_text(value.replace("_", " ").title())) for value, _ in ROLE_CHOICES]
 
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def manage_accounts(request):
-    if not UserRole.objects.filter(user=request.user, role="administrator").exists():
-        return HttpResponseForbidden("Administrator access required.")
-    form = AccountForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        try:
-            ProvisionRepository().user(
-                form.cleaned_data["username"], tuple(form.cleaned_data["roles"]),
-                form.cleaned_data["password"], full_name=form.cleaned_data["full_name"])
-            get_user_model().objects.filter(username=form.cleaned_data["username"]).update(email=form.cleaned_data["email"])
-        except (ValueError, ValidationError) as exc:
-            form.add_error(None, exc.messages if isinstance(exc, ValidationError) else str(exc))
-        except IntegrityError:
-            form.add_error("username", "This username is already in use.")
-        else:
-            messages.success(request, "Account created and roles assigned.")
-            return redirect("manage_accounts")
-    response = render(request, "manage_accounts.html", {"form": form, "accounts": get_user_model().objects.order_by("username").prefetch_related("loms_role")})
-    response["Cache-Control"] = "no-store, private"
-    return response
 
 
 class AccountEditForm(AccountForm):
@@ -70,67 +48,67 @@ class AccountEditForm(AccountForm):
     def clean_roles(self):
         roles = set(self.cleaned_data["roles"])
         if len(roles) > 1 and roles != {"instructor", "coordinator"}:
-            raise forms.ValidationError("Only Instructor and Coordinator can be combined.")
+            raise forms.ValidationError(account_text("Only Instructor and Coordinator can be combined."))
         return roles
 
 
-def protect_administrator(actor, target, roles, active):
-    removing = not active or "administrator" not in roles
-    if removing and UserRole.objects.filter(user=target, role="administrator").exists():
-        if target.pk == actor.pk:
-            raise ValueError("You cannot remove your own administrator access or delete your own account.")
-        if not UserRole.objects.filter(role="administrator", user__is_active=True).exclude(user=target).exists():
-            raise ValueError("Keep at least one active administrator.")
+@login_required
+@require_http_methods(["GET", "POST"])
+def manage_accounts(request):
+    """Create and browse staff accounts through the service boundary."""
+    service = AccountService()
+    if not service.can_manage(request.user.pk):
+        return HttpResponseForbidden("Administrator access required.")
+    form = AccountForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            service.create(request.user.pk, form.cleaned_data)
+        except (ValueError, ValidationError) as exc:
+            form.add_error(None, [account_text(message) for message in exc.messages] if isinstance(exc, ValidationError) else account_text(str(exc)))
+        except IntegrityError:
+            form.add_error("username", account_text("This username is already in use."))
+        else:
+            messages.success(request, account_text("Account created and roles assigned."))
+            return redirect("manage_accounts")
+    filters = {key: request.GET.get(key, "").strip() for key in ("q", "role", "status")}
+    page = Paginator(service.accounts(request.user.pk, filters["q"], filters["role"], filters["status"]), 25).get_page(request.GET.get("page"))
+    response = render(request, "manage_accounts.html", {"form": form, "accounts": page, "page_obj": page, "filters": filters, "role_choices": ROLE_CHOICES})
+    response["Cache-Control"] = "no-store, private"
+    return response
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def edit_account(request, user_id):
-    if not UserRole.objects.filter(user=request.user, role="administrator").exists():
+    """Edit or explicitly delete an account through the service boundary."""
+    service = AccountService()
+    if not service.can_manage(request.user.pk):
         return HttpResponseForbidden("Administrator access required.")
-    target = get_object_or_404(get_user_model(), pk=user_id)
+    try:
+        target = service.get(request.user.pk, user_id)
+    except ObjectDoesNotExist as exc:
+        raise Http404 from exc
     initial = {name: getattr(target, name) for name in ("username", "first_name", "last_name", "email", "is_active")}
     initial["roles"] = list(target.loms_role.values_list("role", flat=True))
     form = AccountEditForm(request.POST if request.method == "POST" else None, initial=initial)
     if request.method == "POST" and request.POST.get("action") == "delete":
         try:
-            with transaction.atomic():
-                list(UserRole.objects.select_for_update().filter(role="administrator"))
-                target = get_user_model().objects.select_for_update().get(pk=user_id)
-                protect_administrator(request.user, target, set(), False)
-                if request.POST.get("confirm_username") != target.username:
-                    raise ValueError("Type the exact username to confirm deletion.")
-                target.delete()
+            service.delete(request.user.pk, user_id, request.POST.get("confirm_username", ""))
         except (ValueError, ProtectedError) as exc:
             error = str(exc) if isinstance(exc, ValueError) else "This account is linked to courses or audit history. Reassign its courses and deactivate the account to preserve its history."
-            form = AccountEditForm(data={**initial, "password": ""})
-            form.is_valid()
-            form.add_error(None, error)
+            form.add_error(None, account_text(error))
         else:
-            messages.success(request, "Account deleted.")
+            messages.success(request, account_text("Account deleted."))
             return redirect("manage_accounts")
     elif request.method == "POST" and form.is_valid():
         try:
-            with transaction.atomic():
-                list(UserRole.objects.select_for_update().filter(role="administrator"))
-                target = get_user_model().objects.select_for_update().get(pk=user_id)
-                protect_administrator(request.user, target, form.cleaned_data["roles"], form.cleaned_data["is_active"])
-                for name in ("username", "first_name", "last_name", "email", "is_active"):
-                    setattr(target, name, form.cleaned_data[name])
-                if form.cleaned_data["password"]:
-                    validate_password(form.cleaned_data["password"], target)
-                    target.set_password(form.cleaned_data["password"])
-                target.full_clean()
-                target.save()
-                target.loms_role.exclude(role__in=form.cleaned_data["roles"]).delete()
-                for role in form.cleaned_data["roles"]:
-                    UserRole.objects.get_or_create(user=target, role=role)
+            target = service.update(request.user.pk, user_id, form.cleaned_data)
         except (ValueError, ValidationError, IntegrityError) as exc:
-            form.add_error(None, "; ".join(exc.messages) if isinstance(exc, ValidationError) else "This username is already in use." if isinstance(exc, IntegrityError) else str(exc))
+            form.add_error(None, [account_text(message) for message in exc.messages] if isinstance(exc, ValidationError) else account_text("This username is already in use." if isinstance(exc, IntegrityError) else str(exc)))
         else:
             if request.user.pk == target.pk:
                 update_session_auth_hash(request, target)
-            messages.success(request, "Account updated.")
+            messages.success(request, account_text("Account updated."))
             return redirect("edit_account", user_id=target.pk)
     response = render(request, "edit_account.html", {"form": form, "account": target})
     response["Cache-Control"] = "no-store, private"

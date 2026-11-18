@@ -5,14 +5,14 @@
   "marks": 12000,
   "database": "sqlite",
   "seconds": [
-    0.16210089999367483,
-    0.1742532000062056,
-    0.16074700001627207
+    0.48205970000708476,
+    0.4329509999952279,
+    0.46389089996227995
   ],
   "query_counts": [
-    18,
-    18,
-    18
+    19,
+    19,
+    19
   ],
   "budget_seconds": 10,
   "scope": "Django test-client complete HTTP render; excludes network/browser paint"

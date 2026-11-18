@@ -45,3 +45,13 @@ Section 9 exclusions remain: no student login, examination-taking screen, automa
 | Category scope and lifecycle? | Shared additive categories, bilingual names, existing three defaults preserved; assigned coordinator adds while course editable. | CR4, DR1/FR6/FR23 |
 
 These explicitly requested amendments supersede the original SRS-only scope restriction for these four additions.
+
+
+## 2026-11-18 audit follow-up
+
+- User-requested Blackboard import — No anonymized university Blackboard export was supplied. Explicit column mapping supports UTF-8 CSV, BOM-marked UTF-16 tabular exports, TSV and first-sheet XLSX. Verification uses synthetic samples. Acceptance against the university's actual file remains pending.
+- User-requested paste improvement — Blank clipboard cells retain existing marks, and numeric question cells use the configured mark maximum and decimal step. Final grades still recalculate after saving.
+- User-requested quality fixes — Free Render wake-up latency is outside application control. Progress feedback and caching improve the running application's exports without buying infrastructure.
+- Named Ahmad accounts — No live account or assignment changes were made.
+
+Blackboard scope — The mapped importer accepts numeric marks for manually marked questions and final letter grades. MCQ numeric scores are rejected, because the current MCQ model calculates marks from student responses. Use the existing question import for MCQ responses.

@@ -67,3 +67,19 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 
 TEMPLATES[0]["OPTIONS"]["context_processors"].append("presentation.context_processors.account_navigation")
+
+# Small process-local caches suit the single-worker free demo deployment.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "loms-import-previews",
+        "TIMEOUT": 1800,
+        "OPTIONS": {"MAX_ENTRIES": 8},
+    },
+    "reports": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "loms-generated-reports",
+        "TIMEOUT": 300,
+        "OPTIONS": {"MAX_ENTRIES": 8},
+    },
+}

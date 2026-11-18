@@ -41,3 +41,8 @@ Refined shared typography, spacing, card states, forms, responsive controls and 
 ## Button help — 2026-11-13
 Added bilingual hover and keyboard-focus tooltips for shared button controls. Tooltips preserve existing accessible descriptions, dismiss on Escape/click/scroll, avoid viewport edges, and respect reduced motion.
 2026-11-14 — Excel export now follows the faculty workbook section order with marks, outcome mapping, five-point question balance, attainment chart and grade distribution. Student columns and question rows follow live data. The score-band formulas use the faculty cutoffs 90/80/70/60/20 percent. The export remains an adapted layout because the faculty source contains fixed empty student and question slots.
+
+
+## 2026-11-18
+
+Fixed reviewer course listing, account-layer dependency violations and atomic account creation. Added Arabic account labels, search/filter/pagination, course staffing editor, export progress and content-derived caching, rectangular mark paste preview, student status filters, course search, submission summary, review queue filtering, reopening change summary, and explicit Blackboard export column mapping. Extended setup preview and module/diagram documentation. Verification and remaining limits are recorded in QUALITY_FOLLOWUP.md.
