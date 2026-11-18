@@ -139,3 +139,6 @@ New code implements the user's audit-follow-up request and the original supporti
 | Empty-class/manual-entry and reviewer messaging | dashboard next_anchor and templates | test_reviewer_and_empty_class_guidance | Implemented |
 | Preserve sign-off on unchanged saves / FR21 | TeachingService changed-marks/grades filtering | test_unchanged_marks_save_does_not_remove_section_signoff | Implemented |
 | Reuse generated Word for PDF / NFR1 | ExportService shared content revision cache | test_pdf_reuses_already_generated_word | Implemented |
+
+| Course-card student counts and coordinator (user request 2026-11-18) | DjangoRepository.offerings/instructor_dashboard, ReportService, card templates | test_course_cards_show_counts_and_coordinator_independent_of_search | Implemented |
+| Remove old section-submitted demo reversibly (user request 2026-11-18) | TrashRepository.change, course template | test_admin_can_archive_section_submitted_course_without_resetting_it | Implemented |

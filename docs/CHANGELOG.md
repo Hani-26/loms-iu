@@ -54,3 +54,5 @@ Added bilingual manual student entry for assigned instructors using the existing
 ## Final professor-demonstration pass — 18 November 2026
 
 Added stale-edit conflict screens for marks, final grades, outcomes and narratives. Prevented duplicate outcome creation from overwriting saved outcomes. Added assignment-impact review before removing teaching roles or deactivating staff. Added audited student-status edits with retained marks. Corrected empty-class navigation and reviewer/search empty states. Unchanged marks/grade saves preserve section sign-off. PDF export reuses a cached Word document.
+
+Added student totals and coordinator names to course cards, plus coordinator labels to instructor section cards. Administrator trash can reversibly archive a section-submitted course while preserving its sign-off/report history.

@@ -12,7 +12,10 @@ class ReportService(BaseService):
 
     def offerings(self, user_id: int, filters: dict | None = None) -> list[dict]:
         """FR1-4 course selection after authentication."""
-        return self.repository.offerings(asdict(self.actor(user_id)), filters)
+        rows = self.repository.offerings(asdict(self.actor(user_id)), filters)
+        for row in rows:
+            row["coordinator_name"] = " ".join((row["coordinator__first_name"], row["coordinator__last_name"])).strip() or row["coordinator__username"]
+        return rows
 
     def dashboard(self, user_id: int) -> dict:
         """FR16: instructor-only overview; never expose another instructor's class."""
@@ -20,6 +23,7 @@ class ReportService(BaseService):
             raise AccessDenied("Instructor dashboard requires an instructor role")
         sections = self.repository.instructor_dashboard(user_id)
         for row in sections:
+            row["coordinator_name"] = " ".join((row["offering__coordinator__first_name"], row["offering__coordinator__last_name"])).strip() or row["offering__coordinator__username"]
             locked = row["offering__report__state"] in ("approved", "course_submitted")
             row["locked"] = locked
             row["next_anchor"] = "add-student" if not row["students"] else "questions" if not row["questions"] else "marks" if row["missing_marks"] else "submit"

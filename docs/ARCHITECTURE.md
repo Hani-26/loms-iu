@@ -86,3 +86,5 @@ DESIGN DECISION — Manual student entry reuses the validated RosterRow import p
 - DESIGN DECISION — Assigned instructors and administrators can change individual enrollment status. Marks are retained, overrides remain explicit, status changes are audited, automatic grades/results are refreshed and section sign-off is invalidated.
 - DESIGN DECISION — Unchanged mark/grade saves preserve sign-off.
 - DESIGN DECISION — PDF export reuses the current cached Word document. First-time office conversion remains synchronous on the existing free deployment.
+
+DESIGN DECISION — Course cards show distinct enrolled student counts and the coordinator's full name, falling back to username. Counts use a scoped subquery so search joins do not shrink totals. Instructor section cards retain section-specific counts and add coordinator names. Administrators can reversibly archive section-submitted courses without changing their report state; course-submitted/approved courses and bulk-semester rules retain their protections.

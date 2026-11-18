@@ -54,3 +54,15 @@ def test_course_search_and_submission_review(course, client):
     response = client.get(f"/courses/{course['offering'].pk}/submission-review/")
     assert response.status_code == 200
     assert len(response.context["summary_sections"]) == 2
+
+def test_course_cards_show_counts_and_coordinator_independent_of_search(course, client):
+    client.force_login(course["users"]["coordinator"])
+    page = client.get("/")
+    row = page.context["offerings"][0]
+    assert row["student_count"] == 2
+    assert row["coordinator_name"] == "coordinator"
+    assert "طالب مسجل" in page.content.decode()
+    filtered = client.get("/", {"q": "other"})
+    assert filtered.context["offerings"][0]["student_count"] == 2
+    client.force_login(course["users"]["instructor"])
+    assert client.get("/").context["dashboard_sections"][0]["coordinator_name"] == "coordinator"

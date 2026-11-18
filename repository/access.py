@@ -5,7 +5,8 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError, ObjectDoesNotExist
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Prefetch, Q, OuterRef, Subquery
+from django.db.models import Count, Prefetch, Q, OuterRef, Subquery, Value, IntegerField
+from django.db.models.functions import Coalesce
 from . import models as m
 
 
@@ -80,14 +81,25 @@ class DjangoRepository:
             value = filters.get(key, "")
             if value.isdigit():
                 rows = rows.filter(**{key: int(value)})
-        return list(rows.annotate(course_title=Subquery(m.NarrativeSection.objects.filter(report__offering_id=OuterRef("pk"), kind="course_title").values("text")[:1]), section_count=Count("sections", filter=section_scope, distinct=True)).values("id", "course_code", "course_title", "hijri_year", "semester", "report__state", "section_count"))
+        # Count independently of search joins so searching by instructor does
+        # not change the course's displayed total.
+        students = m.Enrollment.objects.filter(section__offering_id=OuterRef("pk"))
+        if not roles.intersection({"administrator", "department_head", "quality_reviewer"}):
+            if "instructor" in roles:
+                scope = Q(section__instructor_id=actor["id"])
+                if "coordinator" in roles:
+                    scope |= Q(section__offering__coordinator_id=actor["id"])
+                students = students.filter(scope)
+        student_count = students.values("section__offering_id").annotate(total=Count("student_id", distinct=True)).values("total")[:1]
+        return list(rows.annotate(student_count=Coalesce(Subquery(student_count), Value(0), output_field=IntegerField()), course_title=Subquery(m.NarrativeSection.objects.filter(report__offering_id=OuterRef("pk"), kind="course_title").values("text")[:1]), section_count=Count("sections", filter=section_scope, distinct=True)).values("id", "course_code", "course_title", "hijri_year", "semester", "report__state", "section_count", "student_count", "coordinator__username", "coordinator__first_name", "coordinator__last_name"))
 
     def instructor_dashboard(self, user_id: int) -> list[dict]:
         """Fetch assigned, non-trashed section summaries in four bounded queries."""
         sections = list(m.Section.objects.filter(instructor_id=user_id,
             offering__trashed_at__isnull=True).values("id", "number", "submitted",
             "offering_id", "offering__course_code", "offering__hijri_year",
-            "offering__semester", "offering__report__state"))
+            "offering__semester", "offering__report__state", "offering__coordinator__username",
+            "offering__coordinator__first_name", "offering__coordinator__last_name"))
         ids = [row["id"] for row in sections]
         learners = {row["section_id"]: row for row in m.Enrollment.objects.filter(
             section_id__in=ids).values("section_id").annotate(students=Count("id"),

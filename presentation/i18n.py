@@ -617,3 +617,5 @@ CATALOG.update({'توجد تغييرات أحدث': 'Newer changes were saved',
                                                        'outcome.',
  'طالب أو حالة غير صالحة.': 'Invalid student or status.',
  'الطالب لا ينتمي إلى هذه الشعبة.': 'The student is not enrolled in this section.'})
+
+CATALOG["طالب مسجل"] = "enrolled students"

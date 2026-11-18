@@ -75,7 +75,9 @@ class TrashRepository:
             raise ValueError("لا توجد مقررات متاحة لهذه العملية")
         expected = None if trash else (action.occurred_at if undo else None)
         for row in locked:
-            if row.report.state != "draft" or (row.trashed_at is None) != trash:
+            allowed_state = row.report.state == "draft" or (
+                actor.role == "administrator" and row.report.state == "section_submitted")
+            if not allowed_state or (row.trashed_at is None) != trash:
                 raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")
             if undo and expected is not None and row.trashed_at != expected:
                 raise ValueError("تغيرت المقررات بعد العملية الأخيرة")

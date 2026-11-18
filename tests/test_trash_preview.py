@@ -75,3 +75,16 @@ def test_permanent_deletion_requires_trashed_draft_and_keeps_audit_history(cours
     assert client.post(path, {"action": "undo"}).status_code == 302
     other.refresh_from_db()
     assert other.trashed_at is None
+
+def test_admin_can_archive_section_submitted_course_without_resetting_it(course, client):
+    report = course["offering"].report
+    report.state = "section_submitted"
+    report.save()
+    client.force_login(course["users"]["administrator"])
+    values = {"action": "trash", "offering_id": course["offering"].pk}
+    assert client.post("/trash/action/", values).status_code == 302
+    report.refresh_from_db()
+    assert report.state == "section_submitted"
+    assert client.post("/trash/action/", {**values, "action": "restore"}).status_code == 302
+    report.refresh_from_db()
+    assert report.state == "section_submitted"
