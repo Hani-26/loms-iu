@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'index' %}">{% ui 'المقررات ←' %}</a>
+<h1 class="h3 my-3">{% ui 'سلة المقررات المحذوفة' %}</h1>
+{% if can_undo %}
+<form method="post" action="{% url 'trash_action' %}" class="mb-4">{% csrf_token %}
+<button class="btn btn-primary" name="action" value="undo">{% ui 'التراجع عن آخر عملية سلة' %}</button>
+</form>
+{% endif %}
+<section class="card p-4 mb-3">
+<h2 class="h5">{% ui 'المقررات في السلة' %}</h2>
+{% for row in trash %}
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 border-bottom py-2">
+<span>{{ row.course_code }} · {{ row.hijri_year }} · {% ui 'الفصل' %} {{ row.semester }}</span>
+<div class="d-flex flex-wrap align-items-start gap-2">
+<form method="post" action="{% url 'trash_action' %}">{% csrf_token %}<input type="hidden" name="offering_id" value="{{ row.id }}">
+<button class="btn btn-outline-primary" name="action" value="restore">{% ui 'استعادة' %}</button></form>
+<details>
+<summary class="btn btn-danger">{% ui 'حذف نهائي' %}</summary>
+<form method="post" action="{% url 'trash_action' %}" class="mt-2 border rounded p-3">
+{% csrf_token %}<input type="hidden" name="offering_id" value="{{ row.id|slugify }}">
+<p>{% ui 'سيُحذف هذا المقرر وشعبه ودرجاته. لا يمكن التراجع.' %}</p>
+<button class="btn btn-danger" name="action" value="purge">{% ui 'تأكيد الحذف النهائي' %}</button>
+</form>
+</details>
+</div>
+</div>
+{% empty %}<p>{% ui 'السلة فارغة' %}</p>{% endfor %}
+</section>
+<section class="card p-4">
+<h2 class="h5">{% ui 'نقل مسودات فصل إلى السلة' %}</h2>
+<p>{% ui 'تنقل مسودات الفصل المتاحة لك مع شعبها وبياناتها. يمكنك استعادتها من السلة.' %}</p>
+{% for period in periods %}
+<form class="mb-3" method="post" action="{% url 'trash_action' %}">{% csrf_token %}
+<input type="hidden" name="year" value="{{ period.year }}"><input type="hidden" name="semester" value="{{ period.semester }}">
+<details><summary>{{ period.year }} · {% ui 'الفصل' %} {{ period.semester }} ({{ period.courses|length }})</summary>
+<ul>{% for row in period.courses %}<li>{{ row.course_code }}<input type="hidden" name="course_ids" value="{{ row.id|slugify }}"></li>{% endfor %}</ul>
+<button class="btn btn-outline-danger" name="action" value="semester">{% ui 'نقل المسودات المعروضة إلى السلة' %}</button></details>
+</form>
+{% empty %}<p>{% ui 'لا توجد مسودات متاحة للنقل' %}</p>{% endfor %}
+</section>
+{% endblock %}

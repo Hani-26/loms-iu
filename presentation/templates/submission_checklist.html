@@ -1,0 +1,9 @@
+{% load ui %}
+{% if issue_links and editable %}
+<details class="card p-4 mb-4">
+  <summary>{% ui 'متطلبات التقديم المتبقية (' %}{{ issue_links|length }})</summary>
+  <ul class="mt-3 mb-0">
+    {% for issue in issue_links %}<li><a href="{{ issue.href }}">{{ issue.message|error_text }}</a></li>{% endfor %}
+  </ul>
+</details>
+{% endif %}

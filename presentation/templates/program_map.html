@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'index' %}">{% ui 'المقررات ←' %}</a>
+<h1 class="h3 mb-3">{% ui 'خريطة مخرجات البرنامج' %}</h1>
+<p>{% ui 'تعرض الخريطة مخرجات المقررات المعتمدة حسب رمز مخرج البرنامج.' %}</p>
+{% for group in groups %}
+<section class="card p-3 mb-3 table-responsive">
+<h2 class="h5">{{ group.code }}</h2>
+<table class="table"><thead><tr><th>{% ui 'المقرر' %}</th><th>{% ui 'المخرج' %}</th><th>{% ui 'المستهدف' %}</th><th>{% ui 'الفعلي' %}</th></tr></thead>
+<tbody>{% for row in group.rows %}<tr>
+<td><a href="{% url 'course' row.offering_id %}">{{ row.offering__course_code }}</a> · {{ row.offering__hijri_year }} · {{ row.offering__semester }}</td>
+<td>{{ row.code }}</td><td>{{ row.target }}%</td><td>{% if row.actual is None %}—{% else %}{{ row.actual }}%{% endif %}</td>
+</tr>{% endfor %}</tbody></table>
+</section>
+{% empty %}<p>{% ui 'لا توجد مخرجات معتمدة مرتبطة بالبرنامج' %}</p>{% endfor %}
+{% endblock %}

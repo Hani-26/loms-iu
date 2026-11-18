@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: loms-iu
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    autoDeploy: false
+    healthCheckPath: /
+    envVars:
+      - key: DEBUG
+        value: "0"
+      - key: SECURE_SSL_REDIRECT
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

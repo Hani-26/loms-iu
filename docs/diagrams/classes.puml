@@ -1,0 +1,358 @@
+@startuml
+!pragma layout smetana
+set namespaceSeparator none
+skinparam classAttributeIconSize 0
+skinparam dpi 100
+hide empty methods
+package "Persisted domain model (repository.models)" {
+class User {
+  +id: int
+  +password: str
+  +last_login: datetime?
+  +is_superuser: bool
+  +username: str
+  +first_name: str
+  +last_name: str
+  +email: str
+  +is_staff: bool
+  +is_active: bool
+  +date_joined: datetime
+  +set_password(raw_password: str): None
+  +check_password(raw_password: str): bool
+}
+class UserRole {
+  +id: int
+  +user: User
+  +role: str
+}
+class CourseOffering {
+  +id: int
+  +course_code: str
+  +hijri_year: int
+  +semester: int
+  +trashed_at: datetime?
+  +coordinator: User
+}
+class Section {
+  +id: int
+  +offering: CourseOffering
+  +number: str
+  +instructor: User
+  +submitted: bool
+}
+class Student {
+  +id: int
+  +number: str
+  +name: str
+}
+class Enrollment {
+  +id: int
+  +section: Section
+  +student: Student
+  +status: str
+  +letter_grade: str
+  +grade_override: bool
+}
+class OutcomeCategory {
+  +code: str
+  +name_ar: str
+  +name_en: str
+}
+class Outcome {
+  +id: int
+  +offering: CourseOffering
+  +code: str
+  +statement: str
+  +domain: str
+  +program_code: str
+  +target: Decimal
+  +actual: Decimal?
+  +achieved: bool?
+  +measurement_comment: str
+}
+class Assessment {
+  +id: int
+  +section: Section
+  +kind: str
+}
+class Question {
+  +id: int
+  +assessment: Assessment
+  +number: str
+  +max_mark: Decimal
+  +answer_key: str
+  +outcomes: ManyToMany[Outcome] via QuestionOutcomeLink
+}
+class QuestionOutcomeLink {
+  +id: int
+  +question: Question
+  +outcome: Outcome
+}
+class Mark {
+  +id: int
+  +enrollment: Enrollment
+  +question: Question
+  +value: Decimal
+  +response: str
+}
+class Report {
+  +id: int
+  +offering: CourseOffering
+  +state: str
+  +hijri_date: str
+}
+class NarrativeSection {
+  +id: int
+  +report: Report
+  +kind: str
+  +text: str
+}
+class Notification {
+  +id: int
+  +recipient: User
+  +outcome: Outcome
+  +section: Section
+  +actual: Decimal
+  +target: Decimal
+}
+class AuditEntry {
+  +id: int
+  +offering: CourseOffering?
+  +deleted_offering_id: int?
+  +user: User
+  +time: datetime
+  +entity: str
+  +entity_id: int
+  +field: str
+  +previous: JSON?
+  +current: JSON?
+  +reason: str
+}
+class ImprovementAction {
+  +id: int
+  +outcome: Outcome
+  +action: str
+  +owner: str
+  +follow_up: date
+}
+class TrashAction {
+  +id: int
+  +user: User
+  +offering_ids: JSON
+  +moved_to_trash: bool
+  +occurred_at: datetime
+}
+}
+User "1" *-- "0..*" UserRole : user
+User "1" -- "0..*" CourseOffering : coordinator
+CourseOffering "1" *-- "0..*" Section : offering
+User "1" -- "0..*" Section : instructor
+Section "1" *-- "0..*" Enrollment : section
+Student "1" o-- "0..*" Enrollment : student
+CourseOffering "1" *-- "0..*" Outcome : offering
+Section "1" *-- "0..*" Assessment : section
+Assessment "1" *-- "0..*" Question : assessment
+Question "1" *-- "0..*" QuestionOutcomeLink : question
+Outcome "1" -- "0..*" QuestionOutcomeLink : outcome
+Enrollment "1" *-- "0..*" Mark : enrollment
+Question "1" -- "0..*" Mark : question
+CourseOffering "1" *-- "0..1" Report : offering
+Report "1" *-- "0..*" NarrativeSection : report
+User "1" -- "0..*" Notification : recipient
+Outcome "1" -- "0..*" Notification : outcome
+Section "1" *-- "0..*" Notification : section
+CourseOffering "0..1" -- "0..*" AuditEntry : offering
+User "1" -- "0..*" AuditEntry : user
+Outcome "1" -- "0..1" ImprovementAction : outcome
+User "1" -- "0..1" TrashAction : user
+note as Constraints
+FK multiplicities describe persisted schema.
+Question requires 1..* links at the service boundary.
+Offering identity: course_code + hijri_year + semester.
+ORM save/full_clean are inherited; omitted from each box.
+end note
+package "Application services and repositories" {
+class BaseService {
+  +__init__(repository: DjangoRepository | None): None
+  +actor(user_id: int): Actor
+  +snapshot(offering_id: int): Snapshot
+  +writing(user_id: int, offering_id: int, roles: tuple[str, ...], section_id: int | None): Iterator[tuple[Actor, Snapshot]]
+  +audit(actor: Actor, offering_id: int, change: AuditChange): None
+  +refresh(offering_id: int): None
+  +update_automatic_grades(actor: Actor, offering_id: int, section_id: int): None
+  +changed(offering_id: int, section_id: int | None): None
+  +group(snapshot: Snapshot, section_id: int): Group
+}
+class CourseService {
+  +add_domain(user_id: int, offering_id: int, names: dict[str, str]): str
+  +save_outcome(user_id: int, offering_id: int, outcome: Objective): int
+  +save_narratives(user_id: int, offering_id: int, narratives: dict[str, str]): None
+}
+BaseService <|-- CourseService
+class DiagramWorkspaceService {
+  +authorize(user_id: int): None
+  +asset(user_id: int, key: str, extension: str): bytes
+}
+BaseService <|-- DiagramWorkspaceService
+class ExportService {
+  +export(user_id: int, offering_id: int, format: str): bytes
+}
+ReportService <|-- ExportService
+class ImprovementService {
+  +follow_up(user_id: Any, offering_id: Any, outcome_id: Any): Any
+  +save(user_id: Any, offering_id: Any, outcome_id: Any, values: Any): Any
+}
+ReportService <|-- ImprovementService
+class MarksImportService {
+  +preview(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): list[dict]
+  +preview_faculty(user_id: int, offering_id: int, section_id: int, content: bytes, tab: str, student_numbers: str): list[dict]
+  +confirm(user_id: int, offering_id: int, section_id: int, changes: list[dict]): None
+}
+TeachingService <|-- MarksImportService
+class OutcomeExplanationService {
+  +explain(user_id: int, offering_id: int, outcome_id: int): dict
+}
+ReportService <|-- OutcomeExplanationService
+class PilotService {
+  +review_queue(user_id: int): list[dict]
+  +program_map(user_id: int): list[dict]
+}
+ReportService <|-- PilotService
+class ProvisionService {
+  +create_user(username: str, role: str | tuple[str, ...], password: str): int
+  +create_offering(values: dict, assignments: dict[str, str]): int
+  +seed(sections: int, students: int, password: str): int
+}
+BaseService <|-- ProvisionService
+class ReportService {
+  +offerings(user_id: int): list[dict]
+  +dashboard(user_id: int): dict
+  +report(user_id: int, offering_id: int): dict
+  +section(user_id: int, offering_id: int, section_id: int): dict
+}
+BaseService <|-- ReportService
+class ImportService {
+  +preview(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): dict
+  -_preview(group: Any, rows: list[dict]): dict
+  +confirm(user_id: int, offering_id: int, section_id: int, preview: dict): int
+  +import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int
+}
+BaseService <|-- ImportService
+class SetupReuseService {
+  +plan(actor: Any, target: Any): Any
+  +preview(user_id: Any, offering_id: Any): Any
+  +copy(user_id: Any, offering_id: Any, source_id: Any): Any
+}
+BaseService <|-- SetupReuseService
+class SubjectService {
+  +choices(user_id: int): dict
+  +create(user_id: int, values: dict, sections: list[dict]): int
+}
+BaseService <|-- SubjectService
+class TeachingService {
+  +add_assessment(user_id: int, offering_id: int, section_id: int, kind: str): int
+  +save_question(user_id: int, offering_id: int, section_id: int, spec: QuestionSpec): int
+  -_save_mark(actor: Actor, offering_id: int, spec: MarkSpec): None
+  +save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...]): None
+  +save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str]): None
+}
+BaseService <|-- TeachingService
+class TrashService {
+  +authorized_actor(user_id: Any): Any
+  +listing(user_id: Any): Any
+  +change(user_id: Any, action: Any, offering_id: Any, period: Any, expected_ids: Any): Any
+}
+BaseService <|-- TrashService
+class WorkflowService {
+  +submit_section(user_id: int, offering_id: int, section_id: int): None
+  +submit_course(user_id: int, offering_id: int): None
+  +approve(user_id: int, offering_id: int): None
+  +reopen(user_id: int, offering_id: int, reason: str): None
+}
+BaseService <|-- WorkflowService
+class DjangoRepository {
+  +domains(): list[dict]
+  +add_domain(names: dict[str, str]): str
+  +identity(user_id: int): dict
+  +locked(offering_id: int): Iterator[None]
+  +report_names(user_ids: set[int]): dict[int, str]
+  +offerings(actor: dict): list[dict]
+  +instructor_dashboard(user_id: int): list[dict]
+  +snapshot(offering_id: int): dict
+  +audit(actor_id: int, offering_id: int, change: dict): None
+  +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]
+  +set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]
+  +set_grade(enrollment_id: int, grade: str): str
+  +invalidate(offering_id: int, section_id: int | None): None
+  +set_state(offering_id: int, state: str, section_id: int | None): None
+  +save_results(offering_id: int, results: list[dict], notices: list[dict]): None
+  +notifications(user_id: int, offering_id: int): list[dict]
+  +approved_outcome_map(): Any
+  +previous_setup_id(snapshot: Any, actor: Any): Any
+  +previous(identity: dict): dict[str, Any]
+  +report_id(offering_id: int): int
+  +set_report_date(offering_id: int, hijri_date: str): None
+  +roster_section_conflicts(section_id: int, numbers: list[str]): list[str]
+  +roster_name_conflicts(rows: list[dict]): list[str]
+  +import_roster(section_id: int, rows: list[dict]): int
+  +improvement_actions(offering_id: Any): Any
+  +previous_improvement_actions(prior_id: Any): Any
+  +save_improvement_action(outcome_id: Any, values: Any): Any
+}
+class ProvisionRepository {
+  +assignment_choices(): dict
+  +user(username: str, roles: str | tuple[str, ...], password: str): int
+  +offering(values: dict, section_assignments: dict[str, str]): int
+  +seed(sections: int, students: int, password: str): int
+}
+class TrashRepository {
+  +courses(actor: Any): Any
+  +listing(actor: Any): Any
+  +purge(actor: Any, offering_id: int): None
+  +change(actor: Any): Any
+}
+}
+BaseService --> DjangoRepository : repository
+ProvisionService --> ProvisionRepository
+DjangoRepository ..> CourseOffering
+DjangoRepository ..> AuditEntry
+package "Enumerations (domain.objects)" {
+enum Role {
+  ADMINISTRATOR = administrator
+  COORDINATOR = coordinator
+  INSTRUCTOR = instructor
+  HEAD = department_head
+  REVIEWER = quality_reviewer
+}
+enum Status {
+  ACTIVE = active
+  WITHDRAWN = withdrawn
+  DENIED = denied
+  INCOMPLETE = incomplete
+  CONTINUING = continuing
+}
+enum OutcomeDomain {
+  KNOWLEDGE = knowledge
+  SKILLS = skills
+  VALUES = values
+}
+enum AssessmentKind {
+  MIDTERM = midterm
+  FINAL = final
+  QUIZ = quiz
+  ASSIGNMENT = assignment
+  ORAL = oral
+}
+enum ReportState {
+  DRAFT = draft
+  SECTION_SUBMITTED = section_submitted
+  COURSE_SUBMITTED = course_submitted
+  APPROVED = approved
+}
+}
+UserRole ..> Role
+Enrollment ..> Status
+Outcome ..> OutcomeDomain
+Assessment ..> AssessmentKind
+Report ..> ReportState
+@enduml

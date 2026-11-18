@@ -1,0 +1,19 @@
+{
+  "sections": 30,
+  "students": 2000,
+  "questions": 180,
+  "marks": 12000,
+  "database": "sqlite",
+  "seconds": [
+    0.16210089999367483,
+    0.1742532000062056,
+    0.16074700001627207
+  ],
+  "query_counts": [
+    18,
+    18,
+    18
+  ],
+  "budget_seconds": 10,
+  "scope": "Django test-client complete HTTP render; excludes network/browser paint"
+}

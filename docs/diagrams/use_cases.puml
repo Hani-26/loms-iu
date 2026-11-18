@@ -1,0 +1,151 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 55
+skinparam linetype polyline
+skinparam ranksep 100
+skinparam padding 24
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam ArrowColor #64748B
+skinparam ArrowThickness 1
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #557F79
+  FontColor #193D38
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #CBD5E1
+  FontColor #193D38
+}
+
+actor "Course coordinator" as C
+actor "Section instructor" as I
+actor "Department head" as H
+actor "Quality reviewer" as Q
+actor Administrator as A
+actor "Student\n(external subject only)" as S
+actor "SWE professor\n(private administrator workspace)" as P
+rectangle "LOMS" {
+    usecase "Authenticate" as Auth
+    usecase "Switch language" as Language
+    usecase "Change own password" as Password
+    usecase "Add subject" as Subject
+    usecase "Remove unsaved section assignment" as RemoveSection
+    usecase "Define outcomes" as Define
+    usecase "Add domain" as Category
+    usecase "Reuse approved course setup" as Reuse
+    usecase "View assigned classes and missing marks" as Dashboard
+    usecase "Import roster\nPreview and confirm" as Roster
+    usecase "Manage assessments and questions\nManual and MCQ marking" as Assessments
+    usecase "Import question marks\nPreview and confirm" as ImportMarks
+    usecase "Link questions and enter marks" as Marks
+    usecase "Automatically suggest grade\nInstructor override" as Grades
+    usecase "Follow progress" as Progress
+    usecase "Compute actual level" as Compute
+    usecase "Notify below target" as Notify
+    usecase "Explain outcome calculation" as Explain
+    usecase "Compare previous offering" as Compare
+    usecase "Record improvement follow-up" as Improve
+    usecase "Manage report narratives" as Narratives
+    usecase "Submit section" as Section
+    usecase "Submit course report" as Course
+    usecase "Validate submission" as Validate
+    usecase "Stamp submission date automatically" as Stamp
+    usecase "Approve report" as Approve
+    usecase "Reopen report" as Reopen
+    usecase "Read report" as Read
+    usecase "Preview PDF" as Preview
+    usecase "Export Arabic Word/PDF" as Export
+    usecase "Export faculty Excel charts" as Excel
+    usecase "Review queue / program outcome map" as Map
+    usecase "Trash / restore course or semester" as Trash
+    usecase "Undo last trash action" as Undo
+    usecase "Permanently delete trashed draft" as Purge
+    usecase "Explore diagrams\nZoom / pan / download" as Diagrams
+}
+Subject <-- A
+C --> Category
+Category ..> Define : <<extend>>
+C --> Language
+I --> Language
+Language <-- H
+Language <-- Q
+Language <-- A
+C --> Password
+I --> Password
+Password <-- H
+Password <-- Q
+Password <-- A
+C --> Define
+C --> Progress
+C --> Course
+I --> Marks
+I --> Progress
+I --> Section
+Approve <-- H
+Read <-- Q
+Reopen <-- A
+C --> Export
+Course ..> Validate : <<include>>
+Section ..> Validate : <<include>>
+Validate ..> Compute : <<include>>
+Progress ..> Compute : <<include>>
+Notify ..> Compute : <<extend>>\n[below target]
+Reopen ..> Approve : <<extend>>\n[approved; authorized reason]
+Read ..> Auth : <<include>>
+Marks ..> Auth : <<include>>
+Course ..> Auth : <<include>>
+note bottom of S
+  SRS section 2 defines five system users.
+  Sixth actor requested by the project brief is passive:
+  no student account or examination interaction (section 9).
+end note
+A <|-- P
+C --> Subject
+C --> Narratives
+I --> Assessments
+I --> Dashboard
+RemoveSection ..> Subject : <<extend>>
+Preview <-- H
+Preview <-- Q
+Preview <-- A
+Excel <-- H
+Excel <-- Q
+Excel <-- A
+Export <-- H
+Export <-- Q
+Export <-- A
+Read <-- H
+Read <-- A
+C --> Read
+I --> Roster
+I --> ImportMarks
+I --> Grades
+I --> Explain
+C --> Explain
+C --> Compare
+C --> Reuse
+C --> Improve
+C --> Preview
+C --> Excel
+I --> Excel
+C --> Trash
+Trash <-- A
+C --> Undo
+Undo <-- A
+C --> Purge
+Purge <-- A
+Map <-- H
+Map <-- Q
+Map <-- A
+P --> Diagrams
+Course ..> Stamp : <<include>>
+ImportMarks ..> Marks : <<include>>
+Marks ..> Grades : <<include>>
+' One account may hold instructor and coordinator roles.
+' All access remains scoped to explicit course/section assignments.
+@enduml

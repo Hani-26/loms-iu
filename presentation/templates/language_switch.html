@@ -1,0 +1,7 @@
+<form method="post" action="{% url 'set_language' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="{{ button_class }}" type="submit" name="language" value="{% if LANGUAGE_BIDI %}en{% else %}ar{% endif %}">
+    {% if LANGUAGE_BIDI %}<span lang="en" dir="ltr">English</span>{% else %}<span lang="ar" dir="rtl">العربية</span>{% endif %}
+  </button>
+</form>

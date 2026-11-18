@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'index' %}">{% ui 'المقررات ←' %}</a>
+<h1 class="h3 mb-4">{% ui 'قائمة مراجعة التقارير' %}</h1>
+<div class="card p-3 table-responsive"><table class="table">
+<thead><tr><th>{% ui 'المقرر' %}</th><th>{% ui 'الحالة' %}</th><th>{% ui 'الإجراء التالي' %}</th></tr></thead>
+<tbody>{% for offering in offerings %}
+<tr>
+  <th><a href="{% url 'course' offering.id %}">{{ offering.course_code }}</a><small class="d-block">{{ offering.hijri_year }} · {{ offering.semester }}</small></th>
+  {% if offering.report__state == 'course_submitted' %}<td>{% ui 'مقدم للاعتماد' %}</td><td>{% ui 'رئيس القسم يراجع التقرير' %}</td>
+  {% elif offering.report__state == 'approved' %}<td>{% ui 'معتمد ومقفل' %}</td><td>—</td>
+  {% elif offering.report__state == 'section_submitted' %}<td>{% ui 'شعب مقدمة' %}</td><td>{% ui 'المنسق يتحقق من اكتمال الشعب' %}</td>
+  {% elif offering.report__state == 'draft' %}<td>{% ui 'مسودة' %}</td><td>{% ui 'المدرسون يكملون بيانات الشعب' %}</td>
+  {% else %}<td colspan="2">—</td>{% endif %}
+</tr>
+{% empty %}<tr><td colspan="3">{% ui 'لا توجد تقارير للمراجعة' %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

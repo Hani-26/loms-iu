@@ -1,0 +1,28 @@
+Name                                    Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------------
+domain\__init__.py                          0      0      0      0   100%
+domain\calculation.py                      72      2     28      2    96%   49, 66
+domain\objects.py                         125      0      0      0   100%
+domain\rules.py                            66      4     50      5    92%   26->30, 47, 52, 65, 67
+presentation\__init__.py                    0      0      0      0   100%
+presentation\forms.py                      68      0      8      1    99%   37->exit
+presentation\i18n.py                       32     19      8      1    35%   153-172
+presentation\templatetags\__init__.py       0      0      0      0   100%
+presentation\templatetags\ui.py             6      0      0      0   100%
+presentation\views.py                     165      5     42      1    96%   69-70, 144-147
+repository\__init__.py                      0      0      0      0   100%
+repository\access.py                      129      8     30      3    92%   29-30, 50, 52, 61-62, 72, 164
+repository\models.py                      120      0      0      0   100%
+repository\provisioning.py                 73      1     16      1    98%   50
+services\__init__.py                        0      0      0      0   100%
+services\base.py                           62      0     22      1    99%   54->exit
+services\course.py                         48      3     16      3    91%   18, 28, 49
+services\exporting.py                     148     13     44      1    89%   76-83, 90-94
+services\provisioning.py                   14      0      0      0   100%
+services\reports.py                        30      0      6      0   100%
+services\roster.py                         50      3     20      3    91%   15, 23, 38
+services\subjects.py                       32      1     10      1    95%   29
+services\teaching.py                       80      6     36      7    89%   29, 35, 40, 43, 50->49, 78, 90
+services\workflow.py                       43      1      8      1    96%   45
+-----------------------------------------------------------------------------------
+TOTAL                                    1363     66    344     31    93%

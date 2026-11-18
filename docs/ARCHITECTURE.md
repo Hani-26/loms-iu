@@ -1,0 +1,62 @@
+# Architecture
+
+DESIGN DECISION — The user-requested faculty Excel export uses `services/faculty_template_export.py` and the supplied binary template at `services/templates/faculty.xlsx`. Copy theme, cell styles, logos and chart settings; rebuild populated ranges to match the actual roster and questions. This is an export adapter, not a new domain calculation policy. Faculty five-point formulas intentionally remain Excel-only (see ASSUMPTIONS.md); permissions and instructor section scoping are checked before rendering. User-entered strings are explicitly literal cells to prevent formula injection. Original template student records are not copied into output. Native Excel visual and recalculation checks supplement structural tests because XML that openpyxl accepts can still require Excel repair.
+
+Client-server architecture centralizes the single offering-level outcome list and produces one course report. Browser requests enter presentation views; services authorize and coordinate transactions; the pure Python domain computes and validates; repository classes own ORM access. Dependencies point downward. Services call both lower layers; the domain deliberately does not import the ORM. Plain records cross the repository boundary and immutable domain objects carry calculations.
+
+## DESIGN DECISION D1 — Four layers
+
+Presentation contains Arabic templates/forms and HTTP adapters. Application services separate course editing, teaching, workflow, reporting, imports and exports. Domain contains immutable inputs, Decimal arithmetic, authorization predicates and state rules. Repository contains schema, migrations and graph loading. This costs mapping code but allows calculation testing without Django. `test_layer_import_rules` guards forbidden imports. Django management command registration is a composition-root exception: commands import services lazily and contain no business logic.
+
+## DESIGN DECISION D2 — Transactions and snapshots
+
+All ordinary writes acquire the offering row with select_for_update inside transaction.atomic, then authorize, check state, validate and mutate. This serializes approval versus edits on PostgreSQL. SQLite is for development and does not provide equivalent row-lock semantics. Report reads use select_related/prefetch_related and course-list aggregate queries. The report calculation uses a bounded-query immutable snapshot; no query occurs per student. Persisted actual/achieved values are refreshed on writes for comparison with older approved offerings.
+
+## DESIGN DECISION D3 — State and ownership
+
+Section.submitted records each instructor sign-off. Report.state records the course workflow. Editing grades/marks/questions/roster invalidates that section; editing shared outcome definitions invalidates all. Narrative-only changes preserve section sign-offs. No reject or undo-submission state is invented. Course-submitted data is frozen until head approval; then authorized administrative reopening returns the offering to Draft.
+
+## DESIGN DECISION D4 — Framework and infrastructure fields
+
+Django User provides authentication fields, sessions, password hashes and timestamps. UserRole adds only the SRS roles. Foreign keys, surrogate IDs, section.submitted, persisted calculation values, notification recipients and audit before/after JSON are technical representations of required behavior. They are not new product features. Account provisioning remains an operator CLI tool. Offering provisioning also has a user-requested subject-creation screen (D8). No writable Django admin is exposed.
+
+## DESIGN DECISION D5 — Persistence and retention
+
+Unique/check constraints protect identities, enums and simple ranges. Services enforce cross-object scope, nonempty question links, maximum marks and approval locks. Audit changes are transactionally appended with user/time/previous/current. Database triggers reject audit UPDATE/DELETE; no purge is implemented. Server/database administrators remain trusted; direct ORM edits bypass business services and are unsupported. Backups must preserve audit history.
+
+## DESIGN DECISION D6 — UI and export
+
+Bootstrap RTL and Amiri font are bundled locally. No JavaScript application framework or external API is added. Native Unicode Word paragraphs/tables have bidi metadata. PDF wraps logical words before Arabic shaping/bidi reordering and embeds Amiri. A shared report content builder preserves NFR6 order and DR6 wording. Draft exports are visibly marked unapproved; whole-course exports are unavailable to instructors.
+
+## DESIGN DECISION D7 — Bounded inputs and reproducible tools
+
+CSV/XLSX limits (8 MiB uploaded, 40 MiB expanded) prevent accidental memory exhaustion. Mark/target precision is two decimals; intermediate Decimal precision is 50. IDs and maximum string lengths are storage constraints, not SRS product requirements. Tests, seed tools, coverage, diagrams, documentation generation, Docker, dependency pins and local styling support implementation/verification rather than add use cases.
+
+## Views and patterns
+
+Course list -> course progress/report -> section roster/assessment/marks/grades. Coordinator outcome and narrative forms are subordinate editors. Login and error pages support FR1 and FR22. Repository pattern isolates Django; service layer centralizes permissions; immutable snapshots prevent accidental mutation; explicit transition function replaces an unnecessary state-framework dependency. Synchronous exports simplify deployment but large exports occupy a worker; NFR1 applies to the report screen, not export time.
+
+Official implementation references: [Django transactions](https://docs.djangoproject.com/en/5.2/topics/db/transactions/) and [PlantUML command line](https://plantuml.com/command-line). These are implementation references, not requirement sources.
+
+## DESIGN DECISION D8 — User-requested additions (CR1–CR4)
+
+The subsequent explicit user request authorizes these additions beyond SRS v1.0. CR1 uses Django LocaleMiddleware, its CSRF-protected language endpoint and a small presentation-only Arabic/English catalog. Language is stored in a cookie; direction changes with language. Entered course content is not automatically translated, and exports remain Arabic. CR2 uses Django's password-change views and validators, including current-password verification and session preservation.
+
+CR3 interprets subject as the existing CourseOffering, avoiding a second subject model. Administrators and coordinators can create offerings with at least one numbered section and an existing instructor. Coordinators assign themselves; administrators may choose an existing coordinator. SubjectService validates permissions and assignments before transactional provisioning. Accounts remain provisioned by operators.
+
+CR4 explicitly extends DR1's three choices: the original knowledge, skills and values domains remain built in; OutcomeCategory stores additional Arabic/English names and an opaque generated code. Categories are shared across offerings and additive (no rename/delete screen). Assigned coordinators can add them only while their offering is editable. Both names are required for the bilingual selector. Adding a category preserves the unsaved outcome draft; saving the outcome is a separate action. Arabic reports group outcomes under each category's Arabic name. Storage lengths, generated codes, formset bounds and duplicate-name validation are implementation decisions, not SRS requirements.
+
+
+DESIGN DECISION — Instructor home dashboard (user-requested enhancement, 2026-11-13): summarize assigned sections with four aggregate repository queries, permission-checked in ReportService.dashboard. Counts exclude withdrawn/denied students only for missing marks, not roster totals. No student identities or other instructors’ sections are returned. Continue links select roster, questions, marks, or submission; zero missing marks does not imply submission readiness.
+
+
+## 2026-11-13 — Instructor usability refinements
+DESIGN DECISION — User-requested design changes, not new SRS requirements: guided section setup, contextual class help, a roster CSV example, unsaved marks/grades indicators and navigation warnings, name/number search and missing/withdrawn/override filters, visible grade-source labels, grouped below-target alerts, and responsive control spacing. Keyboard movement skips filtered rows. Search/filter state is local and does not change stored data. Existing marks-import preview, grade reset-to-automatic, save confirmation and direct submission-issue links remain in use.
+Validation: 109 automated tests passed; live browser checks covered instructor cards, search, filters and dirty-state reset. No marks were saved during browser checks. A comprehensive university pilot, backup/restore exercise and dedicated security review remain separate work.
+
+
+## 2026-11-13 — Roster and operational checks
+DESIGN DECISION — Roster previews reuse the signed, expiring confirmation pattern used by marks imports. Confirmation rechecks service permissions and the current roster inside an offering transaction. Existing direct import service remains available for internal commands; the instructor UI requires preview. Backup tooling is an operator script, not a student-data download endpoint.
+
+
+DESIGN DECISION — User-requested aesthetic refinement: shared CSS tokens, logical RTL properties and local system fonts keep the interface consistent without external font dependencies. Reduced-motion preferences disable animated transitions. Course anchor navigation uses native links; the account menu retains native details/summary keyboard semantics.

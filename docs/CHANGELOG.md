@@ -1,0 +1,43 @@
+# Changelog
+
+## 2026-11-14 — Faculty Excel template export
+
+Replaced the approximate Excel renderer with the supplied faculty workbook's native theme, cell styles, logos and charts. Student and question areas contain only current entries; assessment labels are merged vertically. Hidden formula rows remain hidden, charts and summary references resize with the data, and exports open on the first section. Added regression coverage for 39 students and 14 questions and verified recalculation in Microsoft Excel. Word/PDF exports are unchanged.
+
+Excel retains the requested faculty five-point question formula; website and Word/PDF levels remain SRS-based. See ASSUMPTIONS.md.
+
+## 1.0.0 — 2026-11-01
+
+Initial SRS v1.0 implementation: four layers, Arabic UI, Decimal calculations, imports, workflow locks, audit retention, reports, PlantUML diagrams and executable tests. Production availability, training acceptance remain open verification items.
+
+## 1.1.0 — 2026-11-02
+
+User-requested additions: Arabic/English language switch; authenticated password change; administrator/coordinator subject creation with section assignments; extensible bilingual outcome domains. Added migration 0003, permission/atomicity/lock tests and updated generated class/API documentation. 96 tests pass; combined statement/branch coverage is 93%.
+
+## Faculty template and submission checklist
+
+Use the completed faculty report as the layout authority. The supplied blank form contains a different section sequence. The native template preserves the faculty cover, table of contents, page furniture, table structure, and final sentence. New report fields are stored with the report narratives and follow the existing coordinator and approval restrictions. Imported faculty sample data and its evidence screenshot are excluded from generated reports. PDF uses the same Word source and requires LibreOffice Writer plus the template fonts for close visual fidelity.
+
+Course and section checklists link to the affected editor or read-only section detail according to the caller's role.
+
+
+## 2026-11-13 — Instructor dashboard
+Added bilingual per-class cards with roster totals, missing-mark counts, report/section status and contextual Continue links. Preserved existing home pages for other roles.
+
+
+## 2026-11-13 — Instructor usability refinements
+User-requested design changes, not new SRS requirements: guided section setup, contextual class help, a roster CSV example, unsaved marks/grades indicators and navigation warnings, name/number search and missing/withdrawn/override filters, visible grade-source labels, grouped below-target alerts, and responsive control spacing. Keyboard movement skips filtered rows. Search/filter state is local and does not change stored data. Existing marks-import preview, grade reset-to-automatic, save confirmation and direct submission-issue links remain in use.
+Validation: 109 automated tests passed; live browser checks covered instructor cards, search, filters and dirty-state reset. No marks were saved during browser checks. A comprehensive university pilot, backup/restore exercise and dedicated security review remain separate work.
+
+
+## 2026-11-13 — Roster and operational checks
+Roster uploads now preview additions, unchanged rows and status changes before confirmation. Signed previews expire after 30 minutes, are bound to the user and section, and reject stale rosters. Added non-overwriting SQLite snapshot/restore verification tool; production HTTPS redirect defaults on. 111 tests passed.
+
+
+## Visual refinement — 2026-11-13
+Refined shared typography, spacing, card states, forms, responsive controls and status colors. Added course-page jump navigation and a keyboard skip link. Dropdown dismissal, hover/focus feedback and anchor scrolling use short transitions with reduced-motion support. Existing workflow and exports remain unchanged.
+
+
+## Button help — 2026-11-13
+Added bilingual hover and keyboard-focus tooltips for shared button controls. Tooltips preserve existing accessible descriptions, dismiss on Escape/click/scroll, avoid viewport edges, and respect reduced motion.
+2026-11-14 — Excel export now follows the faculty workbook section order with marks, outcome mapping, five-point question balance, attainment chart and grade distribution. Student columns and question rows follow live data. The score-band formulas use the faculty cutoffs 90/80/70/60/20 percent. The export remains an adapted layout because the faculty source contains fixed empty student and question slots.

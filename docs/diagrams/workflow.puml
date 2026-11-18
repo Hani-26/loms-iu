@@ -1,0 +1,11 @@
+@startuml
+[*] --> Draft
+Draft --> SectionSubmitted : assigned instructor submits section\n[marks and grades complete]
+SectionSubmitted --> SectionSubmitted : other instructors submit sections
+SectionSubmitted --> Draft : editable section/course data changes\n[invalidate affected submissions]
+SectionSubmitted --> CourseSubmitted : coordinator submits\n[all sections submitted, levels and comments valid]\nStamp Hijri report date
+CourseSubmitted --> ApprovedLocked : department head approves\n[revalidate]
+ApprovedLocked --> Draft : administrator reopens\n[nonblank authorization reason; audit]\nClear report date
+note right of CourseSubmitted : Data frozen pending approval (design decision).
+note right of ApprovedLocked : All marks, links, targets, grades, narratives locked.
+@enduml

@@ -1,0 +1,46 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'course' snapshot.id %}#outcome-{{ result.objective.id }}">{% ui 'تقرير المقرر ←' %}</a>
+<h1 class="h3">{% ui 'كيف حُسبت النتيجة؟' %}</h1>
+<p><strong>{{ result.objective.code }}</strong> · {{ result.objective.statement }}</p>
+
+<section class="card p-4 mb-4">
+  <h2 class="h5">{% if actor.role == 'instructor' %}{% ui 'النتيجة للشعب المسندة إليك' %}{% else %}{% ui 'نتيجة المقرر' %}{% endif %}</h2>
+  <p>{% ui 'المستهدف' %} <strong>{{ result.objective.target|floatformat:"-2" }}%</strong> · {% ui 'الفعلي' %} <strong>{% if result.actual is None %}—{% else %}{{ result.actual }}%{% endif %}</strong>
+  {% if result.achieved is not None %} · {% if result.achieved %}{% ui 'متحقق' %}{% else %}{% ui 'غير متحقق' %}{% endif %}{% endif %}</p>
+  <p>{% ui 'يُضرب متوسط كل شعبة بعد التقريب في عدد طلابها المشمولين، ثم يُقسم المجموع على إجمالي الطلاب المشمولين.' %}</p>
+  {% if average is not None %}
+    <p class="mb-0"><bdi>{{ weighted_total }} ÷ {{ included }} ≈ {{ average|floatformat:4 }}% → <strong>{{ result.actual }}%</strong></bdi></p>
+  {% else %}
+    <p class="mb-0">{% ui 'تظهر النتيجة بعد اكتمال قياس جميع الشعب المعروضة.' %}</p>
+  {% endif %}
+</section>
+
+{% for section in sections %}
+<section class="card p-4 mb-3">
+  <h2 class="h5">{% ui 'الشعبة' %} {{ section.group }}</h2>
+  <p>{% ui 'الطلاب المشمولون' %} <strong>{{ section.level.count }}</strong> · {% ui 'المستبعدون (منسحب أو محروم)' %} <strong>{{ section.excluded }}</strong></p>
+  {% if section.average is not None %}
+    <p>{% ui 'متوسط الشعبة قبل التقريب' %} <bdi>{{ section.average|floatformat:4 }}% → <strong>{{ section.level.actual }}%</strong></bdi> · {% ui 'المساهمة الموزونة' %} <bdi>{{ section.level.actual }} × {{ section.level.count }} = {{ section.weighted }}</bdi></p>
+  {% else %}
+    {% for reason in section.level.reasons %}<p class="text-secondary">{{ reason|error_text }}</p>{% endfor %}
+  {% endif %}
+  {% if section.questions %}
+  <details>
+    <summary>{% ui 'الأسئلة المرتبطة ودرجات الطلاب' %} ({{ section.questions|length }})</summary>
+    <p class="small mt-2">{% ui 'نسبة الطالب هي مجموع درجات الأسئلة المرتبطة مقسوماً على مجموع درجاتها القصوى. تحسب الشعبة متوسط هذه النسب ثم تقربه إلى أقرب عدد صحيح (النصف فأكثر إلى الأعلى).' %}</p>
+    <div class="table-responsive"><table class="table table-sm">
+      <thead><tr><th scope="col">{% ui 'الطالب' %}</th>
+        {% for question in section.questions %}<th scope="col">{{ question.kind|ui_text }} #{{ question.item.assessment_id }} · {% ui 'السؤال' %} {{ question.item.number }}<small class="d-block">{% ui 'من' %} {{ question.item.max_mark }}</small></th>{% endfor %}
+        <th scope="col">{% ui 'مجموع الدرجات المرتبطة' %}</th><th scope="col">{% ui 'النسبة' %}</th></tr></thead>
+      <tbody>{% for student in section.students %}<tr><th scope="row">{{ student.number }}</th>
+        {% for mark in student.marks %}<td>{{ mark|default_if_none:'—' }}</td>{% endfor %}
+        <td>{% if student.earned is not None %}<bdi>{{ student.earned }} / {{ section.maximum }}</bdi>{% else %}—{% endif %}</td>
+        <td>{% if student.percentage is not None %}{{ student.percentage|floatformat:4 }}%{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

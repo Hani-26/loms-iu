@@ -1,0 +1,24 @@
+@startuml
+actor User
+participant "Presentation.views" as V
+participant "ReportService" as S
+participant "DjangoRepository" as R
+participant "domain.calculation" as D
+database PostgreSQL as DB
+User -> V : open progress
+V -> S : report(actor, offering_id)
+S -> R : snapshot(actor, offering_id)
+R -> DB : select_related / prefetch_related
+DB --> R : offering graph
+R --> S : plain records
+S -> S : enforce role and section access
+S -> D : compute(snapshot)
+loop each section and outcome
+D -> D : exclude withdrawn / denied\nstudent percentage using Decimal\nhalf-up section mean
+end
+D -> D : weighted mean of rounded sections\nhalf-up course level; compare target
+D --> S : levels + blocking reasons
+S --> V : authorized report data
+V --> User : Arabic progress
+note over S,R : Mutations recompute and persist levels/notices transactionally.
+@enduml

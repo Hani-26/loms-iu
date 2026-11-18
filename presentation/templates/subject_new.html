@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load ui static %}{% block content %}
+<a href="{% url 'index' %}">{% ui 'العودة إلى المقررات' %}</a>
+<section class="card p-4 form-panel"><h1 class="h3">{% ui 'إضافة مادة' %}</h1>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<p>{{ field.label_tag }}{{ field }}{{ field.errors }}</p>{% endfor %}
+<h2 class="h4">{% ui 'الشعب' %}</h2><p>{% ui 'اختر الشعب والمدرسين للمادة الجديدة.' %}</p>
+{{ sections.management_form }}{{ sections.non_form_errors }}
+<div id="section-rows">{% for row in sections %}{% include "section_assignment.html" %}{% endfor %}</div>
+<template id="empty-section">{% include "section_assignment.html" with row=sections.empty_form %}</template>
+<button type="button" id="add-section" class="btn btn-outline-primary">{% ui 'إضافة شعبة' %}</button>
+<button class="btn btn-primary">{% ui 'إنشاء المادة' %}</button></form></section>
+<script src="{% static 'forms.js' %}?v=2" defer></script>{% endblock %}

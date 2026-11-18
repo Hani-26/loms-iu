@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'course' snapshot.id %}#outcome-{{ result.objective.id }}">{% ui 'تقرير المقرر ←' %}</a>
+<section class="card p-4 form-panel">
+<h1 class="h3">{% ui 'متابعة التحسين' %} · {{ result.objective.code }}</h1>
+<p>{{ result.objective.statement }}</p>
+<p>{% ui 'الفعلي' %} {% if result.actual is not None %}{{ result.actual }}%{% else %}—{% endif %} · {% ui 'المستهدف' %} {{ result.objective.target }}%</p>
+{% if previous %}
+<h2 class="h5">{% ui 'إجراء التحسين السابق' %}</h2>
+<p>{{ previous.action }} · {{ previous.owner }} · {{ previous.follow_up|date:"Y-m-d" }}</p>
+<p>{% ui 'السابق' %} {% if previous.outcome__actual is not None %}{{ previous.outcome__actual }}%{% else %}—{% endif %}</p>
+{% endif %}
+{% if can_edit %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">{% ui 'حفظ' %}</button></form>
+{% elif current %}
+<h2 class="h5">{% ui 'إجراء التحسين' %}</h2><p>{{ current.action }} · {{ current.owner }} · {{ current.follow_up|date:"Y-m-d" }}</p>
+{% else %}
+<p>{% ui 'لم يسجل إجراء تحسين' %}</p>
+{% endif %}
+</section>
+{% endblock %}

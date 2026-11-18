@@ -1,0 +1,11 @@
+{% load ui %}
+<div class="section-assignment border rounded p-3 mb-3" {% if row.DELETE.value %}hidden{% endif %}>
+  {{ row.non_field_errors }}
+  {% for field in row.visible_fields %}
+    {% if field.name != "DELETE" %}
+      <p>{{ field.label_tag }}{{ field }}{{ field.errors }}</p>
+    {% endif %}
+  {% endfor %}
+  <input type="hidden" name="{{ row.DELETE.html_name }}" value="{% if row.DELETE.value %}on{% endif %}" data-section-delete>
+  <button type="button" class="btn btn-danger" data-remove-section>{% ui 'حذف الشعبة' %}</button>
+</div>

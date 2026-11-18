@@ -1,0 +1,47 @@
+"""Dashboard privacy, missing-mark counts and bounded-query regression checks."""
+import pytest
+from django.utils import timezone
+from repository import models as m
+from services.reports import ReportService
+
+
+def test_dashboard_counts_and_access(course, django_assert_num_queries):
+    service = ReportService()
+    instructor = course["users"]["instructor"].id
+    m.Mark.objects.filter(enrollment=course["enrollments"][0]).first().delete()
+    with django_assert_num_queries(6):
+        data = service.dashboard(instructor)
+    assert len(data["dashboard_sections"]) == 1
+    assert data["dashboard_students"] == 1
+    assert data["dashboard_missing"] == 1
+    assert data["dashboard_sections"][0]["next_anchor"] == "marks"
+    with pytest.raises(PermissionError):
+        service.dashboard(course["users"]["coordinator"].id)
+    enrollment = course["enrollments"][0]
+    enrollment.status = "withdrawn"
+    enrollment.save()
+    assert service.dashboard(instructor)["dashboard_missing"] == 0
+    offering = course["offering"]
+    offering.trashed_at = timezone.now()
+    offering.save()
+    assert service.dashboard(instructor)["dashboard_sections"] == []
+
+
+def test_dashboard_empty_locked_and_bilingual(course, client):
+    service = ReportService()
+    instructor = course["users"]["instructor"]
+    client.force_login(instructor)
+    client.cookies["django_language"] = "en"
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"My classes" in response.content
+    assert f'/sections/{course["sections"][1].id}/'.encode() not in response.content
+    report = course["offering"].report
+    report.state = "approved"
+    report.save()
+    assert service.dashboard(instructor.id)["dashboard_sections"][0]["locked"]
+    assert b"View class" in client.get("/").content
+    client.cookies["django_language"] = "ar"
+    assert "شعبي الدراسية" in client.get("/").content.decode()
+    course["enrollments"][0].delete()
+    assert service.dashboard(instructor.id)["dashboard_sections"][0]["next_anchor"] == "roster"

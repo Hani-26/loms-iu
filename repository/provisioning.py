@@ -1,0 +1,90 @@
+"""Operator-only setup and reproducible bulk fixtures; no public HTTP interface."""
+from decimal import Decimal
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
+from . import models as m
+
+
+class ProvisionRepository:
+    """Bootstrap infrastructure for FR2, FR5, FR8, and NFR1-2 validation."""
+
+    def assignment_choices(self) -> dict:
+        """Active coordinator/instructor accounts for authorized subject setup."""
+        users = get_user_model().objects.filter(is_active=True)
+        return {key: list(users.filter(loms_role__role=role).values("id", "username")) for key, role in (("coordinators", "coordinator"), ("instructors", "instructor"))}
+
+    @transaction.atomic
+    def user(self, username: str, roles: str | tuple[str, ...], password: str, *, full_name: str = "") -> int:
+        """Create a staff user and all their roles in one transaction."""
+        roles = (roles,) if isinstance(roles, str) else roles
+        assigned = set(roles)
+        if not assigned or not assigned <= dict(m.ROLE_CHOICES).keys():
+            raise ValueError("Unknown role")
+        if len(assigned) > 1 and assigned != {"instructor", "coordinator"}:
+            raise ValueError("Only instructor and coordinator may be combined")
+        first_name, _, last_name = full_name.strip().partition(" ")
+        user = get_user_model()(username=username, first_name=first_name, last_name=last_name)
+        validate_password(password, user)
+        user.set_password(password)
+        user.full_clean()
+        user.save()
+        m.UserRole.objects.bulk_create([m.UserRole(user=user, role=role) for role in sorted(assigned)])
+        return user.pk
+
+    @transaction.atomic
+    def offering(self, values: dict, section_assignments: dict[str, str]) -> int:
+        """Create an offering and explicitly assigned sections, never choose counts."""
+        coordinator = get_user_model().objects.get(username=values.pop("coordinator"), loms_role__role="coordinator")
+        hijri_date = values.pop("hijri_date", "")
+        offering = m.CourseOffering(coordinator=coordinator, **values)
+        offering.full_clean()
+        offering.save()
+        m.Report.objects.create(offering=offering, hijri_date=hijri_date)
+        for number, username in section_assignments.items():
+            instructor = get_user_model().objects.get(username=username, loms_role__role="instructor")
+            section = m.Section(offering=offering, number=number, instructor=instructor)
+            section.full_clean()
+            section.save()
+        return offering.id
+
+    @transaction.atomic
+    def seed(self, sections: int, students: int, password: str) -> int:
+        """Bulk deterministic demo with audited targets, links, marks, and grades."""
+        if sections < 1 or students < sections:
+            raise ValueError("Require at least one student per section")
+        users = {role: self.user(role, role, password) for role, _ in m.ROLE_CHOICES}
+        offering = m.CourseOffering.objects.create(course_code="3020 سنة", hijri_year=1447, semester=1, coordinator_id=users["coordinator"])
+        report = m.Report.objects.create(offering=offering, hijri_date="1447-09-15")
+        for kind, text in {"results": "تظهر النتائج حاجة إلى زيادة التدريب على التطبيق.", "recommendations": "تقديم أنشطة مراجعة مرتبطة بالمخرجات.", "topics": "تمت تغطية جميع الموضوعات.", "plan": "تطوير أسئلة التقييم ومراجعة أثرها في الفصل القادم."}.items():
+            m.NarrativeSection.objects.create(report=report, kind=kind, text=text)
+        objectives = []
+        audits = []
+        for i, (domain, _) in enumerate(m.DOMAIN_CHOICES, 1):
+            outcome = m.Outcome.objects.create(offering=offering, code=f"{i}.1", statement=f"تحليل وتطبيق مفاهيم المقرر في المجال {i}", domain=domain, program_code=f"P{i}", target=Decimal(80), measurement_comment="تدعم خطة التطوير رفع مستوى التحصيل في هذا المخرج.")
+            objectives.append(outcome)
+            audits.append(m.AuditEntry(offering=offering, user_id=users["coordinator"], entity="outcome", entity_id=outcome.id, field="target", previous=None, current="80"))
+        counter = 0
+        for index in range(sections):
+            section = m.Section.objects.create(offering=offering, number=str(index + 1), instructor_id=users["instructor"])
+            questions = []
+            for kind in ("midterm", "final"):
+                assessment = m.Assessment.objects.create(section=section, kind=kind)
+                for qi, outcome in enumerate(objectives):
+                    question = m.Question.objects.create(assessment=assessment, number=str(qi + 1), max_mark=Decimal(10))
+                    linked = [outcome] if qi != 0 else objectives[:2]
+                    m.QuestionOutcomeLink.objects.bulk_create([m.QuestionOutcomeLink(question=question, outcome=o) for o in linked])
+                    questions.append(question)
+                    audits.append(m.AuditEntry(offering=offering, user_id=users["instructor"], entity="question", entity_id=question.id, field="links", previous=[], current=[o.id for o in linked]))
+            count = students // sections + int(index < students % sections)
+            people = [m.Student(number=f"DEMO-{counter + i + 1:05}", name=f"طالب تجريبي {counter + i + 1}") for i in range(count)]
+            m.Student.objects.bulk_create(people)
+            enrollments = [m.Enrollment(section=section, student=s, status="active", letter_grade="C") for s in people]
+            m.Enrollment.objects.bulk_create(enrollments)
+            marks = [m.Mark(enrollment=e, question=q, value=Decimal(6 + ((counter + i) % 3))) for i, e in enumerate(enrollments) for q in questions]
+            m.Mark.objects.bulk_create(marks)
+            audits.extend(m.AuditEntry(offering=offering, user_id=users["instructor"], entity="enrollment", entity_id=e.id, field="letter_grade", previous="", current="C") for e in enrollments)
+            audits.extend(m.AuditEntry(offering=offering, user_id=users["instructor"], entity="mark", entity_id=mark.id, field="value", previous=None, current=str(mark.value)) for mark in marks)
+            counter += count
+        m.AuditEntry.objects.bulk_create(audits, batch_size=500)
+        return offering.id

@@ -1,0 +1,49 @@
+{% load static ui %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}{% ui 'نظام قياس مخرجات التعلم' %}{% endblock %} | LOMS</title>
+  <link rel="stylesheet" href="{% static 'bootstrap.rtl.min.css' %}">
+  <link rel="stylesheet" href="{% static 'loms.css' %}?v=20261113-tooltips-6">
+  {% if user.is_authenticated %}<script src="{% static 'account-menu.js' %}?v=20261113-tooltips-6" defer></script>{% endif %}
+  <script src="{% static 'tooltips.js' %}?v=1" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">{% ui 'الانتقال إلى المحتوى' %}</a>
+<header class="topbar">
+  <div class="container d-flex align-items-center justify-content-between gap-3 flex-wrap">
+    <a class="brand" href="{% url 'index' %}">
+      <span class="brand-mark">L</span>
+      <span>{% ui 'قياس مخرجات التعلم' %}<small>{% ui 'LOMS · كلية الحديث الشريف' %}</small></span>
+    </a>
+    {% if user.is_authenticated %}
+    <details class="account-menu">
+      <summary class="account-trigger" aria-label="{% ui 'قائمة الحساب' %} — {{ user.username }}">
+        <img class="account-avatar" src="{% static 'account-user.png' %}" alt="" width="26" height="26">
+      </summary>
+      <div class="account-panel">
+        <div class="account-heading">
+          <img class="account-avatar" src="{% static 'account-user.png' %}" alt="" width="26" height="26">
+          <div><small>{% ui 'الحساب' %}</small><bdi>{{ user.get_full_name|default:user.username }}</bdi></div>
+        </div>
+        {% include 'language_switch.html' with button_class='account-item' %}
+        <a class="account-item" href="{% url 'password_change' %}">{% ui 'تغيير كلمة المرور' %}</a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="account-item account-signout" type="submit">{% ui 'تسجيل الخروج' %}</button>
+        </form>
+      </div>
+    </details>
+    {% else %}
+      {% include 'language_switch.html' with button_class='btn btn-outline-light btn-sm' %}
+    {% endif %}
+  </div>
+</header>
+{% if perms.repository.view_professor_diagrams %}<div class="container mt-3"><a class="btn btn-outline-primary" href="{% url 'diagrams' %}">{% if LANGUAGE_BIDI %}مخططات المشروع{% else %}Project diagrams{% endif %}</a></div>{% endif %}<main id="main-content" class="container py-4" tabindex="-1">
+  {% for message in messages %}<div class="alert alert-success" role="status">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="container py-4 text-secondary small">{% ui 'الجامعة الإسلامية بالمدينة المنورة · نظام قياس مخرجات التعلم' %}</footer>
+</body>
+</html>

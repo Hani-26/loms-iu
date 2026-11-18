@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% load static %}
+{% block content %}
+<h1>{% if LANGUAGE_BIDI %}مخططات المشروع{% else %}Project diagrams{% endif %}</h1>
+<div class="d-flex flex-wrap gap-2 mb-3">
+<select id="diagram-select" class="form-select w-auto" aria-label="Diagram">
+{% for key,title in diagrams %}<option value="{{ key }}">{{ title }}</option>{% endfor %}
+</select>
+<button type="button" class="btn btn-outline-primary" id="zoom-in" aria-label="Zoom in">+</button>
+<button type="button" class="btn btn-outline-primary" id="zoom-out" aria-label="Zoom out">−</button>
+<button type="button" class="btn btn-outline-primary" id="fit-diagram">Fit / احتواء</button>
+<a id="diagram-png" class="btn btn-outline-primary" download>PNG</a>
+<a id="diagram-source" class="btn btn-outline-primary" download>PlantUML</a>
+</div>
+<p>{% if LANGUAGE_BIDI %}اختر مخططاً، ثم كبّر واسحب لاستكشاف التفاصيل.{% else %}Choose a diagram, then zoom and drag to explore its details.{% endif %}</p>
+<div id="diagram-canvas" tabindex="0" style="height:75vh;overflow:auto;background:white;border:1px solid #ccd7d3;direction:ltr;cursor:grab">
+<img id="diagram-image" alt="Selected project UML diagram" draggable="false" style="max-width:none">
+</div>
+<script src="{% static 'diagrams.js' %}" defer></script>
+{% endblock %}

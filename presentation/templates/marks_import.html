@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'section' snapshot.id group.id %}">{% ui 'الشعبة' %} {{ group.number }}</a>
+<h1 class="h3 mb-3">{% ui 'استيراد درجات الأسئلة' %}</h1>
+{% if import_error %}<div class="alert alert-warning" role="alert">{{ import_error }}</div>{% endif %}
+<section class="card p-4 mb-4">
+  <p>{% ui 'نزّل قالب الشعبة، ثم أدخل الدرجة أو إجابة الاختيار المتعدد في العمود الأخير. تُتجاهل الخلايا الفارغة. احفظ أرقام الطلاب كنص. يمكنك رفع ملف Excel أو CSV.' %}</p>
+  <p><a href="?template=xlsx" class="btn btn-outline-primary">{% ui 'تنزيل قالب الدرجات Excel' %}</a></p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}{{ form.as_p }}
+    <details class="mb-3"{% if request.POST.faculty_tab %} open{% endif %}>
+      <summary>{% ui 'استيراد من ملف الكلية' %}</summary>
+      <p class="small mt-2">{% ui 'اختر ورقة الشعبة من ملف الكلية. أدخل أرقام الطلاب المسجلين حسب ترتيب أعمدة الدرجات المعبأة من D فصاعداً. أضف الأسئلة وحدد درجاتها القصوى في النظام قبل الاستيراد.' %}</p>
+      <label for="faculty-tab">{% ui 'اسم ورقة Excel' %}</label>
+      <input id="faculty-tab" class="form-control mb-2" name="faculty_tab" maxlength="30" placeholder="Sec 1" value="{{ request.POST.faculty_tab }}" dir="ltr">
+      <label for="faculty-students">{% ui 'أرقام الطلاب بالترتيب (افصل بينها بمسافة أو سطر)' %}</label>
+      <textarea id="faculty-students" class="form-control" name="student_numbers" rows="3" dir="ltr">{{ request.POST.student_numbers }}</textarea>
+    </details>
+    <button class="btn btn-primary">{% ui 'معاينة التغييرات' %}</button>
+  </form>
+</section>
+{% if token %}
+<section class="card p-4">
+  <h2 class="h4">{% ui 'معاينة التغييرات' %} ({{ changes|length }})</h2>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>{% ui 'الطالب' %}</th><th>{% ui 'التقييم' %}</th><th>{% ui 'السؤال' %}</th><th>{% ui 'السابق' %}</th><th>{% ui 'الدرجة الجديدة' %}</th><th>{% ui 'الإجابة المستوردة' %}</th></tr></thead>
+    <tbody>{% for change in changes %}<tr><td>{{ change.student }}</td><td>{{ change.assessment }}</td><td>{{ change.question }}</td><td>{{ change.old|default_if_none:'—' }}</td><td>{{ change.value }}</td><td>{{ change.response }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="preview" value="{{ token }}">
+    <button class="btn btn-primary">{% ui 'تأكيد وحفظ الدرجات' %}</button>
+  </form>
+</section>
+{% elif changes != None %}<p>{% ui 'لا توجد تغييرات للحفظ' %}</p>{% endif %}
+{% endblock %}

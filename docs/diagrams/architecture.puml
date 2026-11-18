@@ -1,0 +1,32 @@
+@startuml
+!pragma layout smetana
+skinparam componentStyle uml2
+node Browser {
+  [Arabic RTL / Bootstrap]
+}
+node "Django server" {
+  package "1 Presentation" {
+    [views + forms + templates] as P
+  }
+  package "2 Application services" {
+    [permissions / workflow / notifications / exports] as S
+  }
+  package "3 Domain (pure Python)" {
+    [objects / Decimal calculation / state rules] as D
+  }
+  package "4 Repository" {
+    [DjangoRepository + ORM models] as R
+  }
+}
+database PostgreSQL as DB
+[Arabic RTL / Bootstrap] --> P : HTTPS
+P --> S
+S --> D
+S --> R
+R --> DB
+note right of D
+  Domain has no Django or repository imports.
+  Services use lower layers; repository returns plain records.
+  Runtime startup in config is the composition root.
+end note
+@enduml

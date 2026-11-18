@@ -1,0 +1,107 @@
+# Requirements traceability
+
+## Faculty workbook amendment — 2026-11-14
+
+| Source | Implementation | Validation | Status |
+|---|---|---|---|
+| User request: copy faculty Excel template and resize to actual data (extends report exports) | ExportService.export; faculty_template_export.render_template/build_section/chart_copy; templates/faculty.xlsx | test_evidence_excel_has_native_charts_and_exact_student_columns; test_faculty_template_expands_without_spare_students_or_questions; native Excel visual/recalculation check; live HTTP download | Implemented; original theme/logos/chart design and dynamic ranges verified |
+| Export-only faculty five-point formula, differs from SRS 5.2–5.3 | faculty_template_export.build_section | Native Excel calculated demo outcome 60%; application outcome remains 70% | Intentional user-requested export amendment; documented in ASSUMPTIONS.md |
+
+Template style copying, literal-string protection, chart anchoring and automatic recalculation settings are supporting design choices, not new SRS requirements. Full suite: 112 passing tests; export tests repeated after final formatting corrections.
+
+Source: supplied LOMS Software Requirements Specification v1.0, 26 September 2026. All 48 IDs are listed. Implemented means code and automated evidence exist; it does not certify deployment acceptance.
+
+| ID | Module/function | Test/evidence | Status |
+|---|---|---|---|
+| UR1 | `services/reports.py:ReportService.report` | `test_whole_course_roles` | Implemented; automated tests pass |
+| UR2 | `services/course.py:CourseService.save_outcome` | `test_targets_shared_and_domain_validation` | Implemented; automated tests pass |
+| UR3 | `services/reports.py:ReportService.report` | `test_notifications_and_persisted_results` | Implemented; automated tests pass |
+| UR4 | `domain/rules.py:authorize` | `test_instructor_scoped_read_and_write` | Implemented; automated tests pass |
+| UR5 | `domain/calculation.py:compute` | `test_weighted_course_level` | Implemented; automated tests pass |
+| UR6 | `services/exporting.py:ExportService.export` | `test_arabic_word_order_and_dr6` | Implemented; automated tests pass |
+| UR7 | `services/base.py:BaseService.refresh` | `test_notifications_and_persisted_results` | Implemented; automated tests pass |
+| UR8 | `services/workflow.py:WorkflowService.approve` | `test_workflow_and_reopen_audit` | Implemented; automated tests pass |
+| FR1 | `config/urls.py` | `test_login_required_and_private_cache` | Implemented; automated tests pass |
+| FR2 | `repository/models.py:UserRole` | `test_only_assigned_instructor_can_mark` | Implemented; automated tests pass |
+| FR3 | `domain/rules.py:authorize` | `test_instructor_scoped_read_and_write` | Implemented; automated tests pass |
+| FR4 | `services/reports.py:ReportService.report` | `test_whole_course_roles` | Implemented; automated tests pass |
+| FR5 | `repository/models.py:CourseOffering` | `test_provisioning_uniqueness_and_no_student_role` | Implemented; automated tests pass |
+| FR6 | `services/course.py:CourseService.save_outcome` | `test_targets_shared_and_domain_validation` | Implemented; automated tests pass |
+| FR7 | `services/course.py:CourseService.save_outcome` | `test_coordinator_forms_and_exports` | Implemented; automated tests pass |
+| FR8 | `repository/models.py:Section` | `test_report_30_sections_2000_students` | Implemented; automated tests pass |
+| FR9 | `repository/models.py:Enrollment` | `test_excluded_statuses` | Implemented; automated tests pass |
+| FR10 | `services/teaching.py:TeachingService.add_assessment` | `test_optional_assessments_and_required_uniqueness` | Implemented; automated tests pass |
+| FR11 | `services/teaching.py:TeachingService.save_question` | `test_question_must_have_links_and_positive_max` | Implemented; automated tests pass |
+| FR12 | `services/teaching.py:TeachingService.save_question` | `test_multi_outcome_question_once_in_exam` | Implemented; automated tests pass |
+| FR13 | `domain/calculation.py:auto_mark` | `test_mcq_saved_response_and_rekey_audit` | Implemented; automated tests pass |
+| FR14 | `services/teaching.py:TeachingService.save_marks` | `test_invalid_mark_batch_atomic` | Implemented; automated tests pass |
+| FR15 | `domain/calculation.py:exam_total` | `test_multi_outcome_question_once_in_exam` | Implemented; automated tests pass |
+| FR16 | `services/reports.py:ReportService.report` | `test_login_required_and_private_cache` | Implemented; automated tests pass |
+| FR17 | `services/base.py:BaseService.refresh` | `test_notifications_and_persisted_results` | Implemented; automated tests pass |
+| FR18 | `domain/calculation.py:grade_table` | `test_srs_sample_grade_denominators` | Implemented; automated tests pass |
+| FR19 | `services/course.py:CourseService.save_narratives` | `test_hijri_narratives_and_date_validation` | Implemented; automated tests pass |
+| FR20 | `domain/rules.py:submission_blockers` | `test_comments_and_missing_outcome_block` | Implemented; automated tests pass |
+| FR21 | `services/workflow.py` | `test_http_workflow` | Implemented; automated tests pass |
+| FR22 | `domain/rules.py:submission_blockers` | `test_unmeasured_outcome_blocks` | Implemented; automated tests pass |
+| FR23 | `services/workflow.py; services/exporting.py` | `test_approval_locks_every_write; test_arabic_pdf_valid_embedded_font; test_workflow_and_reopen_audit` | Implemented; Word visually inspected; PDF and OOXML tested |
+| FR24 | `repository/access.py:DjangoRepository.previous` | `test_previous_offering_approved_only` | Implemented; automated tests pass |
+| NFR1 | `services/reports.py; repository/access.py` | `test_report_30_sections_2000_students` | Server test passes; production browser/network acceptance pending |
+| NFR2 | `repository/provisioning.py` | `test_report_30_sections_2000_students` | Implemented; automated tests pass |
+| NFR3 | `docs/USER_GUIDE.md` | `Manual 60-minute instructor acceptance` | NOT FULLY MET — real-world acceptance pending |
+| NFR4 | `domain/calculation.py` | `test_determinism_ignores_decimal_context` | Implemented; automated tests pass |
+| NFR5 | `compose.yaml; docs/USER_GUIDE.md` | `Monthly operational measurement` | NOT FULLY MET — real-world acceptance pending |
+| NFR6 | `services/exporting.py:report_parts` | `test_arabic_word_order_and_dr6` | Implemented; Word visually inspected; PDF and OOXML tested |
+| NFR7 | `presentation/templates; presentation/static` | `test_login_required_and_private_cache` | Implemented; automated tests pass |
+| NFR8 | `repository/migrations/0002_audit_retention.py` | `test_all_required_changes_audited; test_audit_database_immutable` | Implemented; automated tests pass |
+| NFR9 | `domain/rules.py:authorize` | `test_instructor_scoped_read_and_write` | Implemented; automated tests pass |
+| NFR10 | `services/roster.py:ImportService.import_file` | `test_bad_file_atomic; test_database_conflict_rolls_back_earlier_rows` | Implemented; automated tests pass |
+| DR1 | `domain/objects.py:OutcomeDomain; repository/models.py:OutcomeCategory` | `test_targets_shared_and_domain_validation; test_add_domain_save_outcome_and_export` | Original defaults retained; fixed-three restriction explicitly amended by CR4 |
+| DR2 | `repository/models.py:Outcome` | `test_targets_shared_and_domain_validation` | Implemented; automated tests pass |
+| DR3 | `domain/calculation.py:grade_table` | `test_srs_sample_grade_denominators` | Implemented; automated tests pass |
+| DR4 | `domain/calculation.py:grade_table` | `test_grade_empty_denominator_and_statuses` | Implemented; automated tests pass |
+| DR5 | `services/course.py:CourseService.save_narratives` | `test_hijri_narratives_and_date_validation` | Implemented; automated tests pass |
+| DR6 | `services/exporting.py:DR6_SENTENCE` | `test_arabic_word_order_and_dr6` | Implemented; automated tests pass |
+
+## Section 8 interactions
+
+Define outcomes → CourseService.save_outcome; link questions/enter marks → TeachingService; follow progress → ReportService; submit section/course and approve/reopen → WorkflowService; read report → ReportService. Each is covered by tests/test_views.py or tests/test_workflow.py. The passive student actor has no use case.
+
+## Code without a direct SRS requirement
+
+These are DESIGN DECISION implementation supports, not additional requirements. No other product features are claimed.
+
+| Code | Justification |
+|---|---|
+| config/*, manage.py, dependency files, Dockerfile, compose.yaml | D1/D4/D7 composition, authentication and requested deployment stack |
+| scripts/*, tests/*, docs/* | D7 requested verification and documentation tooling |
+| domain/objects.py DTOs, services/base.py | D1/D2 immutable mapping and transaction orchestration |
+| repository/provisioning.py, services/provisioning.py, management commands | D4/D7 trusted setup and required performance seed |
+| Surrogate IDs, FKs, schema constraints, migrations | D4/D5 storage implementation |
+| Bootstrap, loms.css, Amiri font and license | D6 Arabic presentation and export rendering |
+| __init__.py, .gitignore, .dockerignore | D7 package/build hygiene |
+
+## Acceptance limits
+
+NFR3 and NFR5 require real users and elapsed operational observation. PostgreSQL and Docker were configured but not executed on this host; SQLite tests do not validate PostgreSQL concurrency. Word exports pass native-Unicode and bidi structural checks; both pages of a representative Arabic export were inspected in Microsoft Word after correcting alignment and Latin grade direction. These limitations must not be represented as completed acceptance.
+## Explicit user-requested amendments (not SRS requirements)
+
+| ID | Request / code | Test | Status |
+|---|---|---|---|
+| CR1 | Language switch: config/settings.py, config/urls.py, presentation/i18n.py, templatetags/ui.py, base and translated templates/forms | test_language_toggle_persists_and_switches_direction; test_language_on_login_and_forms | Implemented |
+| CR2 | Password change: Django auth views in config/urls.py and registration templates | test_password_change_validates_old_password_and_preserves_session; test_password_change_requires_authentication_and_csrf | Implemented |
+| CR3 | Add subject: services/subjects.py, repository/provisioning.py assignment_choices, SubjectForm/SectionAssignmentForm, subject_new view/template, static/forms.js | test_subject_creation_with_assignments; test_subject_service_permissions; test_subject_assignments_validate_atomically | Implemented |
+| CR4 | Add domain: OutcomeCategory, migration 0003, repository domains/add_domain, CourseService.add_domain/save_outcome, OutcomeForm, outcome view, report/export domain map | test_add_domain_save_outcome_and_export; test_domain_creation_form_preserves_outcome_draft; test_domain_duplicate_permissions_and_lock | Implemented; authorized amendment to DR1 |
+
+Supporting code for these amendments is justified by DESIGN DECISION D8; it is not attributed to the original SRS.
+
+
+| User-requested enhancement | Implementation | Validation | Status |
+|---|---|---|---|
+| Instructor dashboard (2026-11-13); supports FR16 and section access | ReportService.dashboard; DjangoRepository.instructor_dashboard; instructor_dashboard.html | test_dashboard_counts_and_access; test_dashboard_empty_locked_and_bilingual | Implemented |
+
+| User-requested usability refinements (2026-11-13), supports FR9–16 and FR18–21 | ReportService.section, section.html, section-ux.js, mark-grid.js, course.html, loms.css | Existing integration suite; live filter and dirty-state checks | Implemented UI refinements; roster preview remains unavailable (marks preview exists) |
+
+
+## 2026-11-13 — Roster and operational checks
+| Roster preview (user enhancement; NFR10) | ImportService.preview/confirm; roster_import.py | test_preview_confirm_stale_and_permissions; test_preview_http_confirm_and_tampering | Implemented |
+| Operational backup enhancement | scripts/sqlite_backup.py | Local snapshot and isolated restore drill | SQLite verified; PostgreSQL/scheduling pending |

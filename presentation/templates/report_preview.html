@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'course' offering_id %}">{% ui 'تقرير المقرر ←' %}</a>
+<h1 class="h3 my-3">{% ui 'معاينة التقرير' %}</h1>
+<div class="d-flex gap-2 flex-wrap mb-3">
+<a class="btn btn-outline-primary" href="{% url 'report_preview_pdf' offering_id %}" target="_blank" rel="noopener">{% ui 'فتح المعاينة في تبويب جديد' %}</a>
+<a class="btn btn-outline-primary" href="{% url 'export' offering_id 'docx' %}">{% ui 'تصدير Word' %}</a>
+<a class="btn btn-primary" href="{% url 'export' offering_id 'pdf' %}">{% ui 'تصدير PDF' %}</a>
+</div>
+<iframe class="w-100 border rounded bg-white" style="height:75vh" src="{% url 'report_preview_pdf' offering_id %}" title="{% ui 'معاينة التقرير' %}"></iframe>
+{% endblock %}

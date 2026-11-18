@@ -1,0 +1,15 @@
+{% load ui %}
+<div class="page-heading workspace-hero"><p class="eyebrow">{% ui 'مساحة العمل' %}</p><h1>{% ui 'شعبي الدراسية' %}</h1><p class="text-secondary">{% ui 'اختر شعبة لمتابعة العمل من حيث توقفت.' %}</p></div>
+<div class="row g-3 mb-4" aria-label="{% ui 'ملخص الشعب' %}">
+<div class="col-4"><div class="metric"><strong>{{ dashboard_sections|length }}</strong><span>{% ui 'الشعب' %}</span></div></div>
+<div class="col-4"><div class="metric"><strong>{{ dashboard_students }}</strong><span>{% ui 'الطلاب المسجلون' %}</span></div></div>
+<div class="col-4"><div class="metric"><strong>{{ dashboard_missing }}</strong><span>{% ui 'درجات غير مدخلة' %}</span></div></div>
+</div>
+<div class="row g-4">{% for section in dashboard_sections %}<div class="col-md-6 col-xl-4"><article class="card class-tile h-100"><div class="card-body p-4 d-flex flex-column gap-3">
+<div class="d-flex justify-content-between align-items-start gap-2"><span class="eyebrow">{{ section.offering__hijri_year }} {% ui 'هـ' %} · {% ui 'الفصل' %} {{ section.offering__semester }}</span><span class="badge status-soft {% if section.submitted or section.locked %}status-done{% endif %}">{{ section.status_label|ui_text }}</span></div>
+<div><h2 class="h4 mb-1">{{ section.offering__course_code }}</h2><p class="text-secondary mb-0">{% ui 'الشعبة' %} {{ section.number }}</p></div>
+<div class="d-flex justify-content-between gap-3 border-top pt-3"><span>{{ section.students }} {% ui 'طالب' %}</span><span>{{ section.missing_marks }} {% ui 'درجات غير مدخلة' %}</span></div>
+<p class="small text-secondary mb-0">{% if section.locked %}{% ui 'التقرير قيد المراجعة أو معتمد؛ العرض فقط.' %}{% elif not section.students %}{% ui 'ابدأ باستيراد قائمة الطلاب.' %}{% elif not section.questions %}{% ui 'أضف التقييمات والأسئلة لبدء إدخال الدرجات.' %}{% elif section.missing_marks %}{% ui 'أكمل الدرجات الناقصة ثم راجع متطلبات التقديم.' %}{% elif section.submitted %}{% ui 'تم إرسال الشعبة إلى المنسق.' %}{% else %}{% ui 'الدرجات مدخلة. راجع المتطلبات قبل تقديم الشعبة.' %}{% endif %}</p>
+<div class="mt-auto d-flex align-items-center justify-content-between gap-3"><a class="btn btn-primary" href="{% url 'section' section.offering_id section.id %}{% if not section.locked and not section.submitted %}#{{ section.next_anchor }}{% endif %}">{% if section.locked or section.submitted %}{% ui 'عرض الشعبة' %}{% else %}{% ui 'متابعة العمل' %}{% endif %}<span class="visually-hidden"> · {% ui 'الشعبة' %} {{ section.number }}</span></a><a class="small" href="{% url 'course' section.offering_id %}">{% ui 'تقدم المقرر' %}</a></div>
+</div></article></div>{% empty %}<div class="col-12"><div class="card p-4">{% ui 'لا توجد مقررات مخصصة لك حالياً. تواصل مع مسؤول النظام لتعيين الدور والشعب.' %}</div></div>{% endfor %}</div>
+<p class="small text-secondary mt-4">{% ui 'الدرجات الناقصة تستثني الطلاب المنسحبين والمحرومين. عدد الطلاب يحسب الطلاب المسجلين في كل شعبة.' %}</p>

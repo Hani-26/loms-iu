@@ -1,0 +1,140 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+enum Role {
+  ADMINISTRATOR = administrator
+  COORDINATOR = coordinator
+  INSTRUCTOR = instructor
+  HEAD = department_head
+  REVIEWER = quality_reviewer
+}
+enum Status {
+  ACTIVE = active
+  WITHDRAWN = withdrawn
+  DENIED = denied
+  INCOMPLETE = incomplete
+  CONTINUING = continuing
+}
+enum OutcomeDomain {
+  KNOWLEDGE = knowledge
+  SKILLS = skills
+  VALUES = values
+}
+enum AssessmentKind {
+  MIDTERM = midterm
+  FINAL = final
+  QUIZ = quiz
+  ASSIGNMENT = assignment
+  ORAL = oral
+}
+enum ReportState {
+  DRAFT = draft
+  SECTION_SUBMITTED = section_submitted
+  COURSE_SUBMITTED = course_submitted
+  APPROVED = approved
+}
+class Actor {
+  +id: int
+  +role: str
+  +additional_roles: tuple[str, ...]
+  +has_role(role: str): bool
+}
+class Learner {
+  +id: int
+  +number: str
+  +name: str
+  +status: str
+  +letter_grade: str
+  +marks: dict[int, Decimal]
+  +responses: dict[int, str]
+  +grade_override: bool
+}
+class Item {
+  +id: int
+  +assessment_id: int
+  +number: str
+  +max_mark: Decimal
+  +outcome_ids: tuple[int, ...]
+  +answer_key: str
+}
+class Group {
+  +id: int
+  +number: str
+  +instructor_id: int
+  +submitted: bool
+  +learners: tuple[Learner, ...]
+  +items: tuple[Item, ...]
+  +assessments: tuple[dict, ...]
+}
+class Objective {
+  +id: int
+  +code: str
+  +statement: str
+  +domain: str
+  +program_code: str
+  +target: Decimal
+  +measurement_comment: str
+}
+class Snapshot {
+  +id: int
+  +course_code: str
+  +hijri_year: int
+  +semester: int
+  +coordinator_id: int
+  +state: str
+  +hijri_date: str
+  +groups: tuple[Group, ...]
+  +objectives: tuple[Objective, ...]
+  +narratives: dict[str, str]
+}
+class Level {
+  +actual: Decimal | None
+  +count: int
+  +reasons: tuple[str, ...]
+}
+class OutcomeResult {
+  +objective: Objective
+  +sections: dict[int, Level]
+  +actual: Decimal | None
+  +achieved: bool | None
+}
+class GradeRow {
+  +label: str
+  +count: int
+  +denominator: int
+  +percentage: Decimal | None
+}
+class RosterRow {
+  +number: str
+  +name: str
+  +status: str
+}
+class QuestionSpec {
+  +assessment_id: int
+  +number: str
+  +max_mark: Decimal
+  +outcome_ids: tuple[int, ...]
+  +answer_key: str
+  +id: int | None
+}
+class MarkSpec {
+  +enrollment_id: int
+  +question_id: int
+  +value: Decimal | None
+  +response: str
+}
+class AuditChange {
+  +entity: str
+  +entity_id: int
+  +field: str
+  +previous: object
+  +current: object
+  +reason: str
+}
+Snapshot *-- Group
+Snapshot *-- Objective
+Group *-- Learner
+Group *-- Item
+OutcomeResult *-- Level
+OutcomeResult --> Objective
+@enduml

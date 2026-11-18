@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'course' offering_id %}">{% ui 'تقرير المقرر ←' %}</a>
+<section class="card p-4 form-panel">
+<h1 class="h3">{% ui 'نسخ إعداد مقرر سابق' %}</h1>
+<p>{% ui 'الإعداد المعتمد السابق' %} {{ preview.year }} · {{ preview.semester }}</p>
+<p>{% ui 'مخرجات التعلم' %} {{ preview.outcomes }}</p>
+<p>{% ui 'تنسخ التقييمات والأسئلة للشعب ذات الأرقام المطابقة فقط. تبقى سجلات الطلاب والدرجات وحالة التقرير كما هي.' %}</p>
+<ul>{% for number, exams, questions in preview.sections %}
+<li>{% ui 'الشعبة' %} {{ number }} · {{ exams }} {% ui 'تقييمات' %} · {{ questions }} {% ui 'أسئلة' %}</li>
+{% empty %}<li>{% ui 'لا توجد شعب مطابقة. ستنسخ المخرجات فقط.' %}</li>{% endfor %}</ul>
+<form method="post">{% csrf_token %}<input type="hidden" name="source" value="{{ preview.source }}"><button class="btn btn-primary">{% ui 'تأكيد نسخ الإعداد' %}</button></form>
+</section>
+{% endblock %}
