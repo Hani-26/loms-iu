@@ -28,6 +28,7 @@
           <div><small>{% ui 'الحساب' %}</small><bdi>{{ user.get_full_name|default:user.username }}</bdi></div>
         </div>
         {% include 'language_switch.html' with button_class='account-item' %}
+        {% if can_manage_accounts %}<a class="account-item" href="{% url 'manage_accounts' %}">{% if LANGUAGE_BIDI %}إدارة الحسابات{% else %}Manage accounts{% endif %}</a>{% endif %}
         <a class="account-item" href="{% url 'password_change' %}">{% ui 'تغيير كلمة المرور' %}</a>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}

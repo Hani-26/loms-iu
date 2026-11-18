@@ -17,6 +17,15 @@ class AccountForm(forms.Form):
     password = forms.CharField(widget=forms.PasswordInput)
     roles = forms.MultipleChoiceField(choices=ROLE_CHOICES, widget=forms.CheckboxSelectMultiple)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            if name != "roles":
+                field.widget.attrs["class"] = "form-control"
+        self.fields["password"].widget.attrs["autocomplete"] = "new-password"
+        self.fields["roles"].choices = [(value, value.replace("_", " ").title()) for value, _ in ROLE_CHOICES]
+
+
 
 @login_required
 @require_http_methods(["GET", "POST"])

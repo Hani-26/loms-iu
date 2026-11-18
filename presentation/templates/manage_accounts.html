@@ -1,9 +1,11 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>{% if LANGUAGE_BIDI %}إنشاء حساب وتعيين الأدوار{% else %}Create account and assign roles{% endif %}</h1>
-<div class="card p-4 mt-3">
-<p>Choose one role, or combine instructor and coordinator.</p>
-<form method="post">{% csrf_token %}{{ form.as_p }}
-<button class="btn btn-primary" type="submit">Create account</button></form>
-</div>
+<div class="page-heading"><p class="eyebrow">Account management</p><h1>Create an account</h1><p class="text-secondary">Add a team member and choose their role in LOMS.</p></div>
+<section class="card p-4 form-panel" style="max-width:720px">
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}{% if field.name != 'roles' %}<div class="mb-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+<fieldset class="mb-4"><legend class="h5">Roles</legend><p class="text-secondary small">Choose one role, or combine Instructor and Coordinator.</p>
+{% for choice in form.roles %}<label class="d-flex align-items-center gap-3 border rounded p-3 mb-2" for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}{{ form.roles.errors }}</fieldset>
+<div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Create account</button><a class="btn btn-outline-primary" href="{% url 'index' %}">Cancel</a></div>
+</form></section>
 {% endblock %}
