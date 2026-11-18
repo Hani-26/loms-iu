@@ -1,5 +1,7 @@
 """Named presentation routes, without a bypassing Django admin write surface."""
 from django.contrib.auth import views as auth
+from django.db import connection
+from django.http import HttpResponse
 from django.urls import path
 from django.urls import reverse_lazy
 from django.views.i18n import set_language
@@ -8,7 +10,18 @@ from presentation import diagrams
 from presentation.marks_import import marks_import
 from presentation.roster_import import roster_import
 
+
+def healthcheck(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except Exception:
+        return HttpResponse("unavailable", status=503)
+    return HttpResponse("ok")
+
+
 urlpatterns = [
+    path("healthz/", healthcheck, name="healthcheck"),
     path("professor/diagrams/", diagrams.workspace, name="diagrams"),
     path("professor/diagrams/<str:key>/<str:extension>/", diagrams.asset, name="diagram_asset"),
     path("language/", set_language, name="set_language"),

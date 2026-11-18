@@ -5,7 +5,7 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     autoDeploy: false
-    healthCheckPath: /
+    healthCheckPath: /healthz/
     envVars:
       - key: DEBUG
         value: "0"
