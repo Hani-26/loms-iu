@@ -129,3 +129,16 @@ def test_export_cache_invalidates_when_data_changes(course, monkeypatch):
     outcome.save()
     assert service.export(actor, offering, "docx") != first
     assert len(calls) == 2
+
+def test_pdf_reuses_already_generated_word(course, monkeypatch):
+    from django.core.cache import caches
+    from services import exporting
+    caches["reports"].clear()
+    service = ExportService()
+    args = [course["users"]["coordinator"].pk, course["offering"].pk]
+    service.export(*args, "docx")
+    def should_not_render_again(data):
+        raise AssertionError("Unchanged Word report regenerated")
+    monkeypatch.setattr(exporting, "render_faculty_word", should_not_render_again)
+    monkeypatch.setattr(exporting, "render_faculty_pdf", lambda word: b"%PDF-demo")
+    assert service.export(*args, "pdf") == b"%PDF-demo"

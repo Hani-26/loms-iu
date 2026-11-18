@@ -24,6 +24,7 @@ def healthcheck(request):
 
 
 urlpatterns = [
+    path("courses/<int:offering_id>/sections/<int:section_id>/students/<int:enrollment_id>/status/", views.student_status, name="student_status"),
     path("courses/<int:offering_id>/sections/<int:section_id>/students/add/", views.student_add, name="student_add"),
     path("courses/<int:offering_id>/changes/", views.report_changes, name="report_changes"),
     path("courses/<int:offering_id>/sections/<int:section_id>/blackboard-import/", blackboard_import, name="blackboard_import"),

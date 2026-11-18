@@ -1,4 +1,6 @@
 """Transactional persistence for application staff accounts."""
+from __future__ import annotations
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -50,6 +52,25 @@ class AccountRepository:
         list(UserRole.objects.select_for_update().filter(role="administrator"))
         target = get_user_model().objects.select_for_update().get(pk=user_id)
         protect_administrator(self.get(actor_id), target, values["roles"], values["is_active"])
+        # Lock affected live offerings so assignment edits and role edits cannot
+        # race past each other's validation.
+        affected = CourseOffering.objects.filter(
+            Q(coordinator_id=user_id) | Q(sections__instructor_id=user_id),
+            trashed_at__isnull=True).exclude(report__state="approved").values_list("pk", flat=True).distinct()
+        offering_ids = list(affected)
+        list(CourseOffering.objects.select_for_update().filter(pk__in=offering_ids).order_by("pk"))
+        removed_roles = set(target.loms_role.values_list("role", flat=True)) - set(values["roles"])
+        deactivating = target.is_active and not values["is_active"]
+        losing_instructor = "instructor" in removed_roles or deactivating
+        losing_coordinator = "coordinator" in removed_roles or deactivating
+        stranded = CourseOffering.objects.filter(pk__in=offering_ids).filter(
+            Q(sections__instructor_id=user_id) if losing_instructor else Q(pk__in=[]))
+        if losing_coordinator:
+            stranded = CourseOffering.objects.filter(pk__in=offering_ids).filter(
+                Q(pk__in=stranded.values("pk")) | Q(coordinator_id=user_id))
+        if stranded.exists():
+            raise ValueError("أعد تعيين المقررات والشعب غير المعتمدة قبل إزالة الدور أو تعطيل الحساب.")
+
         for name in ("username", "first_name", "last_name", "email", "is_active"):
             setattr(target, name, values[name])
         if values["password"]:
@@ -81,3 +102,10 @@ class AccountRepository:
         CourseOffering.objects.filter(pk=offering_id).update(coordinator_id=coordinator_id)
         for section_id, instructor_id in sections.items():
             Section.objects.filter(pk=section_id, offering_id=offering_id).update(instructor_id=instructor_id)
+
+    def assignments_for_user(self, user_id: int) -> list[dict]:
+        """Show the administrator which current offerings need reassignment."""
+        return list(CourseOffering.objects.filter(
+            Q(coordinator_id=user_id) | Q(sections__instructor_id=user_id),
+            trashed_at__isnull=True).exclude(report__state="approved").distinct().values(
+                "id", "course_code", "hijri_year", "semester", "report__state"))

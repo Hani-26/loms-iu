@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+<h1 class="h3">{% ui 'توجد تغييرات أحدث' %}</h1>
+<p class="alert alert-warning">{% ui 'لم تحفظ هذه المحاولة. قارن إدخالاتك بالقيم الحالية ثم افتح النسخة الأحدث وأعد تطبيق التغييرات المطلوبة.' %}</p>
+<div class="table-responsive"><table class="table"><thead><tr><th>{% ui 'الطالب' %}</th><th>{% ui 'السؤال أو التقدير' %}</th><th>{% ui 'القيمة المحفوظة الآن' %}</th><th>{% ui 'إدخالك في هذه المحاولة' %}</th></tr></thead><tbody>{% for row in conflict_rows %}<tr><td>{{ row.student }}</td><td>{{ row.field }}</td><td>{{ row.saved|default_if_none:'—' }}</td><td>{{ row.proposed|default:'—' }}</td></tr>{% endfor %}</tbody></table></div>
+<a class="btn btn-primary" href="{% url 'section' snapshot.id group.id %}#marks">{% ui 'فتح أحدث بيانات الشعبة' %}</a>{% endblock %}

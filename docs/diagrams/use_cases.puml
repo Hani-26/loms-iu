@@ -73,6 +73,9 @@ rectangle "LOMS" {
     usecase "Review submission summary" as Summary
     usecase "Review changes since reopening" as Changes
 
+    usecase "Add student manually" as ManualStudent
+    usecase "Edit enrollment status" as StudentStatus
+    usecase "Review conflicting edits" as Conflicts
 }
 Subject <-- A
 C --> Category
@@ -163,4 +166,9 @@ H --> Changes
 C --> Changes
 Blackboard ..> Marks : <<include>>
 Summary ..> Validate : <<include>>
+I --> ManualStudent
+A --> ManualStudent
+I --> StudentStatus
+A --> StudentStatus
+Conflicts ..> Marks : <<extend>>\n[newer saved data]
 @enduml

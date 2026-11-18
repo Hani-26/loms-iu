@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% load ui %}{% block content %}
+<a href="{% url 'section' snapshot.id group.id %}">{% ui 'الشعبة' %} {{ group.number }}</a>
+<h1 class="h3 my-4">{% ui 'تعديل حالة الطالب' %}</h1><p>{{ student.name }} · {{ student.number }}</p>
+<p>{% ui 'تحفظ درجات الطالب وسجلاته. يعاد حساب النتائج وفق الحالة الجديدة، وتحتاج الشعبة إلى مراجعة تقديمها مجدداً عند التغيير.' %}</p>
+<form method="post" class="card p-4 form-panel">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">{% ui 'حفظ الحالة' %}</button></form>
+<a class="d-inline-block mt-3" href="{% url 'student_status' snapshot.id group.id student.id %}">{% ui 'فتح أحدث بيانات الحالة' %}</a>{% endblock %}

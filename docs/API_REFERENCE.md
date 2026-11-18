@@ -149,6 +149,31 @@ Manual mark or stored MCQ response.
 One immutable audit command, keeping persistence calls cohesive.
 
 
+## `domain/revisions.py`
+
+Deterministic edit revisions without framework dependencies.
+
+### `StaleEdit`
+
+A submitted form no longer matches the saved section.
+
+
+### `section_revision(group: Group): str`
+
+Include marks, grades, roster, questions and submission state.
+
+### `require_revision(group: Group, expected: str | None): None`
+
+Check an optional revision for non-HTTP service callers.
+
+### `content_revision(value: object): str`
+
+Hash a stored object or mapping for a focused editor.
+
+### `require_content_revision(value: object, expected: str | None): None`
+
+Reject stale editor content while the caller holds its transaction lock.
+
 ## `domain/rules.py`
 
 Authorization and submission/state invariants; no framework imports.
@@ -240,6 +265,7 @@ Persistence facade; public results are IDs, dictionaries, or primitives.
 - `previous_improvement_actions(prior_id: Any): Any` — Match prior approved actions by outcome code rather than database ID.
 - `save_improvement_action(outcome_id: Any, values: Any): Any` — Save one validated action.
 - `reopened_changes(offering_id: int): dict` — Return a bounded, readable summary after the latest audited reopening.
+- `set_enrollment_status(enrollment_id: int, status: str): None` — Update only the status after service scope and state validation.
 
 ## `repository/accounts.py`
 
@@ -261,6 +287,7 @@ Store accounts without exposing ORM operations to presentation.
 - `delete(actor_id: int, user_id: int, confirmation: str): None` — Inherited framework hook.
 - `assignment_choices(): dict` — Inherited framework hook.
 - `assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Inherited framework hook.
+- `assignments_for_user(user_id: int): list[dict]` — Show the administrator which current offerings need reassignment.
 
 ## `repository/models.py`
 
@@ -398,6 +425,7 @@ Apply administrator and role rules before account persistence.
 - `create(actor_id: int, values: dict): int` — Inherited framework hook.
 - `update(actor_id: int, user_id: int, values: dict): Any` — Inherited framework hook.
 - `delete(actor_id: int, user_id: int, confirmation: str): None` — Inherited framework hook.
+- `assignments(actor_id: int, user_id: int): list[dict]` — Expose affected course links before editing a staff role or status.
 
 ## `services/assignments.py`
 
@@ -456,8 +484,8 @@ Coordinator-owned outcome and narrative editing (FR6-7, FR19-20, DR5).
 All coordinator edits invalidate section sign-off and recompute results.
 
 - `add_domain(user_id: int, offering_id: int, names: dict[str, str]): str` — Coordinator can add a domain while editing an unlocked assigned offering.
-- `save_outcome(user_id: int, offering_id: int, outcome: Objective): int` — Save a shared outcome, audit target, and reject foreign outcome IDs.
-- `save_narratives(user_id: int, offering_id: int, narratives: dict[str, str]): None` — Store the SRS narrative parts and faculty report details.
+- `save_outcome(user_id: int, offering_id: int, outcome: Objective, expected_revision: str | None): int` — Save a shared outcome, audit target, and reject foreign outcome IDs.
+- `save_narratives(user_id: int, offering_id: int, narratives: dict[str, str], expected_revision: str | None): None` — Store the SRS narrative parts and faculty report details.
 
 ## `services/diagram_workspace.py`
 
@@ -708,6 +736,7 @@ Imports are upserts; rejected files restore the entire pre-import database state
 - `confirm(user_id: int, offering_id: int, section_id: int, preview: dict): int` — Reauthorize and reject stale previews before the atomic import.
 - `import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int` — Parse inside the authorized write boundary, commit all records together.
 - `add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None` — Add one student without overwriting an existing enrollment or status.
+- `change_status(user_id: int, offering_id: int, section_id: int, enrollment_id: int, status: str, expected_revision: str): None` — Keep marks and audit a status change under the offering write lock.
 
 ## `services/setup_reuse.py`
 
@@ -743,8 +772,8 @@ FR3, FR10-15: all IDs are resolved within the authorized section.
 - `add_assessment(user_id: int, offering_id: int, section_id: int, kind: str): int` — Create required or optional assessment; required exams are unique.
 - `save_question(user_id: int, offering_id: int, section_id: int, spec: QuestionSpec): int` — Require at least one same-offering outcome and preserve existing mark validity.
 - `_save_mark(actor: Actor, offering_id: int, spec: MarkSpec): None` — Persist one validated mark with previous numeric value in audit.
-- `save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...]): None` — Validate the whole submitted mark batch, then write atomically (FR13-14).
-- `save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str]): None` — Save overrides or restore automatic calculation for selected students.
+- `save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...], expected_revision: str | None): None` — Validate the whole submitted mark batch, then write atomically (FR13-14).
+- `save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str], expected_revision: str | None): None` — Save overrides or restore automatic calculation for selected students.
 
 ## `services/trash.py`
 
@@ -915,6 +944,11 @@ Capture an action, accountable owner and follow-up date.
 Manual roster entry preserves student IDs as text.
 
 
+### `StudentStatusForm`
+
+Change one enrollment status while retaining its marks.
+
+
 ## `presentation/i18n.py`
 
 Bilingual interface catalog; entered course content and Arabic exports stay unchanged.
@@ -1050,6 +1084,18 @@ Read the latest reopening reason and subsequent audited changes.
 ### `student_add(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
 
 Manually enroll a student through the same transactional roster rules.
+
+### `section_conflict(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
+
+Preserve proposed entries beside the latest saved values after a conflict.
+
+### `student_status(request: HttpRequest, offering_id: int, section_id: int, enrollment_id: int): HttpResponse`
+
+Review a student's current status and save through the roster service.
+
+### `editor_conflict(request: HttpRequest, offering_id: int, outcome_id: int | None): HttpResponse`
+
+Retain proposed narrative/outcome text next to the current saved content.
 
 ## `config/__init__.py`
 

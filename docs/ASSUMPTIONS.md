@@ -55,3 +55,11 @@ These explicitly requested amendments supersede the original SRS-only scope rest
 - Named Ahmad accounts — No live account or assignment changes were made.
 
 Blackboard scope — The mapped importer accepts numeric marks for manually marked questions and final letter grades. MCQ numeric scores are rejected, because the current MCQ model calculates marks from student responses. Use the existing question import for MCQ responses.
+
+## Final presentation pass — 18 November 2026
+
+- User explicitly deferred further Blackboard features and the chatbot. Existing Blackboard code was retained.
+- Role changes treat unapproved, non-trashed offerings as unfinished work that needs reassignment. Approved offerings keep historical staffing references.
+- Student-status edits retain existing marks and manual grade overrides, following the existing roster import behavior. Automatic grades and included-student calculations follow the new status.
+- Old HTTP mark/grade forms without a revision are rejected with a comparison screen so pre-update pages cannot silently overwrite newer saves.
+- Initial PDF conversion and free-host wake-up time remain hosting/runtime limits. No hosting purchase or background-worker service was introduced.

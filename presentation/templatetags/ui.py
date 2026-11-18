@@ -20,5 +20,5 @@ def audit_label(value):
     labels = {"enrollment": "الطالب", "question": "السؤال", "section": "الشعبة", "outcome": "المخرج",
               "offering": "المقرر", "report": "التقرير", "value": "الدرجة", "letter_grade": "التقدير",
               "grade_override": "تعديل التقدير يدوياً", "target": "المستهدف", "links": "ربط الأسئلة",
-              "coordinator_id": "منسق المقرر", "instructor_id": "مدرس الشعبة", "state": "الحالة"}
+              "coordinator_id": "منسق المقرر", "instructor_id": "مدرس الشعبة", "state": "الحالة", "status": "حالة الطالب"}
     return ui_text(labels[value]) if value in labels else value

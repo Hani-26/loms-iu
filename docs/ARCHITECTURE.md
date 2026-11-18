@@ -77,3 +77,12 @@ Blackboard scope — The mapped importer accepts numeric marks for manually mark
 DESIGN DECISION — Manual student entry reuses the validated RosterRow import path under the offering lock. It adds an enrollment and rejects an existing enrollment instead of treating Add as an update.
 
 2026-11-18 user update — Manual student entry is also available to application administrators, including the professor's existing administrator account. Course/section assignment changes are unnecessary. Locked reports remain protected. Bulk roster import retains its existing instructor scope.
+
+## Final faculty demonstration fixes — 18 November 2026
+
+- DESIGN DECISION — Mark and final-grade HTTP forms require a section-content revision. The service compares it under the existing offering lock. A stale or pre-update form gets HTTP 409 with current and proposed values. Internal command callers retain the existing optional-revision API. Imports retain their separate preview/version checks.
+- DESIGN DECISION — Existing-outcome and narrative editors use focused content revisions to prevent lost edits. Adding an existing outcome code is rejected instead of updating it.
+- DESIGN DECISION — Removing instructor/coordinator roles or deactivating an account with unfinished, non-trashed assignments requires reassignment first. The editor lists affected courses and links to the existing assignment screen. Submitted reports must complete their workflow before staffing can change. Approved assignments remain historical references. Affected offerings are locked during validation to coordinate with staffing changes.
+- DESIGN DECISION — Assigned instructors and administrators can change individual enrollment status. Marks are retained, overrides remain explicit, status changes are audited, automatic grades/results are refreshed and section sign-off is invalidated.
+- DESIGN DECISION — Unchanged mark/grade saves preserve sign-off.
+- DESIGN DECISION — PDF export reuses the current cached Word document. First-time office conversion remains synchronous on the existing free deployment.

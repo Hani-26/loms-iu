@@ -66,7 +66,12 @@ class ExportService(ReportService):
             from .faculty_template_export import render_template
             result = render_template(data)
         else:
-            word = render_faculty_word(data)
+            word_key = "faculty-export-v2:docx:" + sha256(revision.encode()).hexdigest()
+            word = cache.get(word_key)
+            if word is None:
+                word = render_faculty_word(data)
+                if len(word) <= 4 * 1024 * 1024:
+                    cache.set(word_key, word, timeout=300)
             if format == "docx":
                 result = word
             else:

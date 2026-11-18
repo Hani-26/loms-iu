@@ -95,3 +95,22 @@ Assigned instructors can open their section and use Add student / إضافة ط�
 يمكن للمدرس المعيّن للشعبة إضافة طالب يدوياً بإدخال الرقم الجامعي والاسم والحالة. لا تؤدي محاولة إضافة طالب موجود إلى تغيير حالته أو درجاته.
 
 2026-11-18 user update — Manual student entry is also available to application administrators, including the professor's existing administrator account. Course/section assignment changes are unnecessary. Locked reports remain protected. Bulk roster import retains its existing instructor scope.
+
+## Final presentation workflow
+
+### English
+
+- Refresh any grade-entry, outcome or narrative page opened before the latest update.
+- If a different tab saved newer data, LOMS shows the current saved values beside your proposed entries. Review the comparison, open the latest page and reapply the intended edits. The rejected attempt saves nothing.
+- In the section marks table, choose Edit student status beside a student. Select the new status and save. Marks stay recorded, results recalculate, and the section needs review/submission again.
+- Before removing a teaching/coordinator role or deactivating a member with unfinished work, open the linked course assignment screen and reassign that work. Submitted reports must finish their approval/reopen workflow before staffing edits are available.
+- Empty classes now lead directly to Add student. You can also use roster import.
+- Reviewers with no approved reports receive an explicit waiting message.
+
+### العربية
+
+- حدّث صفحات الدرجات والمخرجات والتعليقات المفتوحة قبل التحديث.
+- عند وجود تغييرات أحدث تعرض المقارنة القيم المحفوظة وإدخالاتك. افتح النسخة الأحدث وأعد تطبيق التعديلات المطلوبة. لا تحفظ المحاولة المرفوضة أي تغييرات.
+- اختر «تعديل حالة الطالب» بجوار الطالب، ثم حدد الحالة واحفظ. تحفظ الدرجات، ويعاد حساب النتائج وتحتاج الشعبة إلى مراجعة تقديمها.
+- قبل إزالة دور المدرس أو المنسق أو تعطيل حساب له عمل غير معتمد، أعد تعيين مقرراته من الروابط المعروضة. المقرر المقدم للاعتماد يحتاج إكمال مسار المراجعة قبل تعديل التعيين.
+- الشعبة الفارغة تقود إلى إضافة الطالب مباشرة، مع بقاء خيار استيراد القائمة.

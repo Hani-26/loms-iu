@@ -5,7 +5,8 @@ from io import BytesIO, StringIO
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 from openpyxl import load_workbook
-from domain.objects import Role, RosterRow, Status
+from domain.objects import AuditChange, Role, RosterRow, Status
+from domain.revisions import require_revision
 from .base import BaseService
 
 
@@ -113,5 +114,21 @@ class ImportService(BaseService):
                 raise ValueError("الطالب مسجل بالفعل في هذه الشعبة.")
             self._preview(group, rows)
             self.repository.import_roster(section_id, rows)
+            self.update_automatic_grades(actor, offering_id, section_id)
+            self.changed(offering_id, section_id)
+
+    def change_status(self, user_id: int, offering_id: int, section_id: int,
+                      enrollment_id: int, status: str, expected_revision: str) -> None:
+        """Keep marks and audit a status change under the offering write lock."""
+        with self.writing(user_id, offering_id, (Role.INSTRUCTOR, Role.ADMINISTRATOR), section_id) as (actor, snapshot):
+            group = self.group(snapshot, section_id)
+            require_revision(group, expected_revision)
+            student = next((row for row in group.learners if row.id == enrollment_id), None)
+            if student is None or status not in Status:
+                raise ValueError("طالب أو حالة غير صالحة.")
+            if status == student.status:
+                return
+            self.repository.set_enrollment_status(enrollment_id, status)
+            self.audit(actor, offering_id, AuditChange("enrollment", enrollment_id, "status", student.status, status))
             self.update_automatic_grades(actor, offering_id, section_id)
             self.changed(offering_id, section_id)

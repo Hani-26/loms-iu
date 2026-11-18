@@ -84,3 +84,5 @@ PHRASES = {'Manage accounts': 'إدارة الحسابات',
 def account_text(message):
     """Translate a known account label or message for the active language."""
     return ui_text(PHRASES[message]) if message in PHRASES else message
+
+PHRASES["أعد تعيين المقررات والشعب غير المعتمدة قبل إزالة الدور أو تعطيل الحساب."] = "أعد تعيين المقررات والشعب غير المعتمدة قبل إزالة الدور أو تعطيل الحساب."

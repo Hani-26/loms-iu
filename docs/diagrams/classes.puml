@@ -182,6 +182,7 @@ class AccountService {
   +create(actor_id: int, values: dict): int
   +update(actor_id: int, user_id: int, values: dict): Any
   +delete(actor_id: int, user_id: int, confirmation: str): None
+  +assignments(actor_id: int, user_id: int): list[dict]
 }
 class AssignmentService {
   +details(user_id: int, offering_id: int): dict
@@ -206,8 +207,8 @@ class BlackboardImportService {
 MarksImportService <|-- BlackboardImportService
 class CourseService {
   +add_domain(user_id: int, offering_id: int, names: dict[str, str]): str
-  +save_outcome(user_id: int, offering_id: int, outcome: Objective): int
-  +save_narratives(user_id: int, offering_id: int, narratives: dict[str, str]): None
+  +save_outcome(user_id: int, offering_id: int, outcome: Objective, expected_revision: str | None): int
+  +save_narratives(user_id: int, offering_id: int, narratives: dict[str, str], expected_revision: str | None): None
 }
 BaseService <|-- CourseService
 class DiagramWorkspaceService {
@@ -259,6 +260,7 @@ class ImportService {
   +confirm(user_id: int, offering_id: int, section_id: int, preview: dict): int
   +import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int
   +add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None
+  +change_status(user_id: int, offering_id: int, section_id: int, enrollment_id: int, status: str, expected_revision: str): None
 }
 BaseService <|-- ImportService
 class SetupReuseService {
@@ -276,8 +278,8 @@ class TeachingService {
   +add_assessment(user_id: int, offering_id: int, section_id: int, kind: str): int
   +save_question(user_id: int, offering_id: int, section_id: int, spec: QuestionSpec): int
   -_save_mark(actor: Actor, offering_id: int, spec: MarkSpec): None
-  +save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...]): None
-  +save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str]): None
+  +save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...], expected_revision: str | None): None
+  +save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str], expected_revision: str | None): None
 }
 BaseService <|-- TeachingService
 class TrashService {
@@ -322,6 +324,7 @@ class DjangoRepository {
   +previous_improvement_actions(prior_id: Any): Any
   +save_improvement_action(outcome_id: Any, values: Any): Any
   +reopened_changes(offering_id: int): dict
+  +set_enrollment_status(enrollment_id: int, status: str): None
 }
 class ProvisionRepository {
   +assignment_choices(): dict
@@ -344,6 +347,7 @@ class AccountRepository {
   +delete(actor_id: int, user_id: int, confirmation: str): None
   +assignment_choices(): dict
   +assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None
+  +assignments_for_user(user_id: int): list[dict]
 }
 }
 BaseService --> DjangoRepository : repository

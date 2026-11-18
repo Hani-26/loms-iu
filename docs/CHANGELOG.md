@@ -50,3 +50,7 @@ Fixed reviewer course listing, account-layer dependency violations and atomic ac
 Added bilingual manual student entry for assigned instructors using the existing transactional roster rules. Duplicate additions preserve existing enrollment status. Read-only viewers see why roster controls are unavailable.
 
 2026-11-18 user update — Manual student entry is also available to application administrators, including the professor's existing administrator account. Course/section assignment changes are unnecessary. Locked reports remain protected. Bulk roster import retains its existing instructor scope.
+
+## Final professor-demonstration pass — 18 November 2026
+
+Added stale-edit conflict screens for marks, final grades, outcomes and narratives. Prevented duplicate outcome creation from overwriting saved outcomes. Added assignment-impact review before removing teaching roles or deactivating staff. Added audited student-status edits with retained marks. Corrected empty-class navigation and reviewer/search empty states. Unchanged marks/grade saves preserve section sign-off. PDF export reuses a cached Word document.

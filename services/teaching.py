@@ -1,6 +1,7 @@
 """Assigned-instructor assessment, linking, marking, and grade commands."""
 from dataclasses import replace
 from decimal import Decimal
+from domain.revisions import require_revision
 from domain.calculation import GRADES, auto_mark, automatic_grade, validate_mark
 from domain.objects import Actor, AuditChange, AssessmentKind, Item, MarkSpec, QuestionSpec, Role
 from .base import BaseService
@@ -60,10 +61,11 @@ class TeachingService(BaseService):
         key, previous = self.repository.put("mark", {"value": spec.value, "response": spec.response}, {"enrollment_id": spec.enrollment_id, "question_id": spec.question_id})
         self.audit(actor, offering_id, AuditChange("mark", key, "value", previous["value"] if previous else None, spec.value))
 
-    def save_marks(self, user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...]) -> None:
+    def save_marks(self, user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...], expected_revision: str | None = None) -> None:
         """Validate the whole submitted mark batch, then write atomically (FR13-14)."""
         with self.writing(user_id, offering_id, (Role.INSTRUCTOR,), section_id) as (actor, snapshot):
             group = self.group(snapshot, section_id)
+            require_revision(group, expected_revision)
             questions = {q.id: q for q in group.items}
             enrollments = {s.id for s in group.learners}
             normalized = []
@@ -79,19 +81,25 @@ class TeachingService(BaseService):
                     raise ValueError("درجة السؤال اليدوي مطلوبة")
                 validate_mark(value, item.max_mark)
                 normalized.append(replace(mark, value=value))
-            for mark in normalized:
+            learners = {row.id: row for row in group.learners}
+            changed_marks = [mark for mark in normalized if
+                learners[mark.enrollment_id].marks.get(mark.question_id) != mark.value or
+                learners[mark.enrollment_id].responses.get(mark.question_id, "") != mark.response]
+            for mark in changed_marks:
                 self._save_mark(actor, offering_id, mark)
-            if normalized:
+            if changed_marks:
                 self.update_automatic_grades(actor, offering_id, section_id)
-            self.changed(offering_id, section_id)
+                self.changed(offering_id, section_id)
 
-    def save_grades(self, user_id: int, offering_id: int, section_id: int, grades: dict[int, str]) -> None:
+    def save_grades(self, user_id: int, offering_id: int, section_id: int, grades: dict[int, str], expected_revision: str | None = None) -> None:
         """Save overrides or restore automatic calculation for selected students."""
         with self.writing(user_id, offering_id, (Role.INSTRUCTOR,), section_id) as (actor, snapshot):
             group = self.group(snapshot, section_id)
+            require_revision(group, expected_revision)
             learners = {s.id: s for s in group.learners}
             if not set(grades) <= learners.keys() or any(g not in (*GRADES, "", "auto") for g in grades.values()):
                 raise ValueError("تقدير أو طالب غير صالح")
+            changed = False
             for enrollment_id, grade in grades.items():
                 learner = learners[enrollment_id]
                 override = grade not in ("auto", "")
@@ -99,8 +107,10 @@ class TeachingService(BaseService):
                     _, grade = automatic_grade(learner, group.items)
                 if grade == learner.letter_grade and override == learner.grade_override:
                     continue
+                changed = True
                 old = self.repository.set_grade(enrollment_id, grade, override=override)
                 self.audit(actor, offering_id, AuditChange("enrollment", enrollment_id, "grade_override",
                                                           learner.grade_override, override))
                 self.audit(actor, offering_id, AuditChange("enrollment", enrollment_id, "letter_grade", old, grade))
-            self.changed(offering_id, section_id)
+            if changed:
+                self.changed(offering_id, section_id)

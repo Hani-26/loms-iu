@@ -285,3 +285,10 @@ class DjangoRepository:
                      "entity": row.entity, "label": labels.get((row.entity, row.entity_id), str(row.entity_id)),
                      "field": row.field, "previous": row.previous, "current": row.current}
                     for row in rows]}
+
+    def set_enrollment_status(self, enrollment_id: int, status: str) -> None:
+        """Update only the status after service scope and state validation."""
+        row = m.Enrollment.objects.get(pk=enrollment_id)
+        row.status = status
+        row.full_clean()
+        row.save(update_fields=["status"])

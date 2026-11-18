@@ -1,5 +1,6 @@
 """Authorized report/progress reads and FR24 previous offering comparison."""
 from dataclasses import asdict, replace
+from domain.revisions import section_revision
 from domain.calculation import automatic_grade, compute, exam_total, grade_table
 from domain.objects import Actor, Role
 from domain.rules import AccessDenied, authorize, section_issues, submission_issues
@@ -21,7 +22,7 @@ class ReportService(BaseService):
         for row in sections:
             locked = row["offering__report__state"] in ("approved", "course_submitted")
             row["locked"] = locked
-            row["next_anchor"] = "roster" if not row["students"] else "questions" if not row["questions"] else "marks" if row["missing_marks"] else "submit"
+            row["next_anchor"] = "add-student" if not row["students"] else "questions" if not row["questions"] else "marks" if row["missing_marks"] else "submit"
             row["status_label"] = "معتمد ومقفل" if row["offering__report__state"] == "approved" else "مقدم للاعتماد" if locked else "تم تقديم الشعبة" if row["submitted"] else "قيد الإعداد"
         return {"dashboard_sections": sections, "dashboard_students": sum(s["students"] for s in sections),
                 "dashboard_missing": sum(s["missing_marks"] for s in sections)}
@@ -63,7 +64,7 @@ class ReportService(BaseService):
         actor = report["actor"]
         if group.instructor_id == actor.id and actor.has_role(Role.INSTRUCTOR):
             actor = Actor(actor.id, Role.INSTRUCTOR)
-        return {**report, "actor": actor, "group": group, "student_rows": rows, "setup_steps": steps, "issues": section_issues(group)}
+        return {**report, "actor": actor, "group": group, "section_revision": section_revision(group), "student_rows": rows, "setup_steps": steps, "issues": section_issues(group)}
 
     def changes_since_reopen(self, user_id: int, offering_id: int) -> dict:
         """Only whole-course readers can inspect the post-reopen summary."""

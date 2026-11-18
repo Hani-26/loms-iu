@@ -46,3 +46,8 @@ class AccountService:
     def delete(self, actor_id: int, user_id: int, confirmation: str) -> None:
         self.authorize(actor_id)
         self.repository.delete(actor_id, user_id, confirmation)
+
+    def assignments(self, actor_id: int, user_id: int) -> list[dict]:
+        """Expose affected course links before editing a staff role or status."""
+        self.authorize(actor_id)
+        return self.repository.assignments_for_user(user_id)

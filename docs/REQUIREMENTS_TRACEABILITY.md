@@ -127,3 +127,15 @@ Supporting code for these amendments is justified by DESIGN DECISION D8; it is n
 New code implements the user's audit-follow-up request and the original supporting calculation, workflow and import rules. It introduces no new account role or database field.
 
 | Manual student entry (user request 2026-11-18; supports FR9) | StudentForm, student_add, ImportService.add_student | test_manual_student_http_and_duplicate_preserves_status; test_manual_student_rejects_conflicts_and_locked_reports | Implemented |
+
+## Final presentation fixes requested 2026-11-18
+
+| User request / supporting requirement | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| Prevent stale marks and grade overwrite / FR14, FR18 | domain.revisions, TeachingService expected_revision, section_conflict | test_stale_marks_and_grades_show_conflict_without_overwrite | Implemented |
+| Prevent stale narrative/outcome edits / FR7, FR19 | CourseService revisions, editor_conflict | test_narrative_conflict_preserves_both_versions_and_outcome_duplicate; test_outcome_stale_edit_does_not_replace_new_target | Implemented |
+| Preserve teaching assignments on role change | AccountRepository.update, AccountService.assignments, edit_account template | test_role_removal_requires_reassignment_but_preserves_history; test_assigned_user_deactivation_requires_reassignment | Implemented |
+| Individual student status / FR9 | ImportService.change_status, student_status form/view | test_status_change_is_audited_preserves_marks_and_rejects_stale; test_status_editor_scope_lock_and_override_preservation | Implemented |
+| Empty-class/manual-entry and reviewer messaging | dashboard next_anchor and templates | test_reviewer_and_empty_class_guidance | Implemented |
+| Preserve sign-off on unchanged saves / FR21 | TeachingService changed-marks/grades filtering | test_unchanged_marks_save_does_not_remove_section_signoff | Implemented |
+| Reuse generated Word for PDF / NFR1 | ExportService shared content revision cache | test_pdf_reuses_already_generated_word | Implemented |

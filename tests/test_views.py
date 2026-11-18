@@ -15,10 +15,10 @@ def test_coordinator_forms_and_exports(course, client):
     assert client.post(root + "outcomes/new/", values).status_code == 302
     outcome = m.Outcome.objects.get(code="2.1")
     assert client.get(root + f"outcomes/{outcome.id}/").status_code == 200
-    assert client.post(root + f"outcomes/{outcome.id}/", {**values, "target": "81"}).status_code == 302
+    assert client.post(root + f"outcomes/{outcome.id}/", {**values, "target": "81", "revision": client.get(root + f"outcomes/{outcome.id}/").context["edit_revision"]}).status_code == 302
     assert client.post(root + "outcomes/new/", {**values, "target": "200"}).status_code == 200
     assert client.get(root + "narratives/").status_code == 200
-    assert client.post(root + "narratives/", {"hijri_date": "1447-09-15", "results": "نتائج", "recommendations": "توصيات", "topics": "موضوعات", "plan": "تطوير", "course_title": "عنوان مقرر تجريبي", "plan_support": "دعم تجريبي"}).status_code == 302
+    assert client.post(root + "narratives/", {"revision": client.get(root + "narratives/").context["edit_revision"], "hijri_date": "1447-09-15", "results": "نتائج", "recommendations": "توصيات", "topics": "موضوعات", "plan": "تطوير", "course_title": "عنوان مقرر تجريبي", "plan_support": "دعم تجريبي"}).status_code == 302
     response = client.get(root + "export/docx/")
     assert response.status_code == 200 and "attachment" in response["Content-Disposition"]
     from io import BytesIO
@@ -44,12 +44,12 @@ def test_instructor_forms_marks_grades_import(course, client):
     assert client.post(root + f"questions/{question.id}/", values).status_code == 302
     assert client.get(root + "questions/999999/").status_code == 400
     enrollment = course["enrollments"][0]
-    assert client.post(root + "marks/", {f"mark_{enrollment.id}_{question.id}": "7.25"}).status_code == 302
+    assert client.post(root + "marks/", {f"mark_{enrollment.id}_{question.id}": "7.25", "revision": client.get(root).context["section_revision"]}).status_code == 302
     assert m.Mark.objects.get(enrollment=enrollment, question=question).value == Decimal("7.25")
     html = client.get(root).content.decode()
     assert 'value="7.25"' in html and 'max="10.00"' in html
-    assert client.post(root + "marks/", {f"mark_{enrollment.id}_{question.id}": "NaN"}).status_code == 400
-    assert client.post(root + "grades/", {f"grade_{enrollment.id}": "B+"}).status_code == 302
+    assert client.post(root + "marks/", {f"mark_{enrollment.id}_{question.id}": "NaN", "revision": client.get(root).context["section_revision"]}).status_code == 400
+    assert client.post(root + "grades/", {f"grade_{enrollment.id}": "B+", "revision": client.get(root).context["section_revision"]}).status_code == 302
     upload = SimpleUploadedFile("roster.csv", b"number,name,status\nNEW,New Student,withdrawn\n")
     assert client.post(root + "import/", {"file": upload}).status_code == 302
     assert client.post(root + "import/", {}).status_code == 400

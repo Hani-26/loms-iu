@@ -132,3 +132,10 @@ class StudentForm(ArabicForm):
     status = forms.ChoiceField(label="حالة الطالب", initial="active", choices=[
         ("active", "منتظم"), ("withdrawn", "منسحب"), ("denied", "محروم"),
         ("incomplete", "غير مكتمل"), ("continuing", "مستمر")])
+
+class StudentStatusForm(ArabicForm):
+    """Change one enrollment status while retaining its marks."""
+    status = forms.ChoiceField(label="حالة الطالب", choices=[
+        ("active", "منتظم"), ("withdrawn", "منسحب"), ("denied", "محروم"),
+        ("incomplete", "غير مكتمل"), ("continuing", "مستمر")])
+    revision = forms.CharField(widget=forms.HiddenInput)

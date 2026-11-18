@@ -517,3 +517,103 @@ CATALOG.update({
 })
 
 CATALOG["يمكن لمدرس الشعبة المعيّن أو مسؤول النظام إضافة الطلاب يدوياً. أنت تعرض الشعبة دون صلاحية تعديل قائمتها."] = "The assigned instructor or an administrator can add students manually. You are viewing this section without roster editing access."
+
+CATALOG.update({'توجد تغييرات أحدث': 'Newer changes were saved',
+ 'لم تحفظ هذه المحاولة. قارن إدخالاتك بالقيم الحالية ثم افتح النسخة الأحدث وأعد تطبيق التغييرات المطلوبة.': 'This '
+                                                                                                            'attempt '
+                                                                                                            'was '
+                                                                                                            'not '
+                                                                                                            'saved. '
+                                                                                                            'Compare '
+                                                                                                            'your '
+                                                                                                            'entries '
+                                                                                                            'with '
+                                                                                                            'the '
+                                                                                                            'current '
+                                                                                                            'values, '
+                                                                                                            'then '
+                                                                                                            'open '
+                                                                                                            'the '
+                                                                                                            'latest '
+                                                                                                            'version '
+                                                                                                            'and '
+                                                                                                            'reapply '
+                                                                                                            'the '
+                                                                                                            'changes '
+                                                                                                            'you '
+                                                                                                            'want.',
+ 'القيمة المحفوظة الآن': 'Currently saved value',
+ 'إدخالك في هذه المحاولة': 'Your proposed value',
+ 'فتح أحدث بيانات الشعبة': 'Open latest section data',
+ 'فتح أحدث بيانات الصفحة': 'Open latest page data',
+ 'تغيرت بيانات الشعبة بعد فتح الصفحة. راجع القيم المحفوظة قبل إعادة المحاولة.': 'Section data '
+                                                                                'changed after you '
+                                                                                'opened the page. '
+                                                                                'Review the saved '
+                                                                                'values before '
+                                                                                'trying again.',
+ 'تغيرت بيانات الشعبة. أعد فتح صفحة الحالة وراجع البيانات قبل الحفظ.': 'Section data changed. '
+                                                                       'Reopen the status page and '
+                                                                       'review the latest data '
+                                                                       'before saving.',
+ 'أعد تعيين المقررات والشعب غير المعتمدة قبل إزالة الدور أو تعطيل الحساب.': 'Reassign unapproved '
+                                                                            'courses and sections '
+                                                                            'before removing the '
+                                                                            'role or deactivating '
+                                                                            'the account.',
+ 'المقررات والشعب المرتبطة بالحساب': 'Courses and sections assigned to this account',
+ 'أعد تعيين العمل غير المعتمد قبل إزالة دور المدرس أو المنسق أو تعطيل الحساب. يحتفظ العمل المعتمد بسجله التاريخي.': 'Reassign '
+                                                                                                                    'unfinished '
+                                                                                                                    'work '
+                                                                                                                    'before '
+                                                                                                                    'removing '
+                                                                                                                    'an '
+                                                                                                                    'instructor/coordinator '
+                                                                                                                    'role '
+                                                                                                                    'or '
+                                                                                                                    'deactivating '
+                                                                                                                    'the '
+                                                                                                                    'account. '
+                                                                                                                    'Approved '
+                                                                                                                    'work '
+                                                                                                                    'retains '
+                                                                                                                    'its '
+                                                                                                                    'historical '
+                                                                                                                    'staff '
+                                                                                                                    'record.',
+ 'عرض التقرير المقدم للاعتماد': 'View report awaiting approval',
+ 'أضف الطلاب يدوياً أو استورد قائمة الطلاب.': 'Add students manually or import the roster.',
+ 'لا توجد نتائج مطابقة. جرّب تغيير البحث أو مسحه.': 'No matching results. Change or clear your '
+                                                    'search.',
+ 'لا توجد تقارير معتمدة متاحة للمراجعة حتى الآن.': 'No approved reports are available for review '
+                                                   'yet.',
+ 'تعديل حالة الطالب': 'Edit student status',
+ 'حفظ الحالة': 'Save status',
+ 'تم تحديث حالة الطالب وحفظ سجل التغيير.': 'Student status updated and the change recorded.',
+ 'تحفظ درجات الطالب وسجلاته. يعاد حساب النتائج وفق الحالة الجديدة، وتحتاج الشعبة إلى مراجعة تقديمها مجدداً عند التغيير.': 'Marks '
+                                                                                                                          'and '
+                                                                                                                          'history '
+                                                                                                                          'are '
+                                                                                                                          'retained. '
+                                                                                                                          'Results '
+                                                                                                                          'are '
+                                                                                                                          'recalculated '
+                                                                                                                          'for '
+                                                                                                                          'the '
+                                                                                                                          'new '
+                                                                                                                          'status. '
+                                                                                                                          'After '
+                                                                                                                          'a '
+                                                                                                                          'change, '
+                                                                                                                          'review '
+                                                                                                                          'the '
+                                                                                                                          'section '
+                                                                                                                          'and '
+                                                                                                                          'submit '
+                                                                                                                          'it '
+                                                                                                                          'again.',
+ 'فتح أحدث بيانات الحالة': 'Open latest status data',
+ 'رمز مخرج التعلم موجود بالفعل. استخدم تعديل المخرج.': 'This outcome code already exists. Use Edit '
+                                                       'outcome.',
+ 'طالب أو حالة غير صالحة.': 'Invalid student or status.',
+ 'الطالب لا ينتمي إلى هذه الشعبة.': 'The student is not enrolled in this section.'})

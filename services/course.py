@@ -1,6 +1,7 @@
 """Coordinator-owned outcome and narrative editing (FR6-7, FR19-20, DR5)."""
 from dataclasses import asdict
 from decimal import Decimal
+from domain.revisions import require_content_revision
 from domain.calculation import half_up
 from domain.objects import FACULTY_FIELDS, AuditChange, Objective, OutcomeDomain, Role
 from domain.rules import require_role
@@ -20,9 +21,14 @@ class CourseService(BaseService):
                 raise ValueError("A domain with this Arabic or English name already exists.")
             return self.repository.add_domain(names)
 
-    def save_outcome(self, user_id: int, offering_id: int, outcome: Objective) -> int:
+    def save_outcome(self, user_id: int, offering_id: int, outcome: Objective, expected_revision: str | None = None) -> int:
         """Save a shared outcome, audit target, and reject foreign outcome IDs."""
         with self.writing(user_id, offering_id, (Role.COORDINATOR,)) as (actor, snapshot):
+            if not outcome.id and any(row.code == outcome.code for row in snapshot.objectives):
+                raise ValueError("رمز مخرج التعلم موجود بالفعل. استخدم تعديل المخرج.")
+            if outcome.id:
+                stored = next((row for row in snapshot.objectives if row.id == outcome.id), None)
+                require_content_revision(stored, expected_revision)
             if outcome.id and outcome.id not in {o.id for o in snapshot.objectives}:
                 raise ValueError("المخرج لا ينتمي إلى المقرر")
             if outcome.domain not in {d["code"] for d in self.repository.domains()} or not all(x.strip() for x in (outcome.code, outcome.statement, outcome.program_code)):
@@ -41,9 +47,10 @@ class CourseService(BaseService):
                 self.refresh(offering_id)
             return key
 
-    def save_narratives(self, user_id: int, offering_id: int, narratives: dict[str, str]) -> None:
+    def save_narratives(self, user_id: int, offering_id: int, narratives: dict[str, str], expected_revision: str | None = None) -> None:
         """Store the SRS narrative parts and faculty report details."""
-        with self.writing(user_id, offering_id, (Role.COORDINATOR,)):
+        with self.writing(user_id, offering_id, (Role.COORDINATOR,)) as (_, snapshot):
+            require_content_revision(snapshot.narratives, expected_revision)
             required = {"results", "recommendations", "topics", "plan"}
             if not required <= narratives.keys() <= required | FACULTY_FIELDS.keys():
                 raise ValueError("أقسام التقرير غير مكتملة")

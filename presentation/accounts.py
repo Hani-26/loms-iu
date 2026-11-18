@@ -110,6 +110,6 @@ def edit_account(request, user_id):
                 update_session_auth_hash(request, target)
             messages.success(request, account_text("Account updated."))
             return redirect("edit_account", user_id=target.pk)
-    response = render(request, "edit_account.html", {"form": form, "account": target})
+    response = render(request, "edit_account.html", {"form": form, "account": target, "assignments": service.assignments(request.user.pk, user_id)})
     response["Cache-Control"] = "no-store, private"
     return response

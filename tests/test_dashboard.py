@@ -44,7 +44,7 @@ def test_dashboard_empty_locked_and_bilingual(course, client):
     client.cookies["django_language"] = "ar"
     assert "شعبي الدراسية" in client.get("/").content.decode()
     course["enrollments"][0].delete()
-    assert service.dashboard(instructor.id)["dashboard_sections"][0]["next_anchor"] == "roster"
+    assert service.dashboard(instructor.id)["dashboard_sections"][0]["next_anchor"] == "add-student"
 
 def test_course_search_and_submission_review(course, client):
     client.force_login(course["users"]["coordinator"])
