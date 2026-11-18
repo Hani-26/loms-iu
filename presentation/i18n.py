@@ -515,3 +515,5 @@ CATALOG.update({
     "الطالب مسجل بالفعل في هذه الشعبة.": "This student is already enrolled in this section.",
     "إضافة الطلاب واستيرادهم متاحان لمدرس الشعبة المعيّن. أنت تعرض الشعبة دون صلاحية تعديل قائمتها.": "The assigned section instructor can add or import students. You are viewing this section without roster editing access.",
 })
+
+CATALOG["يمكن لمدرس الشعبة المعيّن أو مسؤول النظام إضافة الطلاب يدوياً. أنت تعرض الشعبة دون صلاحية تعديل قائمتها."] = "The assigned instructor or an administrator can add students manually. You are viewing this section without roster editing access."

@@ -107,7 +107,7 @@ class ImportService(BaseService):
         writer.writerow(("number", "name", "status"))
         writer.writerow((student.number, student.name, student.status))
         rows = [asdict(row) for row in parse_roster("student.csv", stream.getvalue().encode("utf-8"))]
-        with self.writing(user_id, offering_id, (Role.INSTRUCTOR,), section_id) as (actor, snapshot):
+        with self.writing(user_id, offering_id, (Role.INSTRUCTOR, Role.ADMINISTRATOR), section_id) as (actor, snapshot):
             group = self.group(snapshot, section_id)
             if any(learner.number == rows[0]["number"] for learner in group.learners):
                 raise ValueError("الطالب مسجل بالفعل في هذه الشعبة.")

@@ -75,3 +75,5 @@ DESIGN DECISION — User-requested aesthetic refinement: shared CSS tokens, logi
 Blackboard scope — The mapped importer accepts numeric marks for manually marked questions and final letter grades. MCQ numeric scores are rejected, because the current MCQ model calculates marks from student responses. Use the existing question import for MCQ responses.
 
 DESIGN DECISION — Manual student entry reuses the validated RosterRow import path under the offering lock. It adds an enrollment and rejects an existing enrollment instead of treating Add as an update.
+
+2026-11-18 user update — Manual student entry is also available to application administrators, including the professor's existing administrator account. Course/section assignment changes are unnecessary. Locked reports remain protected. Bulk roster import retains its existing instructor scope.

@@ -93,3 +93,5 @@ Blackboard scope — The mapped importer accepts numeric marks for manually mark
 Assigned instructors can open their section and use Add student / إضافة طالب. Enter the university ID, student name and enrollment status, then save. IDs preserve leading zeroes. Existing section enrollments cannot be overwritten through this form. Name conflicts and enrollment in another section of the same offering are rejected. Submitted course reports and approved reports remain read-only.
 
 يمكن للمدرس المعيّن للشعبة إضافة طالب يدوياً بإدخال الرقم الجامعي والاسم والحالة. لا تؤدي محاولة إضافة طالب موجود إلى تغيير حالته أو درجاته.
+
+2026-11-18 user update — Manual student entry is also available to application administrators, including the professor's existing administrator account. Course/section assignment changes are unnecessary. Locked reports remain protected. Bulk roster import retains its existing instructor scope.

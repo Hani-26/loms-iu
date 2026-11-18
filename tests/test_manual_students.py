@@ -37,3 +37,18 @@ def test_manual_student_rejects_conflicts_and_locked_reports(course):
     with pytest.raises(ValueError):
         service.add_student(*args, RosterRow("NEW", "Name", "active"))
     assert not m.Student.objects.filter(number="NEW").exists()
+
+def test_administrator_can_add_students_without_instructor_role(course, client):
+    client.force_login(course["users"]["administrator"])
+    root = f"/courses/{course['offering'].pk}/sections/{course['sections'][0].pk}/"
+    assert 'id="add-student"' in client.get(root).content.decode()
+    response = client.post(root + "students/add/", {"number": "ADMIN-001", "name": "طالب جديد", "status": "active"})
+    assert response.status_code == 302
+    assert m.Enrollment.objects.filter(section=course["sections"][0], student__number="ADMIN-001").exists()
+    report = course["offering"].report
+    report.state = "approved"
+    report.save()
+    assert client.post(root + "students/add/", {"number": "LOCKED-001", "name": "Name", "status": "active"}).status_code == 400
+    assert not m.Student.objects.filter(number="LOCKED-001").exists()
+    client.force_login(course["users"]["coordinator"])
+    assert client.post(root + "students/add/", {"number": "COORD-001", "name": "Name", "status": "active"}).status_code == 403

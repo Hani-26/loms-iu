@@ -374,7 +374,7 @@ def report_changes(request, offering_id):
 def student_add(request: HttpRequest, offering_id: int, section_id: int) -> HttpResponse:
     """Manually enroll a student through the same transactional roster rules."""
     data = ReportService().section(request.user.pk, offering_id, section_id)
-    require_role(data["actor"], Role.INSTRUCTOR)
+    require_role(data["actor"], Role.INSTRUCTOR, Role.ADMINISTRATOR)
     from domain.rules import editable
     editable(data["snapshot"])
     form = StudentForm(request.POST)
