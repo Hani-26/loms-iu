@@ -70,7 +70,9 @@ def generate() -> None:
         diagram.append("}")
     diagram.extend(["}", *relations, 'note as Constraints', 'FK multiplicities describe persisted schema.', 'Question requires 1..* links at the service boundary.', 'Offering identity: course_code + hijri_year + semester.', 'ORM save/full_clean are inherited; omitted from each box.', 'end note'])
     diagram.append('package "Application services and repositories" {')
-    for path in [*sorted((ROOT / "services").glob("*.py")), ROOT / "repository/access.py", ROOT / "repository/provisioning.py", ROOT / "repository/trash.py", ROOT / "repository/accounts.py"]:
+    repository_paths = [path for path in sorted((ROOT / "repository").glob("*.py"))
+                        if path.name not in {"models.py", "__init__.py"}]
+    for path in [*sorted((ROOT / "services").glob("*.py")), *repository_paths]:
         if path.name == "exporting.py":
             # ArabicParagraph is rendering infrastructure; included in supplemental DTO/render diagram.
             lines = ast_classes(path)
@@ -78,7 +80,12 @@ def generate() -> None:
             diagram.extend(lines[start:])
         else:
             diagram.extend(ast_classes(path))
-    diagram.extend(["}", "BaseService --> DjangoRepository : repository", "ProvisionService --> ProvisionRepository", "AccountService --> AccountRepository", "AssignmentService --> AccountRepository", "DjangoRepository ..> CourseOffering", "DjangoRepository ..> AuditEntry"])
+    diagram.extend(["}", "BaseService --> DjangoRepository : repository", "ProvisionService --> ProvisionRepository", "AccountService --> AccountRepository", "AssignmentService --> AccountRepository", "SnapshotRepository ..> CourseOffering", "AuditRepository ..> AuditEntry"])
+    composition = ast.parse((ROOT / "repository/access.py").read_text(encoding="utf-8"))
+    repository_class = next(node for node in composition.body if isinstance(node, ast.ClassDef))
+    for member in repository_class.body:
+        if isinstance(member, ast.AnnAssign) and isinstance(member.target, ast.Name):
+            diagram.append(f"DjangoRepository *-- {ast.unparse(member.annotation)} : {member.target.id}")
     enums = ast_classes(ROOT / "domain/objects.py")
     enum_lines, active = [], False
     for line in enums:

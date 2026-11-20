@@ -334,47 +334,16 @@ class WorkflowService {
 }
 BaseService <|-- WorkflowService
 class DjangoRepository {
-  +domains(): list[dict]
-  +add_domain(names: dict[str, str]): str
-  +identity(user_id: int): dict
+  +identity: IdentityRepository
+  +catalog: CatalogRepository
+  +snapshots: SnapshotRepository
+  +outcomes: OutcomeRepository
+  +improvements: ImprovementRepository
+  +teaching: TeachingRepository
+  +reports: ReportRepository
+  +roster: RosterRepository
+  +audit: AuditRepository
   +locked(offering_id: int): Iterator[None]
-  +report_names(user_ids: set[int]): dict[int, str]
-  +offerings(actor: dict, filters: dict | None): list[dict]
-  +instructor_dashboard(user_id: int): list[dict]
-  +snapshot(offering_id: int): dict
-  +audit(actor_id: int, offering_id: int, change: dict): None
-  +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]
-  +set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]
-  +set_grade(enrollment_id: int, grade: str): str
-  +invalidate(offering_id: int, section_id: int | None): None
-  +set_state(offering_id: int, state: str, section_id: int | None): None
-  +save_results(offering_id: int, results: list[dict], notices: list[dict]): None
-  +notifications(user_id: int, offering_id: int): list[dict]
-  +approved_outcome_map(): Any
-  +previous_setup_id(snapshot: Any, actor: Any): Any
-  +previous(identity: dict): dict[str, Any]
-  +report_id(offering_id: int): int
-  +set_report_date(offering_id: int, hijri_date: str): None
-  +roster_section_conflicts(section_id: int, numbers: list[str]): list[str]
-  +roster_name_conflicts(rows: list[dict]): list[str]
-  +import_roster(section_id: int, rows: list[dict]): int
-  +improvement_actions(offering_id: Any): Any
-  +previous_improvement_actions(prior_id: Any): Any
-  +save_improvement_action(outcome_id: Any, values: Any): Any
-  +reopened_changes(offering_id: int): dict
-  +set_enrollment_status(enrollment_id: int, status: str): None
-}
-class ProvisionRepository {
-  +assignment_choices(): dict
-  +user(username: str, roles: str | tuple[str, ...], password: str): int
-  +offering(values: dict, section_assignments: dict[str, str]): int
-  +seed(sections: int, students: int, password: str): int
-}
-class TrashRepository {
-  +courses(actor: Any): Any
-  +listing(actor: Any): Any
-  +purge(actor: Any, offering_id: int): None
-  +change(actor: Any): Any
 }
 class AccountRepository {
   +can_manage(user_id: int): bool
@@ -387,13 +356,80 @@ class AccountRepository {
   +assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None
   +assignments_for_user(user_id: int): list[dict]
 }
+class AuditRepository {
+  +audit(actor_id: int, offering_id: int, change: dict): None
+  +reopened_changes(offering_id: int): dict
+}
+class CatalogRepository {
+  +offerings(actor: dict, filters: dict | None): list[dict]
+  +instructor_dashboard(user_id: int): list[dict]
+  +previous_setup_id(snapshot: Any, actor: Any): Any
+  +previous(identity: dict): dict[str, Any]
+}
+class IdentityRepository {
+  +identity(user_id: int): dict
+  +report_names(user_ids: set[int]): dict[int, str]
+}
+class ImprovementRepository {
+  +improvement_actions(offering_id: Any): Any
+  +previous_improvement_actions(prior_id: Any): Any
+  +save_improvement_action(outcome_id: Any, values: Any): Any
+}
+class OutcomeRepository {
+  +domains(): list[dict]
+  +add_domain(names: dict[str, str]): str
+  +save_results(offering_id: int, results: list[dict], notices: list[dict]): None
+  +notifications(user_id: int, offering_id: int): list[dict]
+  +approved_outcome_map(): Any
+}
+class ProvisionRepository {
+  +assignment_choices(): dict
+  +user(username: str, roles: str | tuple[str, ...], password: str): int
+  +offering(values: dict, section_assignments: dict[str, str]): int
+  +seed(sections: int, students: int, password: str): int
+}
+class ReportRepository {
+  +invalidate(offering_id: int, section_id: int | None): None
+  +set_state(offering_id: int, state: str, section_id: int | None): None
+  +report_id(offering_id: int): int
+  +set_report_date(offering_id: int, hijri_date: str): None
+}
+class RosterRepository {
+  +roster_section_conflicts(section_id: int, numbers: list[str]): list[str]
+  +roster_name_conflicts(rows: list[dict]): list[str]
+  +import_roster(section_id: int, rows: list[dict]): int
+  +set_enrollment_status(enrollment_id: int, status: str): None
+}
+class SnapshotRepository {
+  +snapshot(offering_id: int): dict
+}
+class TeachingRepository {
+  +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]
+  +set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]
+  +set_grade(enrollment_id: int, grade: str): str
+}
+class TrashRepository {
+  +courses(actor: Any): Any
+  +listing(actor: Any): Any
+  +purge(actor: Any, offering_id: int): None
+  +change(actor: Any): Any
+}
 }
 BaseService --> DjangoRepository : repository
 ProvisionService --> ProvisionRepository
 AccountService --> AccountRepository
 AssignmentService --> AccountRepository
-DjangoRepository ..> CourseOffering
-DjangoRepository ..> AuditEntry
+SnapshotRepository ..> CourseOffering
+AuditRepository ..> AuditEntry
+DjangoRepository *-- IdentityRepository : identity
+DjangoRepository *-- CatalogRepository : catalog
+DjangoRepository *-- SnapshotRepository : snapshots
+DjangoRepository *-- OutcomeRepository : outcomes
+DjangoRepository *-- ImprovementRepository : improvements
+DjangoRepository *-- TeachingRepository : teaching
+DjangoRepository *-- ReportRepository : reports
+DjangoRepository *-- RosterRepository : roster
+DjangoRepository *-- AuditRepository : audit
 package "Enumerations (domain.objects)" {
 enum Role {
   ADMINISTRATOR = administrator

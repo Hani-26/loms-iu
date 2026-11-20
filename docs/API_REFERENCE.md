@@ -231,41 +231,13 @@ Persistence layer. ORM dependencies never escape its public methods.
 
 ## `repository/access.py`
 
-Django repository: transactional persistence and bounded graph reads.
+Repository composition and the shared transaction boundary for course writes.
 
 ### `DjangoRepository`
 
-Persistence facade; public results are IDs, dictionaries, or primitives.
+Compose focused repositories using Django's shared transactional connection.
 
-- `domains(): list[dict]` — Return original domains plus user-added bilingual domains.
-- `add_domain(names: dict[str, str]): str` — Persist a validated bilingual domain without renaming original choices.
-- `identity(user_id: int): dict` — Resolve active identity from storage; never trust caller-supplied roles.
 - `locked(offering_id: int): Iterator[None]` — Serialize all offering writes against approval/import on PostgreSQL.
-- `report_names(user_ids: set[int]): dict[int, str]` — Return printable names for the assigned staff on a course report.
-- `offerings(actor: dict, filters: dict | None): list[dict]` — Return only authorized offering headers, using one aggregate query.
-- `instructor_dashboard(user_id: int): list[dict]` — Fetch assigned, non-trashed section summaries in four bounded queries.
-- `snapshot(offering_id: int): dict` — Load a complete course in nine queries, independent of student count.
-- `audit(actor_id: int, offering_id: int, change: dict): None` — Append user/time/old/new and optional reopen reason, NFR8.
-- `put(entity: str, values: dict, identity: dict): tuple[int, dict | None]` — Create/update one allowlisted entity with model validation.
-- `set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]` — Replace one validated nonempty link set, returning prior IDs.
-- `set_grade(enrollment_id: int, grade: str): str` — Persist a service-validated grade and return previous value.
-- `invalidate(offering_id: int, section_id: int | None): None` — Editing invalidates affected sign-off; report state follows remaining sections.
-- `set_state(offering_id: int, state: str, section_id: int | None): None` — Persist a validated state transition.
-- `save_results(offering_id: int, results: list[dict], notices: list[dict]): None` — Persist calculated postconditions and replace deduplicated current notices.
-- `notifications(user_id: int, offering_id: int): list[dict]` — Return only the recipient's current notices.
-- `approved_outcome_map(): Any` — Read approved course-outcome coverage without loading student records.
-- `previous_setup_id(snapshot: Any, actor: Any): Any` — Find the latest earlier approved setup the caller may access.
-- `previous(identity: dict): dict[str, Any]` — FR24 nearest earlier approved offering, matched by course and outcome code.
-- `report_id(offering_id: int): int` — Resolve a report FK behind the repository boundary.
-- `set_report_date(offering_id: int, hijri_date: str): None` — DR5 stores Hijri text rather than an incorrectly labeled Gregorian date.
-- `roster_section_conflicts(section_id: int, numbers: list[str]): list[str]` — Check duplicate course enrollment without exposing another section's roster.
-- `roster_name_conflicts(rows: list[dict]): list[str]` — Return conflicting identifiers only; do not disclose other student names.
-- `import_roster(section_id: int, rows: list[dict]): int` — Upsert supplied students atomically; omitted rows are deliberately retained.
-- `improvement_actions(offering_id: Any): Any` — Read actions keyed by the course outcome ID.
-- `previous_improvement_actions(prior_id: Any): Any` — Match prior approved actions by outcome code rather than database ID.
-- `save_improvement_action(outcome_id: Any, values: Any): Any` — Save one validated action.
-- `reopened_changes(offering_id: int): dict` — Return a bounded, readable summary after the latest audited reopening.
-- `set_enrollment_status(enrollment_id: int, status: str): None` — Update only the status after service scope and state validation.
 
 ## `repository/accounts.py`
 
@@ -288,6 +260,53 @@ Store accounts without exposing ORM operations to presentation.
 - `assignment_choices(): dict` — Inherited framework hook.
 - `assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Inherited framework hook.
 - `assignments_for_user(user_id: int): list[dict]` — Show the administrator which current offerings need reassignment.
+
+## `repository/audit.py`
+
+Append-only change history and bounded reopening summaries.
+
+### `AuditRepository`
+
+Append-only change history and bounded reopening summaries.
+
+- `audit(actor_id: int, offering_id: int, change: dict): None` — Append user/time/old/new and optional reopen reason, NFR8.
+- `reopened_changes(offering_id: int): dict` — Return a bounded, readable summary after the latest audited reopening.
+
+## `repository/catalog.py`
+
+Authorized course listings, dashboards and prior offerings.
+
+### `CatalogRepository`
+
+Authorized course listings, dashboards and prior offerings.
+
+- `offerings(actor: dict, filters: dict | None): list[dict]` — Return only authorized offering headers, using one aggregate query.
+- `instructor_dashboard(user_id: int): list[dict]` — Fetch assigned, non-trashed section summaries in four bounded queries.
+- `previous_setup_id(snapshot: Any, actor: Any): Any` — Find the latest earlier approved setup the caller may access.
+- `previous(identity: dict): dict[str, Any]` — FR24 nearest earlier approved offering, matched by course and outcome code.
+
+## `repository/identity.py`
+
+Active staff identity and printable names.
+
+### `IdentityRepository`
+
+Active staff identity and printable names.
+
+- `identity(user_id: int): dict` — Resolve active identity from storage; never trust caller-supplied roles.
+- `report_names(user_ids: set[int]): dict[int, str]` — Return printable names for the assigned staff on a course report.
+
+## `repository/improvements.py`
+
+Current and prior course improvement actions.
+
+### `ImprovementRepository`
+
+Current and prior course improvement actions.
+
+- `improvement_actions(offering_id: Any): Any` — Read actions keyed by the course outcome ID.
+- `previous_improvement_actions(prior_id: Any): Any` — Match prior approved actions by outcome code rather than database ID.
+- `save_improvement_action(outcome_id: Any, values: Any): Any` — Save one validated action.
 
 ## `repository/models.py`
 
@@ -378,6 +397,20 @@ One follow-up action for a course outcome.
 The latest reversible trash operation for an account.
 
 
+## `repository/outcomes.py`
+
+Outcome categories, persisted results and current notifications.
+
+### `OutcomeRepository`
+
+Outcome categories, persisted results and current notifications.
+
+- `domains(): list[dict]` — Return original domains plus user-added bilingual domains.
+- `add_domain(names: dict[str, str]): str` — Persist a validated bilingual domain without renaming original choices.
+- `save_results(offering_id: int, results: list[dict], notices: list[dict]): None` — Persist calculated postconditions and replace deduplicated current notices.
+- `notifications(user_id: int, offering_id: int): list[dict]` — Return only the recipient's current notices.
+- `approved_outcome_map(): Any` — Read approved course-outcome coverage without loading student records.
+
 ## `repository/provisioning.py`
 
 Operator-only setup and reproducible bulk fixtures; no public HTTP interface.
@@ -390,6 +423,54 @@ Bootstrap infrastructure for FR2, FR5, FR8, and NFR1-2 validation.
 - `user(username: str, roles: str | tuple[str, ...], password: str): int` — Create a staff user and all their roles in one transaction.
 - `offering(values: dict, section_assignments: dict[str, str]): int` — Create an offering and explicitly assigned sections, never choose counts.
 - `seed(sections: int, students: int, password: str): int` — Bulk deterministic demo with audited targets, links, marks, and grades.
+
+## `repository/reports.py`
+
+Course report state, sign-offs and submission dates.
+
+### `ReportRepository`
+
+Course report state, sign-offs and submission dates.
+
+- `invalidate(offering_id: int, section_id: int | None): None` — Editing invalidates affected sign-off; report state follows remaining sections.
+- `set_state(offering_id: int, state: str, section_id: int | None): None` — Persist a validated state transition.
+- `report_id(offering_id: int): int` — Resolve a report FK behind the repository boundary.
+- `set_report_date(offering_id: int, hijri_date: str): None` — DR5 stores Hijri text rather than an incorrectly labeled Gregorian date.
+
+## `repository/roster.py`
+
+Student identity conflicts, enrollment import and status.
+
+### `RosterRepository`
+
+Student identity conflicts, enrollment import and status.
+
+- `roster_section_conflicts(section_id: int, numbers: list[str]): list[str]` — Check duplicate course enrollment without exposing another section's roster.
+- `roster_name_conflicts(rows: list[dict]): list[str]` — Return conflicting identifiers only; do not disclose other student names.
+- `import_roster(section_id: int, rows: list[dict]): int` — Upsert supplied students atomically; omitted rows are deliberately retained.
+- `set_enrollment_status(enrollment_id: int, status: str): None` — Update only the status after service scope and state validation.
+
+## `repository/snapshots.py`
+
+Bounded course graph reads detached from ORM instances.
+
+### `SnapshotRepository`
+
+Bounded course graph reads detached from ORM instances.
+
+- `snapshot(offering_id: int): dict` — Load a complete course in nine queries, independent of student count.
+
+## `repository/teaching.py`
+
+Validated teaching records, outcome links and letter grades.
+
+### `TeachingRepository`
+
+Validated teaching records, outcome links and letter grades.
+
+- `put(entity: str, values: dict, identity: dict): tuple[int, dict | None]` — Create/update one allowlisted entity with model validation.
+- `set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]` — Replace one validated nonempty link set, returning prior IDs.
+- `set_grade(enrollment_id: int, grade: str): str` — Persist a service-validated grade and return previous value.
 
 ## `repository/trash.py`
 

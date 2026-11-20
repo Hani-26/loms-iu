@@ -1,4 +1,5 @@
 """Authorized faculty report exports from one Word template."""
+
 import os
 import json
 from hashlib import sha256
@@ -27,16 +28,26 @@ def render_faculty_pdf(word: bytes) -> bytes:
         destination = source.with_suffix(".pdf")
         source.write_bytes(word)
         command = [
-            os.getenv("LOMS_SOFFICE", "soffice"), f"-env:UserInstallation={(root / 'profile').as_uri()}",
-            "--headless", "--convert-to", "pdf", "--outdir", str(root), str(source),
+            os.getenv("LOMS_SOFFICE", "soffice"),
+            f"-env:UserInstallation={(root / 'profile').as_uri()}",
+            "--headless",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            str(root),
+            str(source),
         ]
         try:
             subprocess.run(command, capture_output=True, check=True, timeout=45)
             pdf = destination.read_bytes()
         except (OSError, subprocess.SubprocessError) as exc:
-            raise ReportConversionError("تعذر إنشاء ملف PDF من قالب التقرير. يمكنك تنزيل نسخة Word.") from exc
+            raise ReportConversionError(
+                "تعذر إنشاء ملف PDF من قالب التقرير. يمكنك تنزيل نسخة Word."
+            ) from exc
         if not pdf.startswith(b"%PDF-"):
-            raise ReportConversionError("تعذر إنشاء ملف PDF من قالب التقرير. يمكنك تنزيل نسخة Word.")
+            raise ReportConversionError(
+                "تعذر إنشاء ملف PDF من قالب التقرير. يمكنك تنزيل نسخة Word."
+            )
         return pdf
 
 
@@ -49,14 +60,20 @@ class ExportService(ReportService):
         if format not in ("docx", "pdf", "xlsx"):
             raise ValueError("صيغة التصدير غير مدعومة")
         if format != "xlsx":
-            require_role(data["actor"], Role.COORDINATOR, Role.HEAD, Role.REVIEWER, Role.ADMINISTRATOR)
+            require_role(
+                data["actor"], Role.COORDINATOR, Role.HEAD, Role.REVIEWER, Role.ADMINISTRATOR
+            )
         snapshot = data["snapshot"]
         staff = {snapshot.coordinator_id, *(group.instructor_id for group in snapshot.groups)}
-        data["report_names"] = self.repository.report_names(staff)
+        data["report_names"] = self.repository.identity.report_names(staff)
         # Content-derived revisions also invalidate after marks, links, targets,
         # narratives, student status, or printable staff names change.
-        revision = json.dumps({"snapshot": asdict(snapshot), "names": data["report_names"]},
-                              ensure_ascii=False, sort_keys=True, default=str)
+        revision = json.dumps(
+            {"snapshot": asdict(snapshot), "names": data["report_names"]},
+            ensure_ascii=False,
+            sort_keys=True,
+            default=str,
+        )
         key = "faculty-export-v2:" + format + ":" + sha256(revision.encode()).hexdigest()
         cache = caches["reports"]
         cached = cache.get(key)
@@ -64,6 +81,7 @@ class ExportService(ReportService):
             return cached
         if format == "xlsx":
             from .faculty_template_export import render_template
+
             result = render_template(data)
         else:
             word_key = "faculty-export-v2:docx:" + sha256(revision.encode()).hexdigest()

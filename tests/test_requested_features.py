@@ -112,7 +112,7 @@ def test_add_domain_save_outcome_and_export(course):
     data = ExportService().export(uid, oid, "docx")
     with ZipFile(BytesIO(data)) as archive:
         assert "التطبيق العملي" in archive.read("word/document.xml").decode()
-    assert len(service.repository.domains()) == 4
+    assert len(service.repository.outcomes.domains()) == 4
 
 
 def test_domain_creation_form_preserves_outcome_draft(course, client):

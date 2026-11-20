@@ -1,4 +1,5 @@
 """Read-only review and coverage views for the pilot."""
+
 from itertools import groupby
 from operator import itemgetter
 
@@ -19,5 +20,9 @@ class PilotService(ReportService):
     def program_map(self, user_id: int) -> list[dict]:
         """Group approved evidence by the recorded program outcome code."""
         require_role(self.actor(user_id), Role.REVIEWER, Role.HEAD, Role.ADMINISTRATOR)
-        return [{"code": code, "rows": list(rows)}
-                for code, rows in groupby(self.repository.approved_outcome_map(), itemgetter("program_code"))]
+        return [
+            {"code": code, "rows": list(rows)}
+            for code, rows in groupby(
+                self.repository.outcomes.approved_outcome_map(), itemgetter("program_code")
+            )
+        ]

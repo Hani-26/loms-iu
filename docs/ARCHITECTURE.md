@@ -114,3 +114,12 @@ Faculty imports now use a typed FacultyMarkRow and a single per-import question 
 Parsing, explicit student-column mapping, matching and numeric validation are separate
 functions. This DESIGN DECISION preserves existing validation and the standard atomic
 preview/confirm service, while avoiding a full question scan for each input row.
+
+
+## DESIGN DECISION — Focused repositories
+
+DjangoRepository composes identity, catalog, snapshots, outcomes, improvements, teaching,
+reports, roster and audit repositories. Services call the relevant component explicitly.
+All use the same Django connection and offering transaction; rollback remains atomic
+across components. This reduces unrelated persistence responsibilities in one class
+without adding features or changing database schema.

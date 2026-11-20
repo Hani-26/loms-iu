@@ -2,12 +2,12 @@
 actor User
 participant "Presentation.views" as V
 participant "ReportService" as S
-participant "DjangoRepository" as R
+participant "SnapshotRepository" as R
 participant "domain.calculation" as D
 database PostgreSQL as DB
 User -> V : open progress
-V -> S : report(actor, offering_id)
-S -> R : snapshot(actor, offering_id)
+V -> S : report(user_id, offering_id)
+S -> R : snapshot(offering_id)
 R -> DB : select_related / prefetch_related
 DB --> R : offering graph
 R --> S : plain records

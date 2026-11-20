@@ -54,3 +54,19 @@ function complexity. Both favorable and unfavorable measurements remain visible.
 
 Security audit, real university acceptance and production-scale availability are not
 claimed complete. A 100/100 static score is a target, not a promised release guarantee.
+
+
+## Saved checkpoint — 2026-11-20, repository split
+
+Paused at the user request to deliver current UML diagrams.
+Excel checkpoint commit: 23089b9. The following repository checkpoint is saved in Git.
+DjangoRepository now composes nine focused repositories; service calls are explicit.
+The shared offering lock/transaction remains in DjangoRepository. Two additional tests
+verify nine-query detached graph reads and rollback across all participating repositories.
+175 tests passed, excluding the professor diagram tests. The 2,000-student report uses
+19 queries and takes 0.462–0.488 seconds in the SQLite test client.
+Fresh OODM: overall 77/100; LCOM 1.67 (baseline 5.69); line coverage 94.5%;
+style 7.67; MI 41.5; average CC 8.50; maximum CC 67 (reference generator).
+These are local changes, not deployed. Resume with simplifying the reference generator
+and remaining workflow/roster/presentation hotspots, then PostgreSQL concurrency,
+traceability, recovery, and role-based UX acceptance. Security and Blackboard remain deferred.
