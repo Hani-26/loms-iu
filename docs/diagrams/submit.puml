@@ -5,8 +5,7 @@ actor "Instructor / Coordinator" as User
 boundary "Django views" as UI
 control WorkflowService as Service
 entity "Domain rules / calculation" as Domain
-database "DjangoRepository composition
-Identity / Snapshot / Report / Outcome / Audit" as Repo
+database "Repository components" as Repo
 User -> UI : Submit section
 UI -> Service : submit_section(user, offering, section)
 Service -> Repo : Lock offering; load identity and snapshot
@@ -43,3 +42,4 @@ UI -> Service : reopen(user, offering, reason)
 Service -> Domain : Require administrator and reason
 Service -> Repo : Audit event; clear date; reset sections; Draft
 @enduml
+
