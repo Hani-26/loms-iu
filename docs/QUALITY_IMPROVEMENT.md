@@ -1,0 +1,56 @@
+# Quality improvement log
+
+## Baseline and scope
+
+Baseline: commit 99c45ce5b02263a812285fee364cdded6fc16e9d, OODM CLI 2.0.1.
+Use the same architecture, 44 use-case names and submission-sequence inputs as the
+2026-11-20 baseline. Refresh coverage and the generated class diagram when code changes.
+Do not change scoring thresholds or exclude difficult application modules to improve a score.
+OODM name matching and static pattern checks are not runtime or security verification.
+The professor's private workspace tests remain outside this review, as requested.
+
+## Completed: native Excel export and import refactors
+
+- Split workbook assembly, section rendering, overview rendering and template primitives.
+- Removed the unused approximate workbook renderer after checking all callers.
+- Added six package-equivalence cases captured before the refactor. Every workbook ZIP
+  member except volatile core document metadata matches, including formulas and artwork.
+- Split faculty import parsing, student mapping, question matching and validation.
+  Questions are indexed once per import rather than rescanned for every source row.
+- Added 14 native faculty import tests, including rejected-file atomicity and preview/confirm.
+- Final regression at this checkpoint: 173 passed, excluding tests/test_diagrams.py.
+  Django checks pass; no migrations required. Existing missing-local-staticfiles warnings remain.
+- Report performance: 30 sections/2,000 students, 19 queries, 0.436–0.462 seconds in
+  the SQLite test client; this excludes network, browser painting and concurrent PostgreSQL.
+
+| Measurement | Baseline | Excel checkpoint |
+| --- | ---: | ---: |
+| OODM overall | 75/100 | 75/100 |
+| Average complexity | 9.88 | 8.46 |
+| Maximum complexity | 107 | 54 |
+| Line coverage | 87.7% | 94.4% |
+| Structural traceability | 93.4% | 94.0% |
+| Maintainability index | 42.2 | 42.1 |
+| Coupling | 3.78 | 3.79 |
+| Lack of cohesion | 5.69 | 6.25 |
+
+The composite score has not improved yet. Coverage growth includes removal of uncalled
+code and additional tests; it is not proof of correctness. The new layout coordinate
+objects increase the tool's measured lack of cohesion, despite reducing rendering
+function complexity. Both favorable and unfavorable measurements remain visible.
+
+## Remaining work, in order
+
+1. Separate the broad repository responsibilities while preserving transactions and queries.
+2. Simplify remaining workflow, roster, report-rendering and presentation hotspots.
+   Blackboard feature development remains deferred.
+3. Strengthen service/domain contracts and meaningful calculation/workflow regression cases.
+4. Align implementation sequence diagrams and requirement/use-case traceability with code.
+5. Exercise PostgreSQL concurrent writes, approval races and staff reassignment.
+6. Measure concurrent instructor use, large imports and fresh/cached exports.
+7. Verify backup restoration and deployment recovery in an isolated environment.
+8. Review Arabic/English keyboard, mobile, empty-state and error-recovery workflows.
+9. Obtain a real faculty walkthrough and record unresolved acceptance issues.
+
+Security audit, real university acceptance and production-scale availability are not
+claimed complete. A 100/100 static score is a target, not a promised release guarantee.

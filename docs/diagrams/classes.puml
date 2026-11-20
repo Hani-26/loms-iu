@@ -220,6 +220,44 @@ class ExportService {
   +export(user_id: int, offering_id: int, format: str): bytes
 }
 ReportService <|-- ExportService
+class OverviewLayout {
+  +overview: Worksheet
+  +summary_source: Worksheet
+  +snapshot: Snapshot
+  +sections: list[tuple[Worksheet, int, int]]
+  +average_row(): int
+  +count_row(): int
+  +means_header(): int
+  +header(): int
+  +outcome_mean(): int
+}
+class SectionLayout {
+  +sheet: Worksheet
+  +source: Worksheet
+  +snapshot: Snapshot
+  +group: Group
+  +names: dict[int, str]
+  +images: list[tuple[bytes, object]]
+  +students(): tuple[Learner, ...]
+  +outcomes(): tuple[Objective, ...]
+  +items(): tuple[Item, ...]
+  +kinds(): dict[int, str]
+  +width(): int
+  +start(): int
+  +total(): int
+  +mapping_header(): int
+  +balance_header(): int
+  +attainment_header(): int
+  +actual_row(): int
+  +grades_start(): int
+}
+class FacultyMarkRow {
+  +line: int
+  +assessment: str
+  +number: object
+  +maximum: object
+  +entries: tuple[tuple[int, object], ...]
+}
 class ImprovementService {
   +follow_up(user_id: Any, offering_id: Any, outcome_id: Any): Any
   +save(user_id: Any, offering_id: Any, outcome_id: Any, values: Any): Any

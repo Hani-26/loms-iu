@@ -547,27 +547,130 @@ Keep the sanitized template package intact apart from populated document content
 
 ## `services/faculty_template_export.py`
 
-Populate the faculty template's native styling, artwork and formula blocks.
-
-### `clone_row(source: Any, sheet: Any, origin: Any, target: Any, width: Any, values: Any): Any`
-
-Copy the customer's cell styles and row geometry without sample data.
-
-### `formula(sheet: Any, row: Any, column: Any, expression: Any): Any`
-
-Set only application-generated formulas, keeping user text literal.
-
-### `chart_copy(source: Any, sheet: Any, index: Any, header: Any, values: Any, first: Any, last: Any, anchor: Any): Any`
-
-Retain the template's chart appearance with exact, current ranges.
-
-### `build_section(workbook: Any, source: Any, snapshot: Any, group: Any, index: Any, names: Any, images: Any): Any`
-
-Resize each original table to actual questions, outcomes and students.
+Assemble the faculty workbook from native, dynamically sized worksheets.
 
 ### `render_template(data: dict): bytes`
 
 Export the native faculty design with dynamic question/student ranges.
+
+## `services/faculty_template_layout.py`
+
+Populate the faculty template's native styling, artwork and formula blocks.
+
+### `clone_row(source: Worksheet, sheet: Worksheet, origin: int, target: int, width: int, values: Iterable[object]): None`
+
+Copy the customer's cell styles and row geometry without sample data.
+
+### `formula(sheet: Worksheet, row: int, column: int, expression: str): None`
+
+Set only application-generated formulas, keeping user text literal.
+
+### `chart_copy(source: Worksheet, sheet: Worksheet, index: int, header: int, values: int, first: int, last: int, anchor: int): ChartBase | None`
+
+Retain the template's chart appearance with exact, current ranges.
+
+## `services/faculty_template_overview.py`
+
+Course overview tables referencing the rendered faculty section sheets.
+
+### `OverviewLayout`
+
+Cross-sheet references and summary geometry derived from current sections.
+
+- `average_row(): int` — Grade average row after the actual sections.
+- `count_row(): int` — Student counts below averages.
+- `means_header(): int` — Overall section mark table header.
+- `header(): int` — Outcome table position, leaving space for the grade chart.
+- `outcome_mean(): int` — Outcome average row.
+
+### `write_overview(layout: OverviewLayout): None`
+
+Compose course summaries, then apply the faculty print geometry.
+
+### `write_grade_rows(layout: OverviewLayout): None`
+
+Copy native styles and reference each section grade distribution.
+
+### `write_grade_averages(layout: OverviewLayout): None`
+
+Summarize section grade percentages and student counts.
+
+### `write_section_means(layout: OverviewLayout): None`
+
+Reference each section overall mark average.
+
+### `write_outcome_rows(layout: OverviewLayout): None`
+
+Reference each section template outcome result.
+
+### `write_outcome_averages(layout: OverviewLayout): None`
+
+Render the template outcome average and chart.
+
+### `configure_overview(layout: OverviewLayout): None`
+
+Apply native alignment and actual print area.
+
+## `services/faculty_template_section.py`
+
+Render one faculty worksheet in independent, ordered table blocks.
+
+### `SectionLayout`
+
+One worksheet's input graph and derived row positions; no mutable counters.
+
+- `students(): tuple[Learner, ...]` — Actual enrollments, in repository order.
+- `outcomes(): tuple[Objective, ...]` — Current offering outcomes, without template spare columns.
+- `items(): tuple[Item, ...]` — Questions ordered by their assessment.
+- `kinds(): dict[int, str]` — Assessment kinds used for native row colors.
+- `width(): int` — Cover width or the actual widest table.
+- `start(): int` — First mark row after the fixed faculty cover.
+- `total(): int` — Mark total row.
+- `mapping_header(): int` — Question-to-outcome table header.
+- `balance_header(): int` — Question balance table header.
+- `attainment_header(): int` — Template attainment table header.
+- `actual_row(): int` — Template attainment average row.
+- `grades_start(): int` — Grade distribution after the outcome chart.
+
+### `build_section(layout: SectionLayout): tuple[Worksheet, int, int]`
+
+Compose the faculty blocks without changing their native cell positions.
+
+### `write_cover(layout: SectionLayout): None`
+
+Copy the fixed faculty cover, metadata, and artwork.
+
+### `write_marks(layout: SectionLayout): None`
+
+Write exactly the enrolled students and assessed questions.
+
+### `write_links(layout: SectionLayout): None`
+
+Write the complete question/outcome link matrix.
+
+### `write_balance(layout: SectionLayout): None`
+
+Write the native faculty question-balance formulas.
+
+### `write_attainment(layout: SectionLayout): None`
+
+Write template attainment formulas and their chart.
+
+### `write_grades(layout: SectionLayout): None`
+
+Write grade/status counts, percentages, and chart.
+
+### `write_mean(layout: SectionLayout): None`
+
+Write the template overall mark average and letter grade.
+
+### `configure_print(layout: SectionLayout): None`
+
+Fit the actual worksheet width for printing.
+
+### `merge_assessment_labels(layout: SectionLayout): None`
+
+Show each assessment name once beside its contiguous question block.
 
 ## `services/faculty_workbook.py`
 
@@ -577,9 +680,42 @@ Adapt the faculty grade matrix to LOMS's ordinary marks preview rows.
 
 Read raw entries only from the selected faculty worksheet.
 
+### `FacultyMarkRow`
+
+Populated input row with its original Excel coordinates for diagnostics.
+
+
+### `marked_rows(rows: list[tuple], tab: str): list[FacultyMarkRow]`
+
+Read the bounded question table, retaining merged assessment labels.
+
+### `student_mapping(rows: list[FacultyMarkRow], numbers: str, tab: str): dict[int, str]`
+
+Match explicit student numbers to populated columns in Excel order.
+
+### `validate_midterm_blocks(rows: list[FacultyMarkRow], tab: str): None`
+
+Reject the two source midterms when neither can be mapped unambiguously.
+
+### `question_number(number: object): str`
+
+Normalize the faculty's optional Arabic question prefix.
+
+### `question_index(group: Group): dict[tuple[str | None, str], list[Item]]`
+
+Index once per import, retaining duplicate candidates for rejection.
+
+### `match_question(row: FacultyMarkRow, index: dict[tuple[str | None, str], list[Item]], tab: str): Item`
+
+Require exactly one manual question with the source maximum mark.
+
+### `numeric_entries(row: FacultyMarkRow, tab: str): tuple[tuple[int, object], ...]`
+
+Reject text, formulas and booleans with a precise source cell reference.
+
 ### `faculty_marks(group: Group, content: bytes, tab: str, student_numbers: str): list[tuple]`
 
-Map populated columns explicitly and match existing manual questions.
+Map native faculty entries into the ordinary atomic marks preview pipeline.
 
 ## `services/improvement.py`
 
@@ -676,34 +812,6 @@ Preserve column spans, approximate widths, and source shading.
 ### `render_pdf_fallback(word: Any): Any`
 
 Render the faculty cover and body artwork behind the populated report.
-
-## `services/report_workbook.py`
-
-Editable Excel evidence exported directly from LOMS.
-
-### `write_row(sheet: Any, values: Any, fill: Any, bold: Any): Any`
-
-Write a compact styled row and keep user-entered strings literal.
-
-### `add_chart(sheet: Any, title: Any, header: Any, last: Any, anchor: Any, columns: Any): Any`
-
-Add a native percentage column chart with readable value labels.
-
-### `summary(workbook: Any, data: Any): Any`
-
-Show the faculty's section comparison and course outcome overview.
-
-### `detail_sheet(workbook: Any, title: Any, headers: Any, rows: Any, fixed: Any): Any`
-
-Use exactly the columns supplied by the section and freeze identifiers.
-
-### `section_details(workbook: Any, snapshot: Any, group: Any, index: Any): Any`
-
-Follow the faculty sheet's vertical table/chart sequence with actual data only.
-
-### `render_evidence_workbook(data: Any): Any`
-
-Build one workbook for the already authorized course snapshot.
 
 ## `services/reports.py`
 

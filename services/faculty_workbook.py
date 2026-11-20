@@ -1,5 +1,7 @@
 """Adapt the faculty grade matrix to LOMS's ordinary marks preview rows."""
+
 import re
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from zipfile import BadZipFile, ZipFile
@@ -9,7 +11,7 @@ from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.exceptions import InvalidFileException
 
-from domain.objects import Group
+from domain.objects import Group, Item
 
 ASSESSMENTS = {
     "الاختبار الفصلي الأول": "midterm",
@@ -40,56 +42,122 @@ def matrix_rows(content: bytes, tab: str) -> list[tuple]:
         raise ValueError("Could not read the faculty Excel workbook.") from exc
 
 
-def faculty_marks(group: Group, content: bytes, tab: str, student_numbers: str) -> list[tuple]:
-    """Map populated columns explicitly and match existing manual questions."""
-    rows = matrix_rows(content, tab)
-    header = next((i for i, row in enumerate(rows) if row[:3] ==
-                   ("الاختبار", "رقم السؤال", "درجة السؤال")), None)
+@dataclass(frozen=True)
+class FacultyMarkRow:
+    """Populated input row with its original Excel coordinates for diagnostics."""
+
+    line: int
+    assessment: str
+    number: object
+    maximum: object
+    entries: tuple[tuple[int, object], ...]
+
+
+def marked_rows(rows: list[tuple], tab: str) -> list[FacultyMarkRow]:
+    """Read the bounded question table, retaining merged assessment labels."""
+    header = next(
+        (i for i, row in enumerate(rows) if row[:3] == ("الاختبار", "رقم السؤال", "درجة السؤال")),
+        None,
+    )
     if header is None:
         raise ValueError(f"{tab}: question marks table not found.")
-    columns = [i for i, value in enumerate(rows[header]) if i >= 3 and
-               isinstance(value, str) and re.fullmatch(r"درجة الطالب\s*\d+", value.strip())]
-    raw_marks = []
+    columns = [
+        i
+        for i, value in enumerate(rows[header])
+        if i >= 3 and isinstance(value, str) and re.fullmatch(r"درجة الطالب\s*\d+", value.strip())
+    ]
+    result = []
     assessment = ""
-    for line, row in enumerate(rows[header + 1:], header + 2):
+    for line, row in enumerate(rows[header + 1 :], header + 2):
         if row[0] == "المجموع":
             break
         if row[0]:
             assessment = row[0]
-        entries = [(i, row[i]) for i in columns if row[i] not in (None, "")]
+        entries = tuple((i, row[i]) for i in columns if row[i] not in (None, ""))
         if entries:
-            raw_marks.append((line, assessment, row[1], row[2], entries))
+            result.append(FacultyMarkRow(line, assessment, row[1], row[2], entries))
     else:
         raise ValueError(f"{tab}: the end of the question marks table was not found.")
-    if not raw_marks:
+    if not result:
         raise ValueError(f"{tab}: no student marks were entered.")
-    occupied = sorted({i for *_, entries in raw_marks for i, _ in entries})
-    numbers = student_numbers.split()
-    letters = ", ".join(get_column_letter(i + 1) for i in occupied)
-    if len(numbers) != len(occupied) or len(set(numbers)) != len(numbers):
-        raise ValueError(f"{tab}: enter {len(occupied)} distinct enrolled student numbers "
-                         f"in this Excel column order: {letters}.")
-    mapping = dict(zip(occupied, numbers))
-    kinds = {assessment["id"]: assessment["kind"] for assessment in group.assessments}
-    result = []
-    midterms = {label for _, label, _, _, _ in raw_marks if ASSESSMENTS.get(label) == "midterm"}
+    return result
+
+
+def student_mapping(rows: list[FacultyMarkRow], numbers: str, tab: str) -> dict[int, str]:
+    """Match explicit student numbers to populated columns in Excel order."""
+    occupied = sorted({column for row in rows for column, _ in row.entries})
+    identifiers = numbers.split()
+    if len(identifiers) != len(occupied) or len(set(identifiers)) != len(identifiers):
+        letters = ", ".join(get_column_letter(i + 1) for i in occupied)
+        raise ValueError(
+            f"{tab}: enter {len(occupied)} distinct enrolled student numbers "
+            f"in this Excel column order: {letters}."
+        )
+    return dict(zip(occupied, identifiers))
+
+
+def validate_midterm_blocks(rows: list[FacultyMarkRow], tab: str) -> None:
+    """Reject the two source midterms when neither can be mapped unambiguously."""
+    midterms = {row.assessment for row in rows if ASSESSMENTS.get(row.assessment) == "midterm"}
     if len(midterms) > 1:
-        raise ValueError(f"{tab}: both midterm blocks contain marks. LOMS supports one midterm; "
-                         "these blocks cannot be matched automatically.")
-    for line, label, number, maximum, entries in raw_marks:
-        kind = ASSESSMENTS.get(label)
-        question = str(number or "").strip().removeprefix("س").strip()
-        matches = [item for item in group.items if kind and kinds.get(item.assessment_id) == kind
-                   and item.number.strip().removeprefix("س").strip() == question]
-        try:
-            maximum = Decimal(str(maximum))
-        except InvalidOperation:
-            maximum = None
-        if len(matches) != 1 or matches[0].answer_key or matches[0].max_mark != maximum:
-            raise ValueError(f"{tab}, row {line}: set up one manual question for {label} / {number} "
-                             f"with the same maximum ({maximum}).")
-        for column, mark in entries:
-            if isinstance(mark, bool) or not isinstance(mark, (int, float)):
-                raise ValueError(f"{tab}!{get_column_letter(column + 1)}{line}: enter a numeric mark.")
-            result.append((mapping[column], matches[0].id, mark))
+        raise ValueError(
+            f"{tab}: both midterm blocks contain marks. LOMS supports one midterm; "
+            "these blocks cannot be matched automatically."
+        )
+
+
+def question_number(number: object) -> str:
+    """Normalize the faculty's optional Arabic question prefix."""
+    return str(number or "").strip().removeprefix("س").strip()
+
+
+def question_index(group: Group) -> dict[tuple[str | None, str], list[Item]]:
+    """Index once per import, retaining duplicate candidates for rejection."""
+    kinds = {assessment["id"]: assessment["kind"] for assessment in group.assessments}
+    result = {}
+    for item in group.items:
+        key = (kinds.get(item.assessment_id), question_number(item.number))
+        result.setdefault(key, []).append(item)
+    return result
+
+
+def match_question(
+    row: FacultyMarkRow, index: dict[tuple[str | None, str], list[Item]], tab: str
+) -> Item:
+    """Require exactly one manual question with the source maximum mark."""
+    kind = ASSESSMENTS.get(row.assessment)
+    matches = index.get((kind, question_number(row.number)), []) if kind else []
+    try:
+        maximum = Decimal(str(row.maximum))
+    except InvalidOperation:
+        maximum = None
+    if len(matches) != 1 or matches[0].answer_key or matches[0].max_mark != maximum:
+        raise ValueError(
+            f"{tab}, row {row.line}: set up one manual question for "
+            f"{row.assessment} / {row.number} with the same maximum ({maximum})."
+        )
+    return matches[0]
+
+
+def numeric_entries(row: FacultyMarkRow, tab: str) -> tuple[tuple[int, object], ...]:
+    """Reject text, formulas and booleans with a precise source cell reference."""
+    for column, mark in row.entries:
+        if isinstance(mark, bool) or not isinstance(mark, (int, float)):
+            raise ValueError(
+                f"{tab}!{get_column_letter(column + 1)}{row.line}: enter a numeric mark."
+            )
+    return row.entries
+
+
+def faculty_marks(group: Group, content: bytes, tab: str, student_numbers: str) -> list[tuple]:
+    """Map native faculty entries into the ordinary atomic marks preview pipeline."""
+    rows = marked_rows(matrix_rows(content, tab), tab)
+    mapping = student_mapping(rows, student_numbers, tab)
+    validate_midterm_blocks(rows, tab)
+    index = question_index(group)
+    result = []
+    for row in rows:
+        question = match_question(row, index, tab)
+        for column, mark in numeric_entries(row, tab):
+            result.append((mapping[column], question.id, mark))
     return result

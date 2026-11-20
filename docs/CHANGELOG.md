@@ -56,3 +56,13 @@ Added bilingual manual student entry for assigned instructors using the existing
 Added stale-edit conflict screens for marks, final grades, outcomes and narratives. Prevented duplicate outcome creation from overwriting saved outcomes. Added assignment-impact review before removing teaching roles or deactivating staff. Added audited student-status edits with retained marks. Corrected empty-class navigation and reviewer/search empty states. Unchanged marks/grade saves preserve section sign-off. PDF export reuses a cached Word document.
 
 Added student totals and coordinator names to course cards, plus coordinator labels to instructor section cards. Administrator trash can reversibly archive a section-submitted course while preserving its sign-off/report history.
+
+
+## 2026-11-20 — Quality improvement, first refactor
+
+Separated native Excel workbook assembly, section tables, course overview, and template
+layout helpers. Removed the unused approximate workbook renderer. Added six immutable
+pre-refactor workbook-package regression cases covering mixed statuses, all assessment
+kinds, 39 students/18 outcomes, and empty students/questions/outcomes/sections.
+Workbook formulas, styles, drawings, images and print settings are preserved.
+See QUALITY_IMPROVEMENT.md for evidence, scope and outstanding work.

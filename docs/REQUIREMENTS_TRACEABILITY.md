@@ -142,3 +142,14 @@ New code implements the user's audit-follow-up request and the original supporti
 
 | Course-card student counts and coordinator (user request 2026-11-18) | DjangoRepository.offerings/instructor_dashboard, ReportService, card templates | test_course_cards_show_counts_and_coordinator_independent_of_search | Implemented |
 | Remove old section-submitted demo reversibly (user request 2026-11-18) | TrashRepository.change, course template | test_admin_can_archive_section_submitted_course_without_resetting_it | Implemented |
+
+
+## Internal quality improvement (2026-11-20)
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| User-requested native faculty Excel template; DR3/DR4 grade inputs; NFR1 maintainable export implementation | faculty_template_export.render_template; faculty_template_section.build_section; faculty_template_overview.write_overview; faculty_template_layout helpers | test_faculty_package_preserved (six cases); test_evidence_excel_has_native_charts_and_exact_student_columns; test_faculty_template_expands_without_spare_students_or_questions | Preserved during refactor |
+| Internal code not itself an SRS requirement | SectionLayout and OverviewLayout coordinate objects | Package equivalence cases above; documented DESIGN DECISION in ARCHITECTURE.md | Justified implementation detail |
+| Internal obsolete code removal | services/report_workbook.py removed; no production callers | Repository-wide caller search; full regression suite | Complete |
+
+| Native faculty marks import (user-requested); FR14 mark validation and atomic preview/confirm | faculty_workbook.faculty_marks and helpers; MarksImportService | tests/test_faculty_import.py (14 cases) | Preserved and additionally verified |

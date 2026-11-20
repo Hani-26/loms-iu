@@ -88,3 +88,29 @@ DESIGN DECISION — Manual student entry reuses the validated RosterRow import p
 - DESIGN DECISION — PDF export reuses the current cached Word document. First-time office conversion remains synchronous on the existing free deployment.
 
 DESIGN DECISION — Course cards show distinct enrolled student counts and the coordinator's full name, falling back to username. Counts use a scoped subquery so search joins do not shrink totals. Instructor section cards retain section-specific counts and add coordinator names. Administrators can reversibly archive section-submitted courses without changing their report state; course-submitted/approved courses and bulk-semester rules retain their protections.
+
+
+## DESIGN DECISION — Faculty export composition (2026-11-20)
+
+The native Excel renderer is composed from `faculty_template_export` (workbook lifecycle),
+`faculty_template_section` (section tables), `faculty_template_overview` (course tables),
+and `faculty_template_layout` (native styles and chart copying). Immutable layout objects
+carry the snapshot and worksheet context instead of passing each row coordinate separately.
+Derived row positions keep the tables aligned as student, question and outcome counts change.
+Assessment question ordering and kind lookup are cached only within one export.
+This is an implementation decision supporting the user-requested native faculty workbook;
+it adds no feature or alternate calculation rule. The faculty formula/SRS distinction in
+ASSUMPTIONS.md still applies.
+
+The former `services/report_workbook.py` approximation has no callers and was removed.
+ExportService still calls `render_template`; authorization, report cache keys and file routes
+are unchanged. Six pre-refactor package fingerprints compare every workbook part except
+volatile core document timestamps, alongside the semantic export tests. These protect
+formatting and formula preservation; they do not establish that every existing formula is
+mathematically correct or replace Excel visual/recalculation acceptance.
+
+
+Faculty imports now use a typed FacultyMarkRow and a single per-import question index.
+Parsing, explicit student-column mapping, matching and numeric validation are separate
+functions. This DESIGN DECISION preserves existing validation and the standard atomic
+preview/confirm service, while avoiding a full question scan for each input row.
