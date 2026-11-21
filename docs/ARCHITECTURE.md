@@ -134,3 +134,26 @@ management-command boundary enforced by test_layer_import_rules.
 Question command invariants belong to domain/questions.validate_question. The service
 provides an authorized snapshot inside the offering transaction, then persists validated
 changes and their audit records.
+
+
+## DESIGN DECISION — Export availability on the current deployment
+
+Render recorded a failed five-second HTTP health check during the 2026-11-21
+export verification. The previous one-process synchronous Gunicorn configuration
+served one request at a time. Long PDF conversion and workbook generation could
+delay the database-backed health endpoint enough to remove the instance from routing.
+
+The production command now loads config/gunicorn.py with one gthread worker and
+four request threads. ExportService uses a nonblocking process-local rendering lock
+after authorization and cache lookup. Exactly one uncached report renders per process.
+Other requests can read pages and cached reports. Overlapping uncached exports return
+HTTP 429 with Retry-After and an Arabic/English retry message. The renderer releases
+the lock on success, fallback, or failure. This applies to PDF preview as well as downloads.
+
+The one-process choice keeps the existing import preview and report caches shared by
+the request threads. More workers or instances require shared caches and a shared
+rendering admission mechanism. This decision supports NFR1 and the user's reliable
+export workflow. It does not add a background job system.
+
+References: [Gunicorn worker design](https://gunicorn.org/design/) and
+[Render health checks](https://render.com/docs/health-checks).

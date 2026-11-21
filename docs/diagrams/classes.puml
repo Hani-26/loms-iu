@@ -216,6 +216,11 @@ class DiagramWorkspaceService {
   +asset(user_id: int, key: str, extension: str): bytes
 }
 BaseService <|-- DiagramWorkspaceService
+class ExportBusy {
+  +__init__(): None
+}
+class ReportConversionError {
+}
 class ExportService {
   +export(user_id: int, offering_id: int, format: str): bytes
 }

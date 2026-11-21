@@ -8,12 +8,24 @@ from django.core.cache import caches
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 from domain.objects import Role
 from domain.rules import require_role
 from .faculty_report import render_faculty_word
 from .report_pdf import render_pdf_fallback
 from .reports import ReportService
+
+
+# One expensive renderer per process keeps the free instance's memory bounded.
+_render_slot = Lock()
+
+
+class ExportBusy(RuntimeError):
+    """Another report is rendering and the caller should retry shortly."""
+
+    def __init__(self) -> None:
+        super().__init__("يجري تجهيز تقرير آخر. يرجى المحاولة مرة أخرى بعد قليل.")
 
 
 class ReportConversionError(RuntimeError):
@@ -79,24 +91,33 @@ class ExportService(ReportService):
         cached = cache.get(key)
         if cached is not None:
             return cached
-        if format == "xlsx":
-            from .faculty_template_export import render_template
+        if not _render_slot.acquire(blocking=False):
+            raise ExportBusy()
+        try:
+            # A previous rendering may have populated the cache since the first lookup.
+            cached = cache.get(key)
+            if cached is not None:
+                return cached
+            if format == "xlsx":
+                from .faculty_template_export import render_template
 
-            result = render_template(data)
-        else:
-            word_key = "faculty-export-v2:docx:" + sha256(revision.encode()).hexdigest()
-            word = cache.get(word_key)
-            if word is None:
-                word = render_faculty_word(data)
-                if len(word) <= 4 * 1024 * 1024:
-                    cache.set(word_key, word, timeout=300)
-            if format == "docx":
-                result = word
+                result = render_template(data)
             else:
-                try:
-                    result = render_faculty_pdf(word)
-                except ReportConversionError:
-                    result = render_pdf_fallback(word)
-        if len(result) <= 4 * 1024 * 1024:
-            cache.set(key, result, timeout=300)
-        return result
+                word_key = "faculty-export-v2:docx:" + sha256(revision.encode()).hexdigest()
+                word = cache.get(word_key)
+                if word is None:
+                    word = render_faculty_word(data)
+                    if len(word) <= 4 * 1024 * 1024:
+                        cache.set(word_key, word, timeout=300)
+                if format == "docx":
+                    result = word
+                else:
+                    try:
+                        result = render_faculty_pdf(word)
+                    except ReportConversionError:
+                        result = render_pdf_fallback(word)
+            if len(result) <= 4 * 1024 * 1024:
+                cache.set(key, result, timeout=300)
+            return result
+        finally:
+            _render_slot.release()

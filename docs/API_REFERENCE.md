@@ -593,6 +593,12 @@ Serve diagrams only to the explicitly assigned professor account.
 
 Authorized faculty report exports from one Word template.
 
+### `ExportBusy`
+
+Another report is rendering and the caller should retry shortly.
+
+- `__init__(): None` — Inherited framework hook.
+
 ### `ReportConversionError`
 
 The faculty template could not be rendered to PDF.
@@ -1336,6 +1342,10 @@ Retain proposed narrative/outcome text next to the current saved content.
 ## `config/__init__.py`
 
 Django composition root.
+
+## `config/gunicorn.py`
+
+Keep page requests and health checks available during report rendering.
 
 ## `config/settings.py`
 

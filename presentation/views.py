@@ -15,7 +15,7 @@ from domain.rules import require_role
 from services.course import CourseService
 from services.trash import TrashService
 from domain.objects import Role
-from services.exporting import ExportService, ReportConversionError
+from services.exporting import ExportBusy, ExportService, ReportConversionError
 from services.reports import ReportService
 from services.pilot import PilotService
 from services.improvement import ImprovementService
@@ -51,6 +51,9 @@ def handled(view: object) -> object:
             response = render(request, "error.html", {"error": error_text(exc)}, status=403)
         except StaleEdit:
             response = editor_conflict(request, kwargs.get("offering_id"), kwargs.get("outcome_id"))
+        except ExportBusy as exc:
+            response = render(request, "error.html", {"error": error_text(exc)}, status=429)
+            response["Retry-After"] = "3"
         except ReportConversionError as exc:
             response = render(request, "error.html", {"error": error_text(exc)}, status=503)
         except (ValueError, InvalidOperation, KeyError) as exc:

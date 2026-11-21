@@ -16,6 +16,10 @@
     link.after(status);
     try {
       const response = await fetch(link.href, {credentials: 'same-origin'});
+      if (response.status === 429) {
+        status.textContent = ar ? 'يجري تجهيز تقرير آخر. يرجى المحاولة مرة أخرى بعد قليل.' : 'Another report is being prepared. Please try again shortly.';
+        return;
+      }
       if (!response.ok) throw new Error('export');
       const contentType = response.headers.get('Content-Type') || '';
       if (contentType.includes('text/html')) throw new Error('export');

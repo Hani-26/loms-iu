@@ -173,3 +173,9 @@ New code implements the user's audit-follow-up request and the original supporti
 
 All 44 diagram use cases have explicit source and regression-suite references in
 USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the current run.
+
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| NFR1, user request for dependable exports | config/gunicorn.py; ExportService rendering admission; handled ExportBusy response; report-export.js | tests/test_export_availability.py | Automated regression verified, live verification pending |
+| Internal runtime design supporting the preceding requirement | Single process rendering lock and four request threads | test_production_server_reserves_request_threads; test_failed_renderer_releases_capacity_for_next_export | DESIGN DECISION in ARCHITECTURE.md |

@@ -82,3 +82,11 @@ Moved operator command adapters into presentation. Extracted pure question valid
 added method-level submission sequence and explicit use-case references. Verified
 183 tests on isolated PostgreSQL including competing mark saves and approval races.
 OODM overall score is 81/100, with architecture at 10/10.
+
+
+## 2026-11-21 — Keep exports from blocking health checks
+
+Use four request threads in one Gunicorn worker. Bound uncached report rendering to
+one job per process with clear HTTP 429 retry responses for overlapping exports.
+Cached exports still follow authorization before download. Added concurrent-export,
+page/health availability, error recovery, and production configuration regression cases.

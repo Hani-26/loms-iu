@@ -131,3 +131,21 @@ The PostgreSQL 30-section/2,000-student report took 0.896–1.172 seconds with 1
 See PERFORMANCE.json. These measurements exclude network, browser painting and
 concurrent report readers. Backup/restore, staff reassignment races, concurrency load
 and real faculty acceptance remain open. Changes are saved locally, deployment pending.
+
+
+## 2026-11-21 — Step 1, export availability
+
+Render Events identified the previous post-export outage as an HTTP health check
+timeout after five seconds, followed by automatic recovery. The deployed server used
+one synchronous Gunicorn worker. Changed to one gthread worker with four threads
+and bounded active uncached report rendering to one per process. Overlapping uncached
+exports return HTTP 429 with Retry-After and localized feedback. Authorization and
+content revision cache lookup precede rendering admission. Cached downloads remain
+available while a renderer runs.
+
+184 SQLite tests passed with two PostgreSQL-only skips. All 186 tests then passed on
+the isolated PostgreSQL server. The professor workspace test file remains excluded.
+Tests cover normal page/health requests during a held PDF render, cached downloads,
+permissions during busy rendering, retry responses and capacity after rendering errors.
+Native workbook package equivalence tests continue to pass. Live verification follows
+deployment and is recorded in the original workspace outputs/export-availability-live.json.

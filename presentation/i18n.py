@@ -619,3 +619,8 @@ CATALOG.update({'توجد تغييرات أحدث': 'Newer changes were saved',
  'الطالب لا ينتمي إلى هذه الشعبة.': 'The student is not enrolled in this section.'})
 
 CATALOG["طالب مسجل"] = "enrolled students"
+
+
+CATALOG["يجري تجهيز تقرير آخر. يرجى المحاولة مرة أخرى بعد قليل."] = (
+    "Another report is being prepared. Please try again shortly."
+)

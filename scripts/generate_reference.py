@@ -177,8 +177,7 @@ def application_lines() -> Iterator[str]:
                     if path.name not in {"models.py", "__init__.py"}]
     for path in [*services, *repositories]:
         for node in declared_classes(path):
-            if path.name != "exporting.py" or node.name == "ExportService":
-                yield from class_lines(node)
+            yield from class_lines(node)
 
 
 def class_diagram(domain_classes: list[ast.ClassDef]) -> Iterator[str]:
