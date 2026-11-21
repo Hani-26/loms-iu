@@ -258,3 +258,12 @@ continue to protect the Excel renderer.
 The quality checker separates AST route recognition, import resolution and regression
 reference checks. These are cohesive internal design choices supporting existing
 behavior, not new screens, requirements or scoring exclusions.
+
+## DESIGN DECISION — Professor diagram publication version
+
+The private diagram page displays its publication date and derives an asset URL
+version from the actual source, SVG and PNG files. This helps the professor load
+and download the published set after an update. Responses remain private and
+non-cacheable, and every asset still passes the existing dedicated permission check.
+The lifecycle sequence is now included in the existing diagram inventory. This
+supports the user-requested diagram workspace and adds no account privileges.

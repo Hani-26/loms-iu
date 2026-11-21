@@ -737,6 +737,10 @@ All coordinator edits invalidate section sign-off and recompute results.
 
 Private teaching workspace authorization and maintained diagram inventory.
 
+### `diagram_revision(): str`
+
+Version viewer URLs from the actual published diagram files.
+
 ### `DiagramWorkspaceService`
 
 Serve diagrams only to the explicitly assigned professor account.

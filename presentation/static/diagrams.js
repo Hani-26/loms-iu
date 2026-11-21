@@ -16,11 +16,12 @@
     canvas.scrollTo(0, 0);
   }
   function load() {
-    image.src = "/professor/diagrams/" + select.value + "/svg/";
+    const prefix = "/professor/diagrams/" + select.value;
+    const version = "?v=" + encodeURIComponent(select.dataset.version);
+    image.src = prefix + "/svg/" + version;
     image.alt = select.selectedOptions[0].textContent;
-    document.getElementById("diagram-png").href = "/professor/diagrams/" + select.value + "/png/";
-    document.getElementById("diagram-source").href =
-      "/professor/diagrams/" + select.value + "/puml/";
+    document.getElementById("diagram-png").href = prefix + "/png/" + version;
+    document.getElementById("diagram-source").href = prefix + "/puml/" + version;
   }
   image.addEventListener("load", fit);
   select.addEventListener("change", load);

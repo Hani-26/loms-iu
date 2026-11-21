@@ -134,3 +134,14 @@ table geometry, shading and row composition with pre-refactor deterministic outp
 fingerprints. Average OODM complexity falls from 7.50 to 7.00, maximum from 48 to 34,
 and functions above 10 from 90 to 88. Overall remains 90/100. 246 PostgreSQL tests
 pass with 95.5% line coverage; professor workspace tests remain excluded.
+
+## 2026-11-21 — Publish the latest professor diagram set
+
+Synced the maintained assets with the latest delivered UML package. Added the
+report-lifecycle sequence to the private workspace selector alongside the detailed
+submission and calculation sequences. The page shows the publication date and
+uses a content-derived version in image/download URLs. Existing professor-workspace
+permissions remain unchanged. Focused publication checks cover all eight diagrams
+in SVG, PNG and PlantUML formats, changed-file versioning and private access.
+These task-specific checks were requested for the professor workspace; the prior
+broader quality-review exclusion remains documented in its original checkpoint.

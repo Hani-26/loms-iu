@@ -1,6 +1,7 @@
 """Private teaching workspace authorization and maintained diagram inventory."""
 
 from pathlib import Path
+from hashlib import sha256
 from domain.rules import AccessDenied
 from .base import BaseService
 
@@ -8,11 +9,24 @@ DIAGRAMS = (
     ("use_cases", "Use cases"),
     ("classes", "Class model"),
     ("submit", "Report submission sequence"),
+    ("report_lifecycle", "Report lifecycle sequence"),
     ("compute", "Calculation sequence"),
     ("domain_objects", "Domain objects"),
     ("workflow", "Report states"),
     ("architecture", "Architecture"),
 )
+
+DIAGRAMS_UPDATED = "2026-11-21"
+
+
+def diagram_revision() -> str:
+    """Version viewer URLs from the actual published diagram files."""
+    root = Path(__file__).parents[1] / "docs" / "diagrams"
+    digest = sha256()
+    for key, _ in DIAGRAMS:
+        for extension in ("puml", "svg", "png"):
+            digest.update((root / f"{key}.{extension}").read_bytes())
+    return digest.hexdigest()[:16]
 
 
 class DiagramWorkspaceService(BaseService):

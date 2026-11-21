@@ -1,8 +1,9 @@
 {% extends 'base.html' %}{% load static %}
 {% block content %}
 <h1>{% if LANGUAGE_BIDI %}مخططات المشروع{% else %}Project diagrams{% endif %}</h1>
+<p class="text-muted">{% if LANGUAGE_BIDI %}آخر تحديث للمخططات{% else %}Diagrams updated{% endif %} <time datetime="{{ diagrams_updated }}">{{ diagrams_updated }}</time></p>
 <div class="d-flex flex-wrap gap-2 mb-3">
-<select id="diagram-select" class="form-select w-auto" aria-label="Diagram">
+<select id="diagram-select" class="form-select w-auto" aria-label="Diagram" data-version="{{ diagram_version }}">
 {% for key,title in diagrams %}<option value="{{ key }}">{{ title }}</option>{% endfor %}
 </select>
 <button type="button" class="btn btn-outline-primary" id="zoom-in" aria-label="Zoom in">+</button>

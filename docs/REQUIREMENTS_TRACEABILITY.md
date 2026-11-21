@@ -213,3 +213,7 @@ USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the curr
 | Existing mapped-file import, user-requested amendment | tabular_reader.py; domain/column_mapping.py; BlackboardImportService and HTTP helpers | tests/test_tabular_reader.py; tests/test_blackboard.py; tests/test_edit_validation.py | Existing behavior preserved; no new integration features |
 | Arabic PDF export, NFR6–7 | report_pdf table geometry/shading/row helpers | tests/test_pdf_equivalence.py, normal and long narrative; tests/test_exports.py | Full deterministic fallback PDF bytes preserved |
 | User-requested cyclomatic complexity improvement; internal DESIGN DECISION | Focused validators, parsers and request/render helpers | OODM 2.0.1 before/after, full regression | Average 7.50 to 7.00; max 48 to 34; above-10 count 90 to 88 |
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| User request to publish latest diagrams in the professor account | DiagramWorkspaceService inventory, diagram_revision, diagrams workspace template/JS | tests/test_diagrams.py; task-specific live professor-workspace checks | Eight diagrams available; existing dedicated access restriction preserved |
