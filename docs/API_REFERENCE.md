@@ -8,51 +8,7 @@ Framework-independent LOMS domain (SRS sections 5.2, 5.3, and 7).
 
 ## `domain/calculation.py`
 
-Deterministic Decimal calculations for FR13-18, DR3-4, SRS 5.2.
-
-### `half_up(value: Decimal, places: int): Decimal`
-
-Round ties away from zero, independent of caller Decimal context.
-
-### `validate_mark(value: Decimal, maximum: Decimal): None`
-
-Reject non-finite, negative, excessive, or over-precision marks.
-
-### `auto_mark(item: Item, response: str): Decimal`
-
-Exact trimmed MCQ match; empty stored response scores zero (FR13).
-
-### `exam_total(learner: Learner, items: tuple[Item, ...]): Decimal`
-
-Count each question once, regardless of outcome-link multiplicity (FR15).
-
-### `student_percent(earned: Decimal, maximum: Decimal): Decimal`
-
-Calculate the unrounded share of available marks for one student.
-
-### `weighted_average(levels: tuple[Level, ...]): Decimal | None`
-
-Return the course average before rounding the final percentage.
-
-### `section_level(group: Group, outcome_id: int): Level`
-
-Student ratios then whole-number half-up section mean; missing is not zero.
-
-### `weighted_level(levels: tuple[Level, ...]): Decimal | None`
-
-Weight already-rounded section levels by all included students (SRS 5.2).
-
-### `compute(snapshot: Snapshot): tuple[OutcomeResult, ...]`
-
-Compute all outcomes without changing marks or relying on query order.
-
-### `grade_table(learners: tuple[Learner, ...]): tuple[GradeRow, ...]`
-
-DR3-4: active graded students finished; every roster student started.
-
-### `automatic_grade(learner: Learner, items: tuple[Item, ...]): tuple[Decimal | None, str]`
-
-Suggest a grade for active students once all configured questions have marks.
+Public calculation API; focused implementations preserve Decimal operation order.
 
 ## `domain/column_mapping.py`
 
@@ -82,6 +38,52 @@ Separate a student's selected mark cells from their explicit grade override.
 
 Collect one complete preview without touching persistence or course state.
 
+## `domain/decimal_math.py`
+
+Context-independent decimal rounding and percentage arithmetic.
+
+### `half_up(value: Decimal, places: int): Decimal`
+
+Round ties away from zero, independent of caller Decimal context.
+
+### `student_percent(earned: Decimal, maximum: Decimal): Decimal`
+
+Calculate the unrounded share of available marks for one student.
+
+## `domain/errors.py`
+
+Shared domain exception identities across permission and workflow rules.
+
+### `AccessDenied`
+
+The caller is not authorized for this operation.
+
+
+### `RuleViolation`
+
+User-correctable domain or workflow error.
+
+
+## `domain/grading.py`
+
+Grade distributions and automatic letter-grade suggestions (DR3–4).
+
+### `grade_table(learners: tuple[Learner, ...]): tuple[GradeRow, ...]`
+
+DR3-4: active graded students finished; every roster student started.
+
+### `automatic_grade(learner: Learner, items: tuple[Item, ...]): tuple[Decimal | None, str]`
+
+Suggest a grade for active students once all configured questions have marks.
+
+## `domain/mark_batches.py`
+
+Validate and normalize a whole mark command before any storage changes.
+
+### `changed_marks(group: Group, marks: tuple[MarkSpec, ...]): list[MarkSpec]`
+
+Reject foreign/duplicate cells and retain only changed numeric values or responses.
+
 ## `domain/mark_import.py`
 
 Pure validation of section-specific marks import rows (FR13–15, NFR10).
@@ -97,6 +99,22 @@ Validate one value and return only a meaningful mark/MCQ-response change.
 ### `inspect_marks(group: Group, rows: Iterable[Iterable[object]]): list[dict]`
 
 Validate the entire input before services can commit any of its changes.
+
+## `domain/marking.py`
+
+Question validation, MCQ marking and exam totals (FR13–15).
+
+### `validate_mark(value: Decimal, maximum: Decimal): None`
+
+Reject non-finite, negative, excessive, or over-precision marks.
+
+### `auto_mark(item: Item, response: str): Decimal`
+
+Exact trimmed MCQ match; empty stored response scores zero (FR13).
+
+### `exam_total(learner: Learner, items: tuple[Item, ...]): Decimal`
+
+Count each question once, regardless of outcome-link multiplicity (FR15).
 
 ## `domain/objects.py`
 
@@ -193,6 +211,26 @@ Manual mark or stored MCQ response.
 One immutable audit command, keeping persistence calls cohesive.
 
 
+## `domain/outcome_levels.py`
+
+Section and weighted course outcome measurement (SRS 5.2).
+
+### `weighted_average(levels: tuple[Level, ...]): Decimal | None`
+
+Return the course average before rounding the final percentage.
+
+### `section_level(group: Group, outcome_id: int): Level`
+
+Student ratios then whole-number half-up section mean; missing is not zero.
+
+### `weighted_level(levels: tuple[Level, ...]): Decimal | None`
+
+Weight already-rounded section levels by all included students (SRS 5.2).
+
+### `compute(snapshot: Snapshot): tuple[OutcomeResult, ...]`
+
+Compute all outcomes without changing marks or relying on query order.
+
 ## `domain/outcomes.py`
 
 Pure outcome editing invariants, independent of transactions and persistence.
@@ -209,6 +247,18 @@ Reject duplicate new codes and stale/foreign existing IDs in the original order.
 
 Require an available domain, meaningful text and a finite two-decimal target.
 
+## `domain/permissions.py`
+
+Pure role, course and section authorization rules (FR3–4, NFR9).
+
+### `require_role(actor: Actor): None`
+
+Enforce role at the application boundary, including non-HTTP callers.
+
+### `authorize(actor: Actor, snapshot: Snapshot, section_id: int | None): None`
+
+FR3-4 / NFR9 scope; coordinators are assigned per offering.
+
 ## `domain/questions.py`
 
 Question-command invariants independent of storage and HTTP.
@@ -216,6 +266,18 @@ Question-command invariants independent of storage and HTTP.
 ### `validate_question(snapshot: Snapshot, group: Group, spec: QuestionSpec): Item | None`
 
 Validate section membership, links, uniqueness and existing saved marks.
+
+## `domain/report_state.py`
+
+Report edit locks and allowed transitions (FR21–23).
+
+### `editable(snapshot: Snapshot): None`
+
+Approved and course-submitted data cannot change (FR23).
+
+### `transition(state: str, event: str, role: str, reason: str): str`
+
+The only valid report transitions, FR21-23.
 
 ## `domain/revisions.py`
 
@@ -242,31 +304,21 @@ Hash a stored object or mapping for a focused editor.
 
 Reject stale editor content while the caller holds its transaction lock.
 
+## `domain/roster_validation.py`
+
+Shared manual-entry and roster-file student validation (NFR10).
+
+### `student_row(values: Sequence[object], line: int): RosterRow`
+
+Validate and normalize a single entry for both manual entry and file import.
+
 ## `domain/rules.py`
 
-Authorization and submission/state invariants; no framework imports.
+Stable public entry point for domain authorization and workflow rules.
 
-### `AccessDenied`
+## `domain/submission.py`
 
-The caller is not authorized for this operation.
-
-
-### `RuleViolation`
-
-User-correctable domain or workflow error.
-
-
-### `require_role(actor: Actor): None`
-
-Enforce role at the application boundary, including non-HTTP callers.
-
-### `authorize(actor: Actor, snapshot: Snapshot, section_id: int | None): None`
-
-FR3-4 / NFR9 scope; coordinators are assigned per offering.
-
-### `editable(snapshot: Snapshot): None`
-
-Approved and course-submitted data cannot change (FR23).
+Submission diagnostics with actionable section and student locations.
 
 ### `SubmissionIssue`
 
@@ -288,10 +340,6 @@ Identify every course submission issue and its destination.
 ### `submission_blockers(snapshot: Snapshot, require_submitted: bool): list[str]`
 
 Return course validation messages for workflow callers.
-
-### `transition(state: str, event: str, role: str, reason: str): str`
-
-The only valid report transitions, FR21-23.
 
 ## `repository/__init__.py`
 
@@ -773,41 +821,21 @@ Enforce access before retrieving printable staff names or rendering.
 
 - `export(user_id: int, offering_id: int, format: str): bytes` — Export the completed faculty layout as editable Word or PDF.
 
-## `services/faculty_report.py`
+## `services/faculty_cover.py`
 
-Fill the faculty Word report without rebuilding its layout.
-
-### `set_text(cell: etree._Element, value: str, index: int): None`
-
-Replace cell text while retaining the source paragraph and run properties.
-
-### `cells(row: etree._Element): list`
-
-Return physical cells, including merged cells only once.
+Populate the faculty report cover using its original labeled slots.
 
 ### `cover_values(data: dict): dict`
 
 Use course data for known fields and leave unsupported fields blank.
 
-### `assessment_methods(snapshot: Snapshot): dict[int, str]`
-
-List only assessment types that have questions linked to each outcome.
-
-### `populate_outcomes(table: etree._Element, data: dict): None`
-
-Clone the faculty's domain and outcome rows for actual course outcomes.
-
 ### `populate_cover(table: etree._Element, data: dict): None`
 
 Fill labeled cover slots, preserving the template's default delivery location.
 
-### `populate_grades(table: etree._Element, grades: tuple[GradeRow, ...]): None`
+## `services/faculty_narratives.py`
 
-Fill count and percentage rows in the faculty's column order.
-
-### `has_text(element: etree._Element): bool`
-
-Check visible text across Word runs without counting blank formatting.
+Populate optional narrative tables and remove the obsolete blank evidence page.
 
 ### `populate_optional_table(table: etree._Element, narratives: dict[str, str], keys: tuple[str, ...]): None`
 
@@ -817,6 +845,10 @@ Fill the first data row and remove empty rows from topics or the development pla
 
 Omit the empty former evidence page, retaining the final section properties.
 
+## `services/faculty_report.py`
+
+Fill the faculty Word report without rebuilding its layout.
+
 ### `populate_document(document: etree._Element, data: dict): None`
 
 Fill the template's seven tables and request field updates when opened in Word.
@@ -824,6 +856,22 @@ Fill the template's seven tables and request field updates when opened in Word.
 ### `render_faculty_word(data: dict): bytes`
 
 Return the native Word package with its populated report body.
+
+## `services/faculty_results.py`
+
+Populate grade distributions and linked outcome rows in the faculty template.
+
+### `assessment_methods(snapshot: Snapshot): dict[int, str]`
+
+List only assessment types that have questions linked to each outcome.
+
+### `populate_outcomes(table: etree._Element, data: dict): None`
+
+Clone the faculty's domain and outcome rows for actual course outcomes.
+
+### `populate_grades(table: etree._Element, grades: tuple[GradeRow, ...]): None`
+
+Fill count and percentage rows in the faculty's column order.
 
 ## `services/faculty_section_context.py`
 
@@ -1045,6 +1093,34 @@ Reuse report access and computed results, including instructor section scope.
 
 - `explain(user_id: int, offering_id: int, outcome_id: int): dict` — Return section contributions for one authorized outcome.
 
+## `services/pdf_layout.py`
+
+Shape Arabic paragraphs and preserve native Word table widths and cell shading.
+
+### `text_of(node: Any): Any`
+
+Read text runs and explicit line breaks in source order.
+
+### `paragraph(text: Any, size: Any, alignment: Any, width: Any, foreground: Any): Any`
+
+Wrap logical words before shaping each Arabic line.
+
+### `table_widths(node: Any, available: Any): Any`
+
+Scale the source grid into the available width in right-to-left order.
+
+### `cell_foreground(cell: Any, region: tuple, style: list): Any`
+
+Preserve valid source shading and choose the original contrast threshold.
+
+### `table_row(row: Any, row_number: int, widths: list, style: list): Any`
+
+Render one RTL row with its physical column spans and source cell colors.
+
+### `pdf_table(node: Any, available: Any): Any`
+
+Compose a source-styled table while keeping leading header rows repeatable.
+
 ## `services/pilot.py`
 
 Read-only review and coverage views for the pilot.
@@ -1080,30 +1156,6 @@ Average comparable percentages for finished students with complete marks.
 
 Render a readable Arabic PDF when an Office renderer is unavailable.
 
-### `text_of(node: Any): Any`
-
-Read text runs and explicit line breaks in source order.
-
-### `paragraph(text: Any, size: Any, alignment: Any, width: Any, foreground: Any): Any`
-
-Wrap logical words before shaping each Arabic line.
-
-### `table_widths(node: Any, available: Any): Any`
-
-Scale the source grid into the available width in right-to-left order.
-
-### `cell_foreground(cell: Any, region: tuple, style: list): Any`
-
-Preserve valid source shading and choose the original contrast threshold.
-
-### `table_row(row: Any, row_number: int, widths: list, style: list): Any`
-
-Render one RTL row with its physical column spans and source cell colors.
-
-### `pdf_table(node: Any, available: Any): Any`
-
-Compose a source-styled table while keeping leading header rows repeatable.
-
 ### `render_pdf_fallback(word: Any): Any`
 
 Render the faculty cover and body artwork behind the populated report.
@@ -1124,23 +1176,7 @@ Read models contain only the caller's permitted student information.
 
 ## `services/roster.py`
 
-NFR10 strict file parsing before a single transactional roster import.
-
-### `_worksheet_rows(content: bytes): Iterator[Sequence[object]]`
-
-Read actual worksheet cells even when a spreadsheet editor saved stale dimensions.
-
-### `_file_rows(filename: str, content: bytes): Iterator[Sequence[object]]`
-
-Decode the supported file types and translate file-reader errors for the import form.
-
-### `_student_row(values: Sequence[object], line: int): RosterRow`
-
-Validate and normalize a single entry for both manual entry and file import.
-
-### `parse_roster(filename: str, content: bytes): list[RosterRow]`
-
-Validate the complete UTF-8 CSV or first XLSX worksheet before returning students.
+Authorized preview, confirmation and atomic application of roster changes.
 
 ### `ImportService`
 
@@ -1153,6 +1189,38 @@ Imports are upserts; rejected files restore the entire pre-import database state
 - `import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int` — Parse inside the authorized write boundary, commit all records together.
 - `add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None` — Add one student without overwriting an existing enrollment or status.
 - `change_status(user_id: int, offering_id: int, section_id: int, enrollment_id: int, status: str, expected_revision: str): None` — Keep marks and audit a status change under the offering write lock.
+
+## `services/roster_parser.py`
+
+Validate every roster row before exposing an import preview (NFR10).
+
+### `parse_roster(filename: str, content: bytes): list[RosterRow]`
+
+Validate the complete UTF-8 CSV or first XLSX worksheet before returning students.
+
+## `services/roster_reader.py`
+
+Bounded CSV/XLSX decoding for atomic roster import (NFR10).
+
+### `_worksheet_rows(content: bytes): Iterator[Sequence[object]]`
+
+Read actual worksheet cells even when a spreadsheet editor saved stale dimensions.
+
+### `_file_rows(filename: str, content: bytes): Iterator[Sequence[object]]`
+
+Decode the supported file types and translate file-reader errors for the import form.
+
+## `services/section_readmodel.py`
+
+Build section rows and setup progress from an already-authorized snapshot.
+
+### `student_rows(group: Group): list[dict]`
+
+Group examination questions once, then build each student's marks and totals.
+
+### `setup_steps(group: Group, rows: list[dict]): list[dict]`
+
+Describe the existing roster-to-submission checklist without querying storage.
 
 ## `services/setup_reuse.py`
 
@@ -1235,6 +1303,22 @@ Only assigned coordinators and administrators manage draft courses.
 - `listing(user_id: Any): Any` — Return recoverable offerings visible to the authorized actor.
 - `change(user_id: Any, action: Any, offering_id: Any, period: Any, expected_ids: Any): Any` — Apply the requested trash operation through the repository transaction.
 
+## `services/word_xml.py`
+
+Format-preserving operations on native Word XML cells.
+
+### `set_text(cell: etree._Element, value: str, index: int): None`
+
+Replace cell text while retaining the source paragraph and run properties.
+
+### `cells(row: etree._Element): list`
+
+Return physical cells, including merged cells only once.
+
+### `has_text(element: etree._Element): bool`
+
+Check visible text across Word runs without counting blank formatting.
+
 ## `services/workflow.py`
 
 FR20-23 transactionally validated report workflow.
@@ -1252,17 +1336,9 @@ No state change can bypass validation through a direct service call.
 
 Arabic presentation layer; depends on application services, never ORM models.
 
-## `presentation/account_i18n.py`
+## `presentation/account_forms.py`
 
-Translate account forms and service messages using the shared catalog.
-
-### `account_text(message: Any): Any`
-
-Translate a known account label or message for the active language.
-
-## `presentation/accounts.py`
-
-Administrator account forms backed by application services.
+Staff account creation/edit validation and translated widgets.
 
 ### `AccountForm`
 
@@ -1277,6 +1353,18 @@ Edit account status and roles with an optional password replacement.
 - `__init__(): Any` — Inherited framework hook.
 - `clean_roles(): Any` — Reject unsupported combinations while preserving the dual teaching role.
 
+## `presentation/account_i18n.py`
+
+Translate account forms and service messages using the shared catalog.
+
+### `account_text(message: Any): Any`
+
+Translate a known account label or message for the active language.
+
+## `presentation/accounts.py`
+
+Administrator account forms backed by application services.
+
 ### `manage_accounts(request: Any): Any`
 
 Create and browse staff accounts through the service boundary.
@@ -1284,6 +1372,27 @@ Create and browse staff accounts through the service boundary.
 ### `edit_account(request: Any, user_id: Any): Any`
 
 Edit or explicitly delete an account through the service boundary.
+
+## `presentation/assessment_forms.py`
+
+Outcome, assessment and linked-question form validation (FR7, FR10–13).
+
+### `OutcomeForm`
+
+FR7 required outcome fields plus FR20 measurement comment.
+
+- `__init__(): None` — Inherited framework hook.
+
+### `AssessmentForm`
+
+FR10 required and optional assessments.
+
+
+### `QuestionForm`
+
+FR11-13 atomic question and outcome-link editor.
+
+- `__init__(): None` — Inherited framework hook.
 
 ## `presentation/assignments.py`
 
@@ -1363,9 +1472,9 @@ Render an organized selector with zoom, pan, and source downloads.
 
 Recheck authorization for every image and source download.
 
-## `presentation/forms.py`
+## `presentation/form_base.py`
 
-Arabic input validation and widgets; domain services enforce final invariants.
+Shared Arabic/English labels and Bootstrap form widgets.
 
 ### `ArabicForm`
 
@@ -1373,65 +1482,9 @@ Consistent accessible Bootstrap styling for all inputs.
 
 - `__init__(): None` — Inherited framework hook.
 
-### `OutcomeForm`
+## `presentation/forms.py`
 
-FR7 required outcome fields plus FR20 measurement comment.
-
-- `__init__(): None` — Inherited framework hook.
-
-### `NarrativeForm`
-
-FR19 narrative sections and faculty report details.
-
-- `__init__(): None` — Expose the editable fields of the faculty template.
-
-### `AssessmentForm`
-
-FR10 required and optional assessments.
-
-
-### `QuestionForm`
-
-FR11-13 atomic question and outcome-link editor.
-
-- `__init__(): None` — Inherited framework hook.
-
-### `RosterForm`
-
-NFR10 strict uploaded roster file.
-
-
-### `ReopenForm`
-
-FR23 records the authorization and reason rather than an unaudited toggle.
-
-
-### `SubjectForm`
-
-Offering identity and coordinator for the requested subject creation screen.
-
-- `__init__(): None` — Inherited framework hook.
-
-### `SectionAssignmentForm`
-
-One explicit department-selected section assignment.
-
-- `__init__(): None` — Inherited framework hook.
-
-### `ImprovementForm`
-
-Capture an action, accountable owner and follow-up date.
-
-
-### `StudentForm`
-
-Manual roster entry preserves student IDs as text.
-
-
-### `StudentStatusForm`
-
-Change one enrollment status while retaining its marks.
-
+Stable form imports for existing views; validation is organized by workflow.
 
 ## `presentation/http_errors.py`
 
@@ -1460,6 +1513,26 @@ Upload, preview, and confirm marks on a single section page.
 ### `marks_import(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
 
 Use a signed, user-bound preview to confirm exactly what was reviewed.
+
+## `presentation/report_forms.py`
+
+Narrative, improvement and report reopening inputs (FR19, FR23).
+
+### `NarrativeForm`
+
+FR19 narrative sections and faculty report details.
+
+- `__init__(): None` — Expose the editable fields of the faculty template.
+
+### `ReopenForm`
+
+FR23 records the authorization and reason rather than an unaudited toggle.
+
+
+### `ImprovementForm`
+
+Capture an action, accountable owner and follow-up date.
+
 
 ## `presentation/report_views.py`
 
@@ -1500,6 +1573,37 @@ Show authorized department-head report work.
 ### `program_map(request: HttpRequest): HttpResponse`
 
 Show approved outcome coverage.
+
+## `presentation/roster_forms.py`
+
+Subject staffing and roster forms for the requested course setup workflow.
+
+### `RosterForm`
+
+NFR10 strict uploaded roster file.
+
+
+### `SubjectForm`
+
+Offering identity and coordinator for the requested subject creation screen.
+
+- `__init__(): None` — Inherited framework hook.
+
+### `SectionAssignmentForm`
+
+One explicit department-selected section assignment.
+
+- `__init__(): None` — Inherited framework hook.
+
+### `StudentForm`
+
+Manual roster entry preserves student IDs as text.
+
+
+### `StudentStatusForm`
+
+Change one enrollment status while retaining its marks.
+
 
 ## `presentation/roster_import.py`
 

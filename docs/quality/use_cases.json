@@ -290,7 +290,7 @@
         "kind": "python"
       },
       {
-        "path": "domain/calculation.py",
+        "path": "domain/grading.py",
         "symbol": "automatic_grade",
         "kind": "python"
       }
@@ -330,7 +330,7 @@
     "name": "Compute actual level",
     "sources": [
       {
-        "path": "domain/calculation.py",
+        "path": "domain/outcome_levels.py",
         "symbol": "compute",
         "kind": "python"
       }
@@ -474,7 +474,7 @@
     "name": "Validate submission",
     "sources": [
       {
-        "path": "domain/rules.py",
+        "path": "domain/submission.py",
         "symbol": "submission_blockers",
         "kind": "python"
       }

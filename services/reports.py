@@ -2,7 +2,8 @@
 
 from dataclasses import asdict, replace
 from domain.revisions import section_revision
-from domain.calculation import automatic_grade, compute, exam_total, grade_table
+from domain.calculation import compute, grade_table
+from .section_readmodel import student_rows, setup_steps
 from domain.objects import Actor, Role
 from domain.rules import AccessDenied, authorize, section_issues, submission_issues
 from .base import BaseService
@@ -120,59 +121,8 @@ class ReportService(BaseService):
         report = self.report(user_id, offering_id)
         group = self.group(report["snapshot"], section_id)
         authorize(report["actor"], report["snapshot"], section_id)
-        rows = []
-        for learner in group.learners:
-            percentage, suggested_grade = automatic_grade(learner, group.items)
-            rows.append(
-                {
-                    "learner": learner,
-                    "percentage": percentage,
-                    "suggested_grade": suggested_grade,
-                    "missing": any(q.id not in learner.marks for q in group.items),
-                    "marks": [
-                        {
-                            "question": q,
-                            "value": learner.marks.get(q.id),
-                            "response": learner.responses.get(q.id, ""),
-                        }
-                        for q in group.items
-                    ],
-                    "totals": [
-                        {
-                            "assessment": a,
-                            "value": exam_total(
-                                learner, tuple(q for q in group.items if q.assessment_id == a["id"])
-                            ),
-                        }
-                        for a in group.assessments
-                    ],
-                }
-            )
-        steps = [
-            {"anchor": "roster", "label": "قائمة الطلاب", "complete": bool(group.learners)},
-            {
-                "anchor": "assessment",
-                "label": "التقييمات",
-                "complete": {"midterm", "final"}.issubset({a["kind"] for a in group.assessments}),
-            },
-            {
-                "anchor": "questions",
-                "label": "ربط الأسئلة",
-                "complete": bool(group.items) and all(q.outcome_ids for q in group.items),
-            },
-            {
-                "anchor": "marks",
-                "label": "الدرجات",
-                "complete": bool(group.items)
-                and bool(group.learners)
-                and all(
-                    not r["missing"]
-                    for r in rows
-                    if r["learner"].status not in ("withdrawn", "denied")
-                ),
-            },
-            {"anchor": "submit", "label": "تقديم الشعبة للمنسق", "complete": group.submitted},
-        ]
+        rows = student_rows(group)
+        steps = setup_steps(group, rows)
         actor = report["actor"]
         if group.instructor_id == actor.id and actor.has_role(Role.INSTRUCTOR):
             actor = Actor(actor.id, Role.INSTRUCTOR)

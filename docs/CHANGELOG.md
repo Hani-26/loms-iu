@@ -145,3 +145,14 @@ permissions remain unchanged. Focused publication checks cover all eight diagram
 in SVG, PNG and PlantUML formats, changed-file versioning and private access.
 These task-specific checks were requested for the professor workspace; the prior
 broader quality-review exclusion remains documented in its original checkpoint.
+
+## 2026-11-21 — Maintainability and behavior-preserving module boundaries
+
+Separated calculation, permissions/state, roster decoding/validation, Word/PDF
+layout, form workflows and documentation/quality tooling into focused modules.
+Kept public compatibility imports and service-layer authorization/transactions.
+Counted grade populations once, removed missing-pair allocation and partitioned
+assessment questions once per section. Added pure batch-boundary regression tests.
+252 PostgreSQL tests pass; 1,000 before/after calculation scenarios match. Native
+MI improves from 40.5 to 42.7, lowest file 2.1 to 14.2; the overall goal remains open.
+No migrations, product fields or permissions were added.

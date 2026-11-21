@@ -314,3 +314,46 @@ question validation and outcome explanation (31). Native HTML/JSON reports and
 per-function measurements are in the original workspace outputs/LOMS-complexity-2026-11-21.
 
 SQLite compatibility also passes: 236 passed, 10 PostgreSQL-only skips.
+
+## 2026-11-21 — Maintainability checkpoint
+
+Unmodified OODM CLI 2.0.1: MI **40.5 → 42.7**;
+lowest file **2.1 → 14.2**;
+files below 20 **18 → 10**. Overall mapped score remains **90**.
+This improves the weakest responsibilities substantially but does **not** finish
+the project-wide maintainability goal. No scoring weights, thresholds, exclusions
+or use-case labels changed. Nonempty scored files increased from 117
+to 153 because responsibilities now have explicit module boundaries.
+
+| Former combined file | Original MI | Lowest MI among all successor modules |
+| --- | ---: | ---: |
+| domain/calculation.py | 12.5 | 45.5 |
+| domain/rules.py | 11.9 | 20.6 |
+| services/faculty_report.py | 6.8 | 38.7 |
+| services/roster.py | 10.5 | 22.7 |
+| scripts/generate_reference.py | 2.1 | 19.3 |
+| scripts/check_quality_traceability.py | 4.5 | 21.7 |
+
+The full successor lists and remaining weakest files are in
+`quality/MAINTAINABILITY_RESULTS.json`; comparing only the compatibility facades
+would exaggerate improvement. Remaining priorities include faculty workbook import,
+overview rendering, report/dashboard composition, teaching commands and section HTTP
+handlers. Cohesive Django models and historical migrations stay in scope.
+
+Verification: **252 PostgreSQL tests passed**, **242 SQLite tests passed** with ten
+PostgreSQL-only skips; **95.4% line coverage**.
+The unchanged export fingerprints pass, including full normal/long fallback PDF
+bytes and six native Excel package cases. One thousand seeded scenarios match the
+committed calculation implementation exactly across Decimal precisions 6, 28 and 50.
+All 44 use-case labels remain; 40 native mappings and 43 passing regression-linked
+cases remain, with the professor workspace excluded from the original review.
+The generated class/domain diagrams are unchanged because public classes and
+operations are unchanged; API docstrings and relocation references are refreshed.
+
+Average CC improves **7.00 → 6.94**, maximum remains **34**, but functions above 10
+increase **88 → 89** following extraction of whole-batch validation. Native style
+score changes **8.98 → 8.91**, including its imperfect unused-import heuristic.
+These regressions remain visible rather than adjusting the analyzer.
+Performance evidence records full server HTTP rendering for 30 sections / 2,000
+students; network and browser rendering are excluded. Concurrent instrumented
+results are saved separately from the existing untraced baseline.

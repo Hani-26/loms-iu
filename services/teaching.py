@@ -1,10 +1,9 @@
 """Assigned-instructor assessment, linking, marking, and grade commands."""
 
-from dataclasses import replace
-from decimal import Decimal
 from domain.revisions import require_revision
 from domain.questions import validate_question
-from domain.calculation import GRADES, auto_mark, automatic_grade, validate_mark
+from domain.calculation import GRADES, auto_mark, automatic_grade
+from domain.mark_batches import changed_marks
 from domain.objects import Actor, AuditChange, AssessmentKind, Item, MarkSpec, QuestionSpec, Role
 from .base import BaseService
 
@@ -111,35 +110,10 @@ class TeachingService(BaseService):
         ):
             group = self.group(snapshot, section_id)
             require_revision(group, expected_revision)
-            questions = {q.id: q for q in group.items}
-            enrollments = {s.id for s in group.learners}
-            normalized = []
-            seen = set()
-            for mark in marks:
-                pair = (mark.enrollment_id, mark.question_id)
-                if (
-                    mark.enrollment_id not in enrollments
-                    or mark.question_id not in questions
-                    or pair in seen
-                ):
-                    raise ValueError("الدرجة مكررة أو تخص طالباً أو سؤالاً خارج الشعبة")
-                seen.add(pair)
-                item = questions[mark.question_id]
-                value = auto_mark(item, mark.response) if item.answer_key else mark.value
-                if value is None:
-                    raise ValueError("درجة السؤال اليدوي مطلوبة")
-                validate_mark(value, item.max_mark)
-                normalized.append(replace(mark, value=value))
-            learners = {row.id: row for row in group.learners}
-            changed_marks = [
-                mark
-                for mark in normalized
-                if learners[mark.enrollment_id].marks.get(mark.question_id) != mark.value
-                or learners[mark.enrollment_id].responses.get(mark.question_id, "") != mark.response
-            ]
-            for mark in changed_marks:
+            changes = changed_marks(group, marks)
+            for mark in changes:
                 self._save_mark(actor, offering_id, mark)
-            if changed_marks:
+            if changes:
                 self.update_automatic_grades(actor, offering_id, section_id)
                 self.changed(offering_id, section_id)
 

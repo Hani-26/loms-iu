@@ -267,3 +267,51 @@ and download the published set after an update. Responses remain private and
 non-cacheable, and every asset still passes the existing dedicated permission check.
 The lifecycle sequence is now included in the existing diagram inventory. This
 supports the user-requested diagram workspace and adds no account privileges.
+
+## DESIGN DECISION — Maintainability boundaries, 2026-11-21
+
+The calculation and rule entry points remain stable import facades. Decimal
+arithmetic (`decimal_math`), question marking (`marking`), outcome aggregation
+(`outcome_levels`) and grade distributions (`grading`) now have distinct modules.
+Authorization (`permissions`), submission diagnostics (`submission`) and report
+state rules (`report_state`) share exception identities from `errors`. These are
+internal boundaries for existing requirements, not new requirements or features.
+Decimal operation order and precision remain unchanged. Grade distributions count
+each population once; missing-mark diagnostics count missing pairs without storing
+them all. `mark_batches.changed_marks` validates a complete command before the
+service writes any row, retaining changed MCQ responses even when the score is unchanged.
+
+Word XML editing, cover fields, grade/outcome rows and optional narratives are
+separate responsibilities (`word_xml`, `faculty_cover`, `faculty_results`,
+`faculty_narratives`). `faculty_report` retains package assembly and compatibility
+imports. `pdf_layout` owns Arabic paragraphs and table layout; `report_pdf` owns
+package reading and page composition. Native package parts, styles and text order
+remain unchanged and are protected by export fingerprints.
+
+Roster decoding (`roster_reader`) releases workbook handles even after parse
+failure; `roster_parser` validates the complete file; `roster_validation` shares
+student validation with manual entry. `ImportService` retains authorization,
+transactions, stale-preview checking, auditing and sign-off invalidation.
+`section_readmodel` receives an already-authorized group and partitions questions
+by assessment once per section. `ReportService` retains every access check before
+calling it. No repository access is introduced into the pure domain.
+
+Forms are grouped by workflow: `form_base`, `assessment_forms`, `report_forms`,
+`roster_forms` and `account_forms`. Existing view imports through `forms` and
+`accounts` continue working. This keeps staff-account validation independent of
+the HTTP command handlers and separates report inputs from enrollment inputs.
+
+The reference generator separates framework-free declaration inspection
+(`reference_source`), Django diagram assembly (`reference_diagrams`) and API prose
+(`reference_api`). The quality checker separates source verification
+(`traceability_sources`), catalog validation (`traceability_catalog`) and generated
+outputs (`traceability_artifacts`). The executable entry points, all 44 use-case
+labels and all 40 validated mappings remain unchanged. Moved declarations receive
+updated source paths, rather than relaxing verification to accept stale imports.
+
+Trade-off: these focused modules increase import navigation and file count. The
+facades preserve callers while keeping dependencies explicit and acyclic. This
+pass does not mechanically split cohesive Django models or historical migrations.
+OODM's unchanged MI calculation includes these files and penalizes their size;
+Python docstrings do not receive its line-comment bonus. MI is reported alongside
+the weakest files and behavioral evidence, rather than treated as a correctness score.

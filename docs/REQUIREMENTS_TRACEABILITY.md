@@ -217,3 +217,19 @@ USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the curr
 | Source | Implementation | Verification | Status |
 | --- | --- | --- | --- |
 | User request to publish latest diagrams in the professor account | DiagramWorkspaceService inventory, diagram_revision, diagrams workspace template/JS | tests/test_diagrams.py; task-specific live professor-workspace checks | Eight diagrams available; existing dedicated access restriction preserved |
+
+### Maintainability relocation references — 2026-11-21
+
+These internal modules implement existing behavior. Their organization is a
+DESIGN DECISION, not an additional SRS requirement. Earlier checkpoint tables above
+remain historical; the current declarations and tests are listed below.
+
+| Source | Current implementation | Verification | Status |
+| --- | --- | --- | --- |
+| SRS 5.2/5.3, FR13–18, DR3–4, NFR4 | domain/decimal_math.py, marking.py, outcome_levels.py, grading.py; calculation.py compatibility API | tests/test_domain.py; 1,000 deterministic before/after scenarios in MAINTAINABILITY_EQUIVALENCE.json | Existing arithmetic, populations and rounding preserved |
+| FR3–4, FR20–23, NFR9 | domain/errors.py, permissions.py, report_state.py, submission.py; rules.py compatibility API | tests/test_domain.py, test_permissions.py, test_workflow.py, test_final_workflows.py | Existing authorization, diagnostics and lock rules preserved |
+| FR13–15, NFR10 and existing manual-student request | domain/mark_batches.py, roster_validation.py; services/roster_reader.py, roster_parser.py, roster.py, teaching.py | tests/test_mark_batches.py, test_import.py, test_manual_students.py, test_roster_consistency.py, test_roster_preview.py | Whole-batch validation precedes persistence |
+| FR16 and NFR1 | services/section_readmodel.py and ReportService.section | tests/test_views.py, test_performance.py, test_concurrent_load.py | Questions partitioned once per section; service still authorizes |
+| NFR6–7 and user-requested faculty format | services/word_xml.py, faculty_cover.py, faculty_results.py, faculty_narratives.py, faculty_report.py, pdf_layout.py, report_pdf.py | tests/test_exports.py, test_faculty_narratives.py, test_pdf_equivalence.py, test_faculty_package.py | Native layout and deterministic output fingerprints preserved |
+| Existing bilingual input screens and account-management request | presentation/form_base.py, assessment_forms.py, report_forms.py, roster_forms.py, account_forms.py; forms.py and accounts.py compatibility imports | tests/test_views.py, test_requested_features.py, test_account_management.py, test_final_workflows.py | No field, screen or permission added |
+| Internal DESIGN DECISION supporting requested UML/API documentation and quality measurement | scripts/reference_source.py, reference_diagrams.py, reference_api.py, traceability_sources.py, traceability_catalog.py, traceability_artifacts.py; existing CLI entry points | scripts/generate_reference.py, scripts/check_quality_traceability.py; tests/test_quality_traceability.py, test_use_case_evidence.py | Generated diagrams unchanged; API index and moved references refreshed |

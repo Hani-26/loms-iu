@@ -1,0 +1,535 @@
+{
+  "date": "2026-11-21",
+  "baseline_commit": "5e61e391a6ba8938d4de13f2a6433e4b98259c84",
+  "tool": "Unmodified OODM CLI 2.0.1",
+  "scope": "Same default source discovery and exclusions; no thresholds, weights or matching labels changed.",
+  "native_overall": 90,
+  "maintainability": {
+    "before": 40.545878563380555,
+    "after": 42.72681293856793,
+    "minimum_before": 2.133141289524677,
+    "minimum_after": 14.201925467086777,
+    "below_20_before": 18,
+    "below_20_after": 10,
+    "scored_files_before": 117,
+    "scored_files_after": 153
+  },
+  "native_metrics": [
+    {
+      "id": 1,
+      "metric": "Coupling Between Objects (CBO)",
+      "dimension": "Reusability",
+      "value": 4,
+      "display": "4.00",
+      "better": "lower",
+      "source": "native",
+      "note": "avg per class; max 20 (BaseService)"
+    },
+    {
+      "id": 2,
+      "metric": "Lack of Cohesion in Methods (LCOM)",
+      "dimension": "Reusability",
+      "value": 0.9811320754716981,
+      "display": "0.98",
+      "better": "lower",
+      "source": "native",
+      "note": "CK definition; avg across 106 concrete classes (interfaces excluded); max 10 (OutcomePort)"
+    },
+    {
+      "id": 3,
+      "metric": "Reuse Index",
+      "dimension": "Reusability",
+      "value": 52.80896580723484,
+      "display": "52.81",
+      "better": "higher",
+      "source": "native (QMOOD)",
+      "note": "raw QMOOD; use --baseline old.json to normalize"
+    },
+    {
+      "id": 4,
+      "metric": "Maintainability Index (MI)",
+      "dimension": "Maintainability",
+      "value": 42.72681293856793,
+      "display": "42.7",
+      "better": "higher",
+      "source": "native",
+      "note": "0-100, mean of files; min 14.2"
+    },
+    {
+      "id": 5,
+      "metric": "Cyclomatic Complexity (CC)",
+      "dimension": "Maintainability",
+      "value": 6.943349753694581,
+      "display": "6.94",
+      "better": "lower",
+      "source": "native",
+      "note": "avg per function; max 34; 89 functions > 10"
+    },
+    {
+      "id": 6,
+      "metric": "Defect Density",
+      "dimension": "Maintainability",
+      "value": 0,
+      "display": "0.00 /KLOC",
+      "better": "lower",
+      "source": "native (proxy)",
+      "note": "0 security + 0 bug-pattern findings / 9934 SLOC"
+    },
+    {
+      "id": 7,
+      "metric": "Depth of Inheritance Tree (DIT)",
+      "dimension": "Extensibility",
+      "value": 0.8018867924528302,
+      "display": "0.80",
+      "better": "",
+      "source": "native",
+      "note": "avg per class; max 3 (BlackboardImportService)"
+    },
+    {
+      "id": 8,
+      "metric": "Number of Children (NOC)",
+      "dimension": "Extensibility",
+      "value": 0.36792452830188677,
+      "display": "0.37",
+      "better": "",
+      "source": "native",
+      "note": "avg per class; max 11 (ArabicForm)"
+    },
+    {
+      "id": 9,
+      "metric": "Polymorphism Factor (PF)",
+      "dimension": "Extensibility",
+      "value": 0.14646464646464646,
+      "display": "0.146",
+      "better": "higher",
+      "source": "native (MOOD)",
+      "note": "overridden / (new methods x descendants), 0..1"
+    },
+    {
+      "id": 10,
+      "metric": "Structural Traceability (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 95.28619528619528,
+      "display": "95.3%",
+      "better": "higher",
+      "source": "diagram vs code",
+      "note": "classes 71/72, methods 153/155, relations 59/70; 35 code classes not in diagram"
+    },
+    {
+      "id": 11,
+      "metric": "Behavioral Fidelity (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 100,
+      "display": "100.0%",
+      "better": "higher",
+      "source": "diagram vs code",
+      "note": "13/13 messages verified; static check, order not verified"
+    },
+    {
+      "id": 12,
+      "metric": "Use Case Coverage (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 90.9090909090909,
+      "display": "90.9%",
+      "better": "higher",
+      "source": "usecases vs code",
+      "note": "40/44 use cases matched (name heuristic)"
+    },
+    {
+      "id": 13,
+      "metric": "Architectural Compliance (1-10)",
+      "dimension": "Design Quality",
+      "value": 10,
+      "display": "10.0/10",
+      "better": "higher",
+      "source": "rules",
+      "note": "0 violations in 112 cross-layer dependencies"
+    },
+    {
+      "id": 14,
+      "metric": "Security Issues Count (high)",
+      "dimension": "Reliability",
+      "value": 0,
+      "display": "0",
+      "better": "lower",
+      "source": "native",
+      "note": "0 medium (pattern rules; not a full audit)"
+    },
+    {
+      "id": 15,
+      "metric": "Test Coverage (%)",
+      "dimension": "Reliability",
+      "value": 95.42651593011306,
+      "display": "95.4%",
+      "better": "higher",
+      "source": "report: coverage.xml",
+      "note": "Cobertura report"
+    },
+    {
+      "id": 16,
+      "metric": "Style / Readability Score",
+      "dimension": "Maintainability",
+      "value": 8.907170072739868,
+      "display": "8.91/10",
+      "better": "higher",
+      "source": "native",
+      "note": "pylint-like formula; 147 convention, 32 refactor, 452 warning"
+    }
+  ],
+  "families": [
+    {
+      "original": "domain/calculation.py",
+      "before": 12.503708907288333,
+      "successors": [
+        {
+          "file": "domain/calculation.py",
+          "mi": 52.2566705227563,
+          "cc": 0,
+          "sloc": 21,
+          "functions": 0
+        },
+        {
+          "file": "domain/decimal_math.py",
+          "mi": 73.33563153949137,
+          "cc": 2,
+          "sloc": 13,
+          "functions": 2
+        },
+        {
+          "file": "domain/marking.py",
+          "mi": 46.5622865382557,
+          "cc": 20,
+          "sloc": 21,
+          "functions": 3
+        },
+        {
+          "file": "domain/outcome_levels.py",
+          "mi": 45.45878964999394,
+          "cc": 49,
+          "sloc": 51,
+          "functions": 4
+        },
+        {
+          "file": "domain/grading.py",
+          "mi": 48.586141803750714,
+          "cc": 31,
+          "sloc": 45,
+          "functions": 2
+        }
+      ],
+      "lowest_successor_mi": 45.45878964999394
+    },
+    {
+      "original": "domain/rules.py",
+      "before": 11.904378159133048,
+      "successors": [
+        {
+          "file": "domain/rules.py",
+          "mi": 51.5021122841659,
+          "cc": 0,
+          "sloc": 24,
+          "functions": 0
+        },
+        {
+          "file": "domain/errors.py",
+          "mi": 71.61198799408271,
+          "cc": 0,
+          "sloc": 5,
+          "functions": 0
+        },
+        {
+          "file": "domain/permissions.py",
+          "mi": 48.360900177983844,
+          "cc": 23,
+          "sloc": 18,
+          "functions": 2
+        },
+        {
+          "file": "domain/report_state.py",
+          "mi": 46.409779557664955,
+          "cc": 10,
+          "sloc": 24,
+          "functions": 2
+        },
+        {
+          "file": "domain/submission.py",
+          "mi": 20.60637978049085,
+          "cc": 60,
+          "sloc": 116,
+          "functions": 4
+        }
+      ],
+      "lowest_successor_mi": 20.60637978049085
+    },
+    {
+      "original": "services/faculty_report.py",
+      "before": 6.784667876586303,
+      "successors": [
+        {
+          "file": "services/faculty_report.py",
+          "mi": 46.28685044355518,
+          "cc": 12,
+          "sloc": 45,
+          "functions": 2
+        },
+        {
+          "file": "services/word_xml.py",
+          "mi": 56.06679577477378,
+          "cc": 18,
+          "sloc": 33,
+          "functions": 3
+        },
+        {
+          "file": "services/faculty_cover.py",
+          "mi": 44.514802239425826,
+          "cc": 10,
+          "sloc": 50,
+          "functions": 2
+        },
+        {
+          "file": "services/faculty_results.py",
+          "mi": 38.72849792225595,
+          "cc": 45,
+          "sloc": 72,
+          "functions": 3
+        },
+        {
+          "file": "services/faculty_narratives.py",
+          "mi": 47.171729558213784,
+          "cc": 14,
+          "sloc": 22,
+          "functions": 2
+        }
+      ],
+      "lowest_successor_mi": 38.72849792225595
+    },
+    {
+      "original": "services/roster.py",
+      "before": 10.453078951412104,
+      "successors": [
+        {
+          "file": "services/roster.py",
+          "mi": 22.667872622782095,
+          "cc": 60,
+          "sloc": 139,
+          "functions": 7
+        },
+        {
+          "file": "services/roster_reader.py",
+          "mi": 52.18931787643517,
+          "cc": 10,
+          "sloc": 42,
+          "functions": 2
+        },
+        {
+          "file": "services/roster_parser.py",
+          "mi": 45.079878197532864,
+          "cc": 19,
+          "sloc": 25,
+          "functions": 1
+        },
+        {
+          "file": "domain/roster_validation.py",
+          "mi": 51.95516570447061,
+          "cc": 14,
+          "sloc": 14,
+          "functions": 1
+        }
+      ],
+      "lowest_successor_mi": 22.667872622782095
+    },
+    {
+      "original": "scripts/generate_reference.py",
+      "before": 2.133141289524677,
+      "successors": [
+        {
+          "file": "scripts/generate_reference.py",
+          "mi": 47.72184239569848,
+          "cc": 2,
+          "sloc": 24,
+          "functions": 2
+        },
+        {
+          "file": "scripts/reference_source.py",
+          "mi": 29.979918789014047,
+          "cc": 52,
+          "sloc": 54,
+          "functions": 6
+        },
+        {
+          "file": "scripts/reference_diagrams.py",
+          "mi": 19.320560907584117,
+          "cc": 41,
+          "sloc": 157,
+          "functions": 6
+        },
+        {
+          "file": "scripts/reference_api.py",
+          "mi": 38.48111633611747,
+          "cc": 21,
+          "sloc": 43,
+          "functions": 2
+        }
+      ],
+      "lowest_successor_mi": 19.320560907584117
+    },
+    {
+      "original": "scripts/check_quality_traceability.py",
+      "before": 4.488233238446561,
+      "successors": [
+        {
+          "file": "scripts/check_quality_traceability.py",
+          "mi": 40.38162291828613,
+          "cc": 8,
+          "sloc": 44,
+          "functions": 1
+        },
+        {
+          "file": "scripts/traceability_sources.py",
+          "mi": 21.712904422888393,
+          "cc": 66,
+          "sloc": 91,
+          "functions": 10
+        },
+        {
+          "file": "scripts/traceability_catalog.py",
+          "mi": 36.128254834010995,
+          "cc": 32,
+          "sloc": 44,
+          "functions": 4
+        },
+        {
+          "file": "scripts/traceability_artifacts.py",
+          "mi": 39.47894012689311,
+          "cc": 15,
+          "sloc": 42,
+          "functions": 2
+        }
+      ],
+      "lowest_successor_mi": 21.712904422888393
+    }
+  ],
+  "validation": {
+    "postgresql_passed": 252,
+    "sqlite_passed": 242,
+    "sqlite_postgresql_only_skipped": 10,
+    "line_coverage": 95.43,
+    "branch_coverage": 84.78,
+    "equivalence_scenarios": 1000,
+    "professor_workspace": "Excluded from original quality regression scope; no permissions or assets changed"
+  },
+  "remaining_weakest_files": [
+    {
+      "file": "services/faculty_workbook.py",
+      "mi": 14.201925467086777,
+      "cc": 83,
+      "sloc": 138,
+      "functions": 9
+    },
+    {
+      "file": "services/faculty_template_overview.py",
+      "mi": 16.759882992974838,
+      "cc": 40,
+      "sloc": 191,
+      "functions": 8
+    },
+    {
+      "file": "repository/models.py",
+      "mi": 16.916339356297932,
+      "cc": 0,
+      "sloc": 271,
+      "functions": 0
+    },
+    {
+      "file": "services/reports.py",
+      "mi": 17.771760198227714,
+      "cc": 62,
+      "sloc": 136,
+      "functions": 5
+    },
+    {
+      "file": "scripts/postgres_backup.py",
+      "mi": 18.597145970197456,
+      "cc": 56,
+      "sloc": 185,
+      "functions": 6
+    },
+    {
+      "file": "services/teaching.py",
+      "mi": 18.616346230637557,
+      "cc": 45,
+      "sloc": 159,
+      "functions": 5
+    },
+    {
+      "file": "presentation/section_views.py",
+      "mi": 18.776413369845688,
+      "cc": 53,
+      "sloc": 191,
+      "functions": 5
+    },
+    {
+      "file": "repository/migrations/0001_initial.py",
+      "mi": 19.236753680052278,
+      "cc": 0,
+      "sloc": 273,
+      "functions": 0
+    },
+    {
+      "file": "scripts/reference_diagrams.py",
+      "mi": 19.320560907584117,
+      "cc": 41,
+      "sloc": 157,
+      "functions": 6
+    },
+    {
+      "file": "repository/provisioning.py",
+      "mi": 19.67272396122031,
+      "cc": 63,
+      "sloc": 185,
+      "functions": 4
+    },
+    {
+      "file": "services/faculty_section_outcomes.py",
+      "mi": 20.02211390623199,
+      "cc": 35,
+      "sloc": 156,
+      "functions": 3
+    },
+    {
+      "file": "domain/submission.py",
+      "mi": 20.60637978049085,
+      "cc": 60,
+      "sloc": 116,
+      "functions": 4
+    },
+    {
+      "file": "services/faculty_section_marks.py",
+      "mi": 20.797760149251786,
+      "cc": 47,
+      "sloc": 121,
+      "functions": 3
+    },
+    {
+      "file": "services/base.py",
+      "mi": 20.91864842972222,
+      "cc": 55,
+      "sloc": 114,
+      "functions": 9
+    },
+    {
+      "file": "services/pdf_layout.py",
+      "mi": 21.277399227048683,
+      "cc": 57,
+      "sloc": 104,
+      "functions": 6
+    }
+  ],
+  "limitations": [
+    "Global MI increased only about 2.2 points; the project-wide maintainability target is not achieved.",
+    "A new pure mark-batch validator raises the count of functions above CC 10 from 88 to 89; average CC decreases from 7.00 to 6.94.",
+    "Native style score declines from 8.98 to 8.91; its unused-import heuristic also flags valid from-imports and compatibility exports.",
+    "Module count increased to separate responsibilities; family comparisons list every successor, not just a thin facade.",
+    "Historical migrations and cohesive schema declarations remain in the original analysis scope."
+  ]
+}

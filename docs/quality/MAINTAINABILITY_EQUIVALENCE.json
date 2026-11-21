@@ -1,0 +1,15 @@
+{
+  "baseline": "5e61e391a6ba8938d4de13f2a6433e4b98259c84",
+  "seed": 20261121,
+  "scenarios": 1000,
+  "comparisons": [
+    "complete outcome results and reasons",
+    "all grade counts, denominators and Decimal percentages"
+  ],
+  "decimal_contexts": [
+    6,
+    28,
+    50
+  ],
+  "result": "identical"
+}

@@ -24,9 +24,9 @@ unmapped. A higher mapped score reflects corrected traceability as well as code 
 | Manage assessments and questions Manual and MCQ marking | `services/teaching.py#TeachingService.add_assessment`; `services/teaching.py#TeachingService.save_question`; `services/teaching.py#TeachingService.save_marks` | `tests/test_teaching.py#test_optional_assessments_and_required_uniqueness`; `tests/test_teaching.py#test_question_must_have_links_and_positive_max`; `tests/test_teaching.py#test_mcq_saved_response_and_rekey_audit` | Regression referenced |
 | Import question marks Preview and confirm | `services/marks_import.py#MarksImportService.confirm` | `tests/test_marks_import.py#test_marks_excel_preview_then_commit` | Regression referenced |
 | Link questions and enter marks | `services/teaching.py#TeachingService.save_marks` | `tests/test_teaching.py#test_invalid_mark_batch_atomic` | Regression referenced |
-| Automatically suggest grade Instructor override | `services/teaching.py#TeachingService.save_grades`; `domain/calculation.py#automatic_grade` | `tests/test_teaching.py#test_automatic_grade_and_instructor_override`; `tests/test_teaching.py#test_automatic_grade_and_instructor_override` | Regression referenced |
+| Automatically suggest grade Instructor override | `services/teaching.py#TeachingService.save_grades`; `domain/grading.py#automatic_grade` | `tests/test_teaching.py#test_automatic_grade_and_instructor_override`; `tests/test_teaching.py#test_automatic_grade_and_instructor_override` | Regression referenced |
 | Follow progress | `services/reports.py#ReportService.report` | `tests/test_dashboard.py#test_dashboard_empty_locked_and_bilingual` | Regression referenced |
-| Compute actual level | `domain/calculation.py#compute` | `tests/test_domain.py#test_achieved_uses_rounded_course_level` | Regression referenced |
+| Compute actual level | `domain/outcome_levels.py#compute` | `tests/test_domain.py#test_achieved_uses_rounded_course_level` | Regression referenced |
 | Notify below target | `services/base.py#BaseService.refresh` | `tests/test_teaching.py#test_notifications_and_persisted_results` | Regression referenced |
 | Explain outcome calculation | `services/outcome_explanation.py#OutcomeExplanationService.explain` | `tests/test_views.py#test_outcome_explanation_shows_weighted_result_and_scopes_instructor` | Regression referenced |
 | Compare previous offering | `repository/catalog.py#CatalogRepository.previous` | `tests/test_teaching.py#test_previous_offering_approved_only` | Regression referenced |
@@ -34,7 +34,7 @@ unmapped. A higher mapped score reflects corrected traceability as well as code 
 | Manage report narratives | `services/course.py#CourseService.save_narratives` | `tests/test_final_workflows.py#test_narrative_conflict_preserves_both_versions_and_outcome_duplicate` | Regression referenced |
 | Submit section | `services/workflow.py#WorkflowService.submit_section` | `tests/test_workflow.py#test_workflow_and_reopen_audit` | Regression referenced |
 | Submit course report | `services/workflow.py#WorkflowService.submit_course` | `tests/test_workflow.py#test_workflow_and_reopen_audit` | Regression referenced |
-| Validate submission | `domain/rules.py#submission_blockers` | `tests/test_workflow.py#test_comments_and_missing_outcome_block` | Regression referenced |
+| Validate submission | `domain/submission.py#submission_blockers` | `tests/test_workflow.py#test_comments_and_missing_outcome_block` | Regression referenced |
 | Stamp submission date automatically | `repository/reports.py#ReportRepository.set_report_date` | `tests/test_workflow.py#test_report_date_is_stamped_only_on_successful_course_submission` | Regression referenced |
 | Approve report | `services/workflow.py#WorkflowService.approve` | `tests/test_workflow.py#test_approval_locks_every_write` | Regression referenced |
 | Reopen report | `services/workflow.py#WorkflowService.reopen` | `tests/test_workflow.py#test_workflow_and_reopen_audit` | Regression referenced |
