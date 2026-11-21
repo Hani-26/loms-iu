@@ -15,7 +15,7 @@ class BaseService:
     """Every mutation locks one offering before permission/state validation."""
 
     def __init__(self, repository: Repository | None = None) -> None:
-        self.repository = repository or DjangoRepository()
+        self.repository = repository if repository is not None else DjangoRepository()
 
     def actor(self, user_id: int) -> Actor:
         """Reload the active user's stored roles on every operation."""

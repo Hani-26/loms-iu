@@ -49,8 +49,8 @@
       "id": 4,
       "metric": "Maintainability Index (MI)",
       "dimension": "Maintainability",
-      "value": 40.83522783126847,
-      "display": "40.8",
+      "value": 40.73386761620604,
+      "display": "40.7",
       "better": "higher",
       "source": "native",
       "note": "0-100, mean of files; min 2.1"
@@ -59,11 +59,11 @@
       "id": 5,
       "metric": "Cyclomatic Complexity (CC)",
       "dimension": "Maintainability",
-      "value": 7.626780626780627,
-      "display": "7.63",
+      "value": 7.422343324250681,
+      "display": "7.42",
       "better": "lower",
       "source": "native",
-      "note": "avg per function; max 48; 88 functions > 10"
+      "note": "avg per function; max 48; 89 functions > 10"
     },
     {
       "id": 6,
@@ -73,7 +73,7 @@
       "display": "0.00 /KLOC",
       "better": "lower",
       "source": "native (proxy)",
-      "note": "0 security + 0 bug-pattern findings / 8792 SLOC"
+      "note": "0 security + 0 bug-pattern findings / 9460 SLOC"
     },
     {
       "id": 7,
@@ -169,11 +169,11 @@
       "id": 16,
       "metric": "Style / Readability Score",
       "dimension": "Maintainability",
-      "value": 8.878985937809468,
-      "display": "8.88/10",
+      "value": 8.944454696438457,
+      "display": "8.94/10",
       "better": "higher",
       "source": "native",
-      "note": "pylint-like formula; 141 convention, 38 refactor, 387 warning"
+      "note": "pylint-like formula; 147 convention, 38 refactor, 387 warning"
     }
   ],
   "open_limits": [

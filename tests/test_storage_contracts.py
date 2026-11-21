@@ -64,9 +64,14 @@ def test_service_reads_use_injected_non_orm_storage_without_database_access():
             assert offering_id == self.data["id"]
             return deepcopy(self.data)
 
+    class EmptyMemoryUnit(DjangoRepository):
+        def __bool__(self):
+            return False
+
     memory = MemorySnapshots()
-    repository = replace(DjangoRepository(), identity=MemoryIdentity(), snapshots=memory)
+    repository = replace(EmptyMemoryUnit(), identity=MemoryIdentity(), snapshots=memory)
     service = BaseService(repository)
+    assert service.repository is repository
     assert service.actor(1).has_role("instructor")
     assert service.snapshot(1) == example()
     assert service.snapshot(1) == example()  # Mapping must not consume stored dictionaries.
