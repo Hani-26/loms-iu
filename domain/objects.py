@@ -1,5 +1,7 @@
 """Immutable calculation inputs and outputs; no persistence dependencies."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
@@ -78,6 +80,10 @@ class Learner:
     responses: dict[int, str] = field(default_factory=dict)
     grade_override: bool = False
 
+    def has_marks_for(self, items: tuple[Item, ...]) -> bool:
+        """Distinguish an explicit zero from a missing configured question mark."""
+        return all(item.id in self.marks for item in items)
+
 
 @dataclass(frozen=True)
 class Item:
@@ -102,6 +108,18 @@ class Group:
     learners: tuple[Learner, ...]
     items: tuple[Item, ...]
     assessments: tuple[dict, ...] = ()
+
+    def learner(self, enrollment_id: int) -> Learner | None:
+        """Find an enrollment within this already-authorized detached section."""
+        return next((learner for learner in self.learners if learner.id == enrollment_id), None)
+
+    def question(self, question_id: int | None) -> Item | None:
+        """Find a question within this section without consulting storage."""
+        return next((item for item in self.items if item.id == question_id), None)
+
+    def assessment_kinds(self) -> dict[int, str]:
+        """Index this section's assessment kinds using their persisted identities."""
+        return {assessment["id"]: assessment["kind"] for assessment in self.assessments}
 
 
 @dataclass(frozen=True)
@@ -131,6 +149,18 @@ class Snapshot:
     groups: tuple[Group, ...]
     objectives: tuple[Objective, ...]
     narratives: dict[str, str]
+
+    def outcome(self, outcome_id: int) -> Objective | None:
+        """Resolve a shared outcome within this detached offering."""
+        return next((row for row in self.objectives if row.id == outcome_id), None)
+
+    def is_empty_draft(self) -> bool:
+        """Allow setup reuse only before outcomes or assessments exist in a draft."""
+        return (
+            self.state == "draft"
+            and not self.objectives
+            and not any(group.assessments for group in self.groups)
+        )
 
 
 @dataclass(frozen=True)
@@ -191,6 +221,15 @@ class MarkSpec:
     question_id: int
     value: Decimal | None = None
     response: str = ""
+
+
+@dataclass(frozen=True)
+class GradeUpdate:
+    """An existing enrollment's validated final grade and override decision."""
+
+    learner: Learner
+    letter_grade: str
+    override: bool
 
 
 @dataclass(frozen=True)

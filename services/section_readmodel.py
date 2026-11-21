@@ -13,30 +13,7 @@ def student_rows(group: Group) -> list[dict]:
     }
     rows = []
     for learner in group.learners:
-        percentage, suggested_grade = automatic_grade(learner, group.items)
-        rows.append(
-            {
-                "learner": learner,
-                "percentage": percentage,
-                "suggested_grade": suggested_grade,
-                "missing": any(q.id not in learner.marks for q in group.items),
-                "marks": [
-                    {
-                        "question": q,
-                        "value": learner.marks.get(q.id),
-                        "response": learner.responses.get(q.id, ""),
-                    }
-                    for q in group.items
-                ],
-                "totals": [
-                    {
-                        "assessment": a,
-                        "value": exam_total(learner, assessment_items[a["id"]]),
-                    }
-                    for a in group.assessments
-                ],
-            }
-        )
+        rows.append(student_row(learner, group, assessment_items))
     return rows
 
 
@@ -57,12 +34,45 @@ def setup_steps(group: Group, rows: list[dict]) -> list[dict]:
         {
             "anchor": "marks",
             "label": "الدرجات",
-            "complete": bool(group.items)
-            and bool(group.learners)
-            and all(
-                not r["missing"] for r in rows if r["learner"].status not in ("withdrawn", "denied")
-            ),
+            "complete": marks_complete(group, rows),
         },
         {"anchor": "submit", "label": "تقديم الشعبة للمنسق", "complete": group.submitted},
     ]
     return steps
+
+
+def student_row(learner, group: Group, assessment_items: dict) -> dict:
+    """Build one student's marks, suggested grade and once-per-question assessment totals."""
+    percentage, suggested_grade = automatic_grade(learner, group.items)
+    return {
+        "learner": learner,
+        "percentage": percentage,
+        "suggested_grade": suggested_grade,
+        "missing": not learner.has_marks_for(group.items),
+        "marks": [
+            {
+                "question": q,
+                "value": learner.marks.get(q.id),
+                "response": learner.responses.get(q.id, ""),
+            }
+            for q in group.items
+        ],
+        "totals": [
+            {
+                "assessment": a,
+                "value": exam_total(learner, assessment_items[a["id"]]),
+            }
+            for a in group.assessments
+        ],
+    }
+
+
+def marks_complete(group: Group, rows: list[dict]) -> bool:
+    """Complete marks require configured questions and students, excluding withdrawn/denied rows."""
+    return (
+        bool(group.items)
+        and bool(group.learners)
+        and all(
+            not r["missing"] for r in rows if r["learner"].status not in ("withdrawn", "denied")
+        )
+    )

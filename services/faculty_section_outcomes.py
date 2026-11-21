@@ -73,9 +73,7 @@ def write_balance(layout: SectionLayout) -> None:
         )
         for column, student in enumerate(layout.students, 4):
             col = letter(column)
-            expression = "0"
-            for boundary, score in (("0.2", 1), ("0.6", 2), ("0.7", 3), ("0.8", 4), ("0.9", 5)):
-                expression = f"IF({col}{mark_row}/$C{mark_row}>={boundary},{score},{expression})"
+            expression = balance_expression(col, mark_row)
             formula(layout.sheet, row, column, f'=IF({col}{mark_row}="","",{expression})')
 
 
@@ -103,37 +101,29 @@ def write_attainment(layout: SectionLayout) -> None:
         len(layout.outcomes) + 3,
         ["Exam", "Questions", None, *(o.code for o in layout.outcomes)],
     )
-    included = [
-        letter(c)
-        for c, s in enumerate(layout.students, 4)
-        if s.status not in {"withdrawn", "denied"}
-    ]
+    attainment_rows(layout)
+    attainment_average(layout)
+    chart_copy(
+        layout.source,
+        layout.sheet,
+        0,
+        layout.rows.attainment_header,
+        layout.rows.actual_row,
+        4,
+        len(layout.outcomes) + 3,
+        layout.rows.actual_row + 2,
+    )
+
+
+def attainment_rows(layout: SectionLayout) -> None:
+    """Populate each question's linked outcome contribution using included-student columns."""
+    included = included_columns(layout.students)
     for offset, item in enumerate(layout.items):
-        row, balance = (
-            layout.rows.attainment_header + offset + 1,
-            layout.rows.balance_header + offset + 1,
-        )
-        clone_row(
-            layout.source,
-            layout.sheet,
-            84,
-            row,
-            len(layout.outcomes) + 3,
-            [KINDS[layout.kinds[item.assessment_id]][1], item.number],
-        )
-        if included:
-            refs = ",".join(f"{col}{balance}" for col in included)
-            formula(
-                layout.sheet, row, 3, f'=IF(COUNT({refs})={len(included)},SUM({refs})/(5*$J$2),"")'
-            )
-        for column in range(4, len(layout.outcomes) + 4):
-            col = letter(column)
-            formula(
-                layout.sheet,
-                row,
-                column,
-                f"=IF({col}{layout.rows.mapping_header+offset+1},$C{row},0)",
-            )
+        attainment_row(layout, offset, included)
+
+
+def attainment_average(layout: SectionLayout) -> None:
+    """Write the faculty template's final outcome average row without changing its formula."""
     clone_row(
         layout.source,
         layout.sheet,
@@ -151,13 +141,48 @@ def write_attainment(layout: SectionLayout) -> None:
                 column,
                 f'=IFERROR(AVERAGEIF({col}{layout.rows.attainment_header+1}:{col}{layout.rows.actual_row-1},">0"),"")',
             )
-    chart_copy(
+
+
+def balance_expression(col: str, mark_row: int) -> str:
+    """Build the supplied faculty five-point nested formula in its original boundary order."""
+    expression = "0"
+    for boundary, score in (("0.2", 1), ("0.6", 2), ("0.7", 3), ("0.8", 4), ("0.9", 5)):
+        expression = f"IF({col}{mark_row}/$C{mark_row}>={boundary},{score},{expression})"
+    return expression
+
+
+def included_columns(students: tuple) -> list[str]:
+    """Select native worksheet columns for included students while retaining roster order."""
+    included = [
+        letter(c) for c, s in enumerate(students, 4) if s.status not in {"withdrawn", "denied"}
+    ]
+
+    return included
+
+
+def attainment_row(layout: SectionLayout, offset: int, included: list[str]) -> None:
+    """Write one question contribution and its outcome-link formulas without unused cells."""
+    item = layout.items[offset]
+    row, balance = (
+        layout.rows.attainment_header + offset + 1,
+        layout.rows.balance_header + offset + 1,
+    )
+    clone_row(
         layout.source,
         layout.sheet,
-        0,
-        layout.rows.attainment_header,
-        layout.rows.actual_row,
-        4,
+        84,
+        row,
         len(layout.outcomes) + 3,
-        layout.rows.actual_row + 2,
+        [KINDS[layout.kinds[item.assessment_id]][1], item.number],
     )
+    if included:
+        refs = ",".join(f"{col}{balance}" for col in included)
+        formula(layout.sheet, row, 3, f'=IF(COUNT({refs})={len(included)},SUM({refs})/(5*$J$2),"")')
+    for column in range(4, len(layout.outcomes) + 4):
+        col = letter(column)
+        formula(
+            layout.sheet,
+            row,
+            column,
+            f"=IF({col}{layout.rows.mapping_header+offset+1},$C{row},0)",
+        )

@@ -27,19 +27,7 @@ def matrix_rows(content: bytes, tab: str) -> list[tuple]:
         raise ValueError("Choose the faculty worksheet (for example, Sec 1).")
     if not content or len(content) > 2 * 1024 * 1024:
         raise ValueError("The Excel file is empty or larger than 2 MB.")
-    try:
-        with ZipFile(BytesIO(content)) as archive:
-            if sum(entry.file_size for entry in archive.infolist()) > 20 * 1024 * 1024:
-                raise ValueError("The expanded Excel file exceeds 20 MB.")
-        workbook = load_workbook(BytesIO(content), read_only=True, data_only=False)
-        try:
-            if tab not in workbook.sheetnames:
-                raise ValueError(f"Worksheet {tab} was not found.")
-            return list(workbook[tab].iter_rows(max_row=500, max_col=256, values_only=True))
-        finally:
-            workbook.close()
-    except (BadZipFile, XMLSyntaxError, InvalidFileException, KeyError, IndexError) as exc:
-        raise ValueError("Could not read the faculty Excel workbook.") from exc
+    return read_matrix(content, tab)
 
 
 @dataclass(frozen=True)
@@ -55,32 +43,9 @@ class FacultyMarkRow:
 
 def marked_rows(rows: list[tuple], tab: str) -> list[FacultyMarkRow]:
     """Read the bounded question table, retaining merged assessment labels."""
-    header = next(
-        (i for i, row in enumerate(rows) if row[:3] == ("الاختبار", "رقم السؤال", "درجة السؤال")),
-        None,
-    )
-    if header is None:
-        raise ValueError(f"{tab}: question marks table not found.")
-    columns = [
-        i
-        for i, value in enumerate(rows[header])
-        if i >= 3 and isinstance(value, str) and re.fullmatch(r"درجة الطالب\s*\d+", value.strip())
-    ]
-    result = []
-    assessment = ""
-    for line, row in enumerate(rows[header + 1 :], header + 2):
-        if row[0] == "المجموع":
-            break
-        if row[0]:
-            assessment = row[0]
-        entries = tuple((i, row[i]) for i in columns if row[i] not in (None, ""))
-        if entries:
-            result.append(FacultyMarkRow(line, assessment, row[1], row[2], entries))
-    else:
-        raise ValueError(f"{tab}: the end of the question marks table was not found.")
-    if not result:
-        raise ValueError(f"{tab}: no student marks were entered.")
-    return result
+    header = question_header(rows, tab)
+    columns = student_columns(rows[header])
+    return question_rows(rows[header + 1 :], (header + 2, columns), tab)
 
 
 def student_mapping(rows: list[FacultyMarkRow], numbers: str, tab: str) -> dict[int, str]:
@@ -113,7 +78,7 @@ def question_number(number: object) -> str:
 
 def question_index(group: Group) -> dict[tuple[str | None, str], list[Item]]:
     """Index once per import, retaining duplicate candidates for rejection."""
-    kinds = {assessment["id"]: assessment["kind"] for assessment in group.assessments}
+    kinds = group.assessment_kinds()
     result = {}
     for item in group.items:
         key = (kinds.get(item.assessment_id), question_number(item.number))
@@ -161,3 +126,65 @@ def faculty_marks(group: Group, content: bytes, tab: str, student_numbers: str) 
         for column, mark in numeric_entries(row, tab):
             result.append((mapping[column], question.id, mark))
     return result
+
+
+def question_header(rows: list[tuple], tab: str) -> int:
+    """Locate the faculty question-table header or report its absence."""
+    header = next(
+        (i for i, row in enumerate(rows) if row[:3] == ("الاختبار", "رقم السؤال", "درجة السؤال")),
+        None,
+    )
+    if header is None:
+        raise ValueError(f"{tab}: question marks table not found.")
+    return header
+
+
+def student_columns(header: tuple) -> list[int]:
+    """Recognize only native student-mark column headings after the metadata columns."""
+    return [
+        i
+        for i, value in enumerate(header)
+        if i >= 3 and isinstance(value, str) and re.fullmatch(r"درجة الطالب\s*\d+", value.strip())
+    ]
+
+
+def question_rows(rows: list[tuple], position: tuple, tab: str) -> list[FacultyMarkRow]:
+    """Carry merged assessment labels through populated rows until the required total row."""
+    first_line, columns = position
+    result = []
+    assessment = ""
+    for line, row in enumerate(rows, first_line):
+        if row[0] == "المجموع":
+            break
+        if row[0]:
+            assessment = row[0]
+        entries = populated_entries(row, columns)
+        if entries:
+            result.append(FacultyMarkRow(line, assessment, row[1], row[2], entries))
+    else:
+        raise ValueError(f"{tab}: the end of the question marks table was not found.")
+    if not result:
+        raise ValueError(f"{tab}: no student marks were entered.")
+    return result
+
+
+def populated_entries(row: tuple, columns: list[int]) -> tuple[tuple[int, object], ...]:
+    """Retain populated mark cells, including an explicit numeric zero."""
+    return tuple((i, row[i]) for i in columns if row[i] not in (None, ""))
+
+
+def read_matrix(content: bytes, tab: str) -> list[tuple]:
+    """Bound decompressed data and always close the selected faculty workbook."""
+    try:
+        with ZipFile(BytesIO(content)) as archive:
+            if sum(entry.file_size for entry in archive.infolist()) > 20 * 1024 * 1024:
+                raise ValueError("The expanded Excel file exceeds 20 MB.")
+        workbook = load_workbook(BytesIO(content), read_only=True, data_only=False)
+        try:
+            if tab not in workbook.sheetnames:
+                raise ValueError(f"Worksheet {tab} was not found.")
+            return list(workbook[tab].iter_rows(max_row=500, max_col=256, values_only=True))
+        finally:
+            workbook.close()
+    except (BadZipFile, XMLSyntaxError, InvalidFileException, KeyError, IndexError) as exc:
+        raise ValueError("Could not read the faculty Excel workbook.") from exc

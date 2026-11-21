@@ -4,6 +4,9 @@ from domain.revisions import require_revision
 from domain.questions import validate_question
 from domain.calculation import GRADES, auto_mark, automatic_grade
 from domain.mark_batches import changed_marks
+from domain.marking import mcq_rekey_specs
+from domain.grade_updates import planned_grades
+from domain.objects import GradeUpdate
 from domain.objects import Actor, AuditChange, AssessmentKind, Item, MarkSpec, QuestionSpec, Role
 from .base import BaseService
 
@@ -71,13 +74,8 @@ class TeachingService(BaseService):
                     spec.outcome_ids,
                     spec.answer_key,
                 )
-                for student in group.learners:
-                    if key in student.marks:
-                        response = student.responses[key]
-                        value = auto_mark(item, response)
-                        self._save_mark(
-                            actor, offering_id, MarkSpec(student.id, key, value, response)
-                        )
+                for mark in mcq_rekey_specs(group, item):
+                    self._save_mark(actor, offering_id, mark)
             self.update_automatic_grades(actor, offering_id, section_id)
             self.changed(offering_id, section_id)
             return key
@@ -132,36 +130,30 @@ class TeachingService(BaseService):
         ):
             group = self.group(snapshot, section_id)
             require_revision(group, expected_revision)
-            learners = {s.id: s for s in group.learners}
-            if not set(grades) <= learners.keys() or any(
-                g not in (*GRADES, "", "auto") for g in grades.values()
-            ):
-                raise ValueError("تقدير أو طالب غير صالح")
-            changed = False
-            for enrollment_id, grade in grades.items():
-                learner = learners[enrollment_id]
-                override = grade not in ("auto", "")
-                if not override:
-                    _, grade = automatic_grade(learner, group.items)
-                if grade == learner.letter_grade and override == learner.grade_override:
-                    continue
-                changed = True
-                old = self.repository.teaching.set_grade(enrollment_id, grade, override=override)
-                self.audit(
-                    actor,
-                    offering_id,
-                    AuditChange(
-                        "enrollment",
-                        enrollment_id,
-                        "grade_override",
-                        learner.grade_override,
-                        override,
-                    ),
-                )
-                self.audit(
-                    actor,
-                    offering_id,
-                    AuditChange("enrollment", enrollment_id, "letter_grade", old, grade),
-                )
-            if changed:
+            changes = planned_grades(group, grades)
+            for change in changes:
+                self._apply_grade(actor, offering_id, change)
+            if changes:
                 self.changed(offering_id, section_id)
+
+    def _apply_grade(self, actor: Actor, offering_id: int, change: GradeUpdate) -> None:
+        """Persist one reviewed grade and audit its numeric-letter and override decisions."""
+        learner = change.learner
+        enrollment_id, grade, override = learner.id, change.letter_grade, change.override
+        old = self.repository.teaching.set_grade(enrollment_id, grade, override=override)
+        self.audit(
+            actor,
+            offering_id,
+            AuditChange(
+                "enrollment",
+                enrollment_id,
+                "grade_override",
+                learner.grade_override,
+                override,
+            ),
+        )
+        self.audit(
+            actor,
+            offering_id,
+            AuditChange("enrollment", enrollment_id, "letter_grade", old, grade),
+        )

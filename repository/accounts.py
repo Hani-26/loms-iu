@@ -83,43 +83,10 @@ class AccountRepository:
         protect_administrator(self.get(actor_id), target, values["roles"], values["is_active"])
         # Lock affected live offerings so assignment edits and role edits cannot
         # race past each other's validation.
-        affected = (
-            CourseOffering.objects.filter(
-                Q(coordinator_id=user_id) | Q(sections__instructor_id=user_id),
-                trashed_at__isnull=True,
-            )
-            .exclude(report__state="approved")
-            .values_list("pk", flat=True)
-            .distinct()
-        )
-        offering_ids = list(affected)
-        list(CourseOffering.objects.select_for_update().filter(pk__in=offering_ids).order_by("pk"))
-        removed_roles = set(target.loms_role.values_list("role", flat=True)) - set(values["roles"])
-        deactivating = target.is_active and not values["is_active"]
-        losing_instructor = "instructor" in removed_roles or deactivating
-        losing_coordinator = "coordinator" in removed_roles or deactivating
-        stranded = CourseOffering.objects.filter(pk__in=offering_ids).filter(
-            Q(sections__instructor_id=user_id) if losing_instructor else Q(pk__in=[])
-        )
-        if losing_coordinator:
-            stranded = CourseOffering.objects.filter(pk__in=offering_ids).filter(
-                Q(pk__in=stranded.values("pk")) | Q(coordinator_id=user_id)
-            )
-        if stranded.exists():
-            raise ValueError(
-                "أعد تعيين المقررات والشعب غير المعتمدة قبل إزالة الدور أو تعطيل الحساب."
-            )
-
-        for name in ("username", "first_name", "last_name", "email", "is_active"):
-            setattr(target, name, values[name])
-        if values["password"]:
-            validate_password(values["password"], target)
-            target.set_password(values["password"])
-        target.full_clean()
-        target.save()
-        target.loms_role.exclude(role__in=values["roles"]).delete()
-        for role in values["roles"]:
-            UserRole.objects.get_or_create(user=target, role=role)
+        offering_ids = lock_staff_offerings(user_id)
+        validate_assignment_loss(target, values, offering_ids)
+        store_identity(target, values)
+        store_roles(target, values["roles"])
         return target
 
     @transaction.atomic
@@ -131,3 +98,55 @@ class AccountRepository:
         if confirmation != target.username:
             raise ValueError("Type the exact username to confirm deletion.")
         target.delete()
+
+
+def lock_staff_offerings(user_id: int) -> list[int]:
+    """Acquire affected unapproved offering locks after the already-held staff lock."""
+    affected = (
+        CourseOffering.objects.filter(
+            Q(coordinator_id=user_id) | Q(sections__instructor_id=user_id),
+            trashed_at__isnull=True,
+        )
+        .exclude(report__state="approved")
+        .values_list("pk", flat=True)
+        .distinct()
+    )
+    offering_ids = list(affected)
+    list(CourseOffering.objects.select_for_update().filter(pk__in=offering_ids).order_by("pk"))
+    return offering_ids
+
+
+def validate_assignment_loss(target, values: dict, offering_ids: list[int]) -> None:
+    """Reject role removal or deactivation that would strand current course staffing."""
+    user_id = target.pk
+    removed_roles = set(target.loms_role.values_list("role", flat=True)) - set(values["roles"])
+    deactivating = target.is_active and not values["is_active"]
+    losing_instructor = "instructor" in removed_roles or deactivating
+    losing_coordinator = "coordinator" in removed_roles or deactivating
+    stranded = CourseOffering.objects.filter(pk__in=offering_ids).filter(
+        Q(sections__instructor_id=user_id) if losing_instructor else Q(pk__in=[])
+    )
+    if losing_coordinator:
+        stranded = CourseOffering.objects.filter(pk__in=offering_ids).filter(
+            Q(pk__in=stranded.values("pk")) | Q(coordinator_id=user_id)
+        )
+    if stranded.exists():
+        raise ValueError("أعد تعيين المقررات والشعب غير المعتمدة قبل إزالة الدور أو تعطيل الحساب.")
+
+
+def store_identity(target, values: dict) -> None:
+    """Apply ordinary fields and validate an optional password before saving."""
+    for name in ("username", "first_name", "last_name", "email", "is_active"):
+        setattr(target, name, values[name])
+    if values["password"]:
+        validate_password(values["password"], target)
+        target.set_password(values["password"])
+    target.full_clean()
+    target.save()
+
+
+def store_roles(target, roles) -> None:
+    """Synchronize selected roles inside the existing account transaction."""
+    target.loms_role.exclude(role__in=roles).delete()
+    for role in roles:
+        UserRole.objects.get_or_create(user=target, role=role)

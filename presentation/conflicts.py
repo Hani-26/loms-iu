@@ -13,33 +13,7 @@ def section_conflict(request: HttpRequest, offering_id: int, section_id: int) ->
     data = ReportService().section(request.user.pk, offering_id, section_id)
     rows = []
     for learner in data["group"].learners:
-        for question in data["group"].items:
-            prefix = "response" if question.answer_key else "mark"
-            name = f"{prefix}_{learner.id}_{question.id}"
-            if name in request.POST:
-                current = (
-                    learner.responses.get(question.id, "")
-                    if question.answer_key
-                    else learner.marks.get(question.id)
-                )
-                rows.append(
-                    {
-                        "student": learner.number,
-                        "field": f"{question.assessment_id} · {question.number}",
-                        "saved": current,
-                        "proposed": request.POST[name],
-                    }
-                )
-        name = f"grade_{learner.id}"
-        if name in request.POST:
-            rows.append(
-                {
-                    "student": learner.number,
-                    "field": ui_text("التقدير"),
-                    "saved": learner.letter_grade,
-                    "proposed": request.POST[name],
-                }
-            )
+        rows.extend(student_conflicts(learner, data["group"].items, request.POST))
     return render(request, "section_conflict.html", {**data, "conflict_rows": rows}, status=409)
 
 
@@ -47,22 +21,60 @@ def editor_conflict(request: HttpRequest, offering_id: int, outcome_id: int | No
     """Retain proposed narrative/outcome text next to the current saved content."""
     data = ReportService().report(request.user.pk, offering_id)
     if outcome_id:
-        current = next(
-            (asdict(row) for row in data["snapshot"].objectives if row.id == outcome_id), {}
-        )
+        stored = data["snapshot"].outcome(outcome_id)
+        current = asdict(stored) if stored is not None else {}
         form = OutcomeForm(domains=data["domains"])
     else:
         current = data["snapshot"].narratives
         form = NarrativeForm()
+    rows = editor_rows(form, current, request.POST)
+    return render(
+        request, "editor_conflict.html", {"rows": rows, "reload_url": request.path}, status=409
+    )
+
+
+def student_conflicts(learner, items: tuple, post) -> list[dict]:
+    """Compare one student's submitted question fields and grade with current stored values."""
+    rows = []
+    for question in items:
+        prefix = "response" if question.answer_key else "mark"
+        name = f"{prefix}_{learner.id}_{question.id}"
+        if name in post:
+            current = (
+                learner.responses.get(question.id, "")
+                if question.answer_key
+                else learner.marks.get(question.id)
+            )
+            rows.append(
+                {
+                    "student": learner.number,
+                    "field": f"{question.assessment_id} · {question.number}",
+                    "saved": current,
+                    "proposed": post[name],
+                }
+            )
+    name = f"grade_{learner.id}"
+    if name in post:
+        rows.append(
+            {
+                "student": learner.number,
+                "field": ui_text("التقدير"),
+                "saved": learner.letter_grade,
+                "proposed": post[name],
+            }
+        )
+    return rows
+
+
+def editor_rows(form, current: dict, post) -> list[dict]:
+    """Retain the original translated field labels and omit the hidden identity field."""
     rows = [
         {
             "label": str(field.label),
             "saved": current.get(name, ""),
-            "proposed": request.POST.get(name, ""),
+            "proposed": post.get(name, ""),
         }
         for name, field in form.fields.items()
         if name != "id"
     ]
-    return render(
-        request, "editor_conflict.html", {"rows": rows, "reload_url": request.path}, status=409
-    )
+    return rows

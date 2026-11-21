@@ -7,6 +7,7 @@ from openpyxl import Workbook
 
 from django.contrib.auth.decorators import login_required
 from django.core import signing
+from .signed_previews import verified_preview
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
@@ -33,40 +34,7 @@ def marks_import(request: HttpRequest, offering_id: int, section_id: int) -> Htt
     editable(data["snapshot"])
     group = data["group"]
     if request.method == "GET" and request.GET.get("template") == "xlsx":
-        workbook = Workbook()
-        sheet = workbook.active
-        sheet.title = "Marks"
-        sheet.append(HEADERS)
-        for student in group.learners:
-            for item in group.items:
-                sheet.append((student.number, item.id, None))
-                sheet.cell(sheet.max_row, 1).data_type = "s"
-                sheet.cell(sheet.max_row, 3).number_format = "@"
-        guide = workbook.create_sheet("Questions")
-        guide.append(("question_id", "assessment_id", "question_number", "maximum", "type"))
-        for item in group.items:
-            guide.append(
-                (
-                    item.id,
-                    item.assessment_id,
-                    item.number,
-                    item.max_mark,
-                    "MCQ" if item.answer_key else "Manual",
-                )
-            )
-            guide.cell(guide.max_row, 3).data_type = "s"
-        for tab in (sheet, guide):
-            tab.freeze_panes = "A2"
-            for col in "ABCDE"[: tab.max_column]:
-                tab.column_dimensions[col].width = 23
-        buffer = BytesIO()
-        workbook.save(buffer)
-        response = HttpResponse(
-            buffer.getvalue(),
-            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        )
-        response["Content-Disposition"] = 'attachment; filename="loms-marks-template.xlsx"'
-        return response
+        return template_response(group)
     form = RosterForm(request.POST or None, request.FILES or None)
     changes, token, error = None, "", ""
     scope = [uid, offering_id, section_id]
@@ -74,31 +42,9 @@ def marks_import(request: HttpRequest, offering_id: int, section_id: int) -> Htt
     if request.method == "POST":
         try:
             if request.POST.get("action") == "confirm":
-                payload = signing.loads(request.POST.get("preview", ""), salt=SALT, max_age=1800)
-                if payload["scope"] != scope:
-                    raise signing.BadSignature()
-                service.confirm(uid, offering_id, section_id, payload["changes"])
-                messages.success(request, ui_text("تم الحفظ بنجاح"))
-                return redirect("section", offering_id=offering_id, section_id=section_id)
+                return confirm_preview(request, scope)
             if form.is_valid():
-                upload = form.cleaned_data["file"]
-                content = upload.read(FILE_LIMIT + 1)
-                tab = request.POST.get("faculty_tab", "").strip()
-                if tab:
-                    changes = service.preview_faculty(
-                        uid,
-                        offering_id,
-                        section_id,
-                        content,
-                        tab,
-                        request.POST.get("student_numbers", ""),
-                    )
-                else:
-                    changes = service.preview(uid, offering_id, section_id, upload.name, content)
-                if changes:
-                    token = signing.dumps(
-                        {"scope": scope, "changes": changes}, salt=SALT, compress=True
-                    )
+                changes, token = preview_upload(request, form, scope)
         except signing.BadSignature:
             error = error_text("المعاينة منتهية أو غير صالحة. أعد رفع الملف")
         except ValueError as exc:
@@ -108,3 +54,95 @@ def marks_import(request: HttpRequest, offering_id: int, section_id: int) -> Htt
         "marks_import.html",
         {**data, "form": form, "changes": changes, "token": token, "import_error": error},
     )
+
+
+def template_response(group) -> HttpResponse:
+    """Return an editable marks workbook for this already-authorized section."""
+    workbook = Workbook()
+    sheet = template_marks(workbook, group)
+    guide = template_questions(workbook, group)
+    for tab in (sheet, guide):
+        tab.freeze_panes = "A2"
+        for col in "ABCDE"[: tab.max_column]:
+            tab.column_dimensions[col].width = 23
+    buffer = BytesIO()
+    workbook.save(buffer)
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="loms-marks-template.xlsx"'
+    return response
+
+
+def confirm_preview(request: HttpRequest, scope: list) -> HttpResponse:
+    """Verify preview ownership and expiry, then reauthorize through the service."""
+    uid, offering_id, section_id = scope
+    service = MarksImportService()
+    payload = verified_preview(request.POST.get("preview", ""), scope, SALT)
+    service.confirm(uid, offering_id, section_id, payload["changes"])
+    messages.success(request, ui_text("تم الحفظ بنجاح"))
+    return redirect("section", offering_id=offering_id, section_id=section_id)
+
+
+def preview_upload(request: HttpRequest, form: RosterForm, scope: list) -> tuple:
+    """Adapt an ordinary or faculty upload into the existing preview pipeline."""
+    uid, offering_id, section_id = scope
+    service = MarksImportService()
+    token = ""
+    upload = form.cleaned_data["file"]
+    content = upload.read(FILE_LIMIT + 1)
+    tab = request.POST.get("faculty_tab", "").strip()
+    if tab:
+        changes = service.preview_faculty(
+            uid,
+            offering_id,
+            section_id,
+            content,
+            tab,
+            request.POST.get("student_numbers", ""),
+        )
+    else:
+        changes = service.preview(uid, offering_id, section_id, upload.name, content)
+    token = (
+        signing.dumps({"scope": scope, "changes": changes}, salt=SALT, compress=True)
+        if changes
+        else ""
+    )
+    return changes, token
+
+
+def template_marks(workbook: Workbook, group):
+    """Keep student identifiers as text and leave manual entry cells blank."""
+    sheet = workbook.active
+    sheet.title = "Marks"
+    sheet.append(HEADERS)
+    for student in group.learners:
+        template_student_marks(sheet, student, group.items)
+    return sheet
+
+
+def template_questions(workbook: Workbook, group):
+    """List question identifiers, maxima and marking types alongside the input sheet."""
+    guide = workbook.create_sheet("Questions")
+    guide.append(("question_id", "assessment_id", "question_number", "maximum", "type"))
+    for item in group.items:
+        guide.append(
+            (
+                item.id,
+                item.assessment_id,
+                item.number,
+                item.max_mark,
+                "MCQ" if item.answer_key else "Manual",
+            )
+        )
+        guide.cell(guide.max_row, 3).data_type = "s"
+    return guide
+
+
+def template_student_marks(sheet, student, items: tuple) -> None:
+    """Append editable blank cells while preserving textual IDs and explicit question identities."""
+    for item in items:
+        sheet.append((student.number, item.id, None))
+        sheet.cell(sheet.max_row, 1).data_type = "s"
+        sheet.cell(sheet.max_row, 3).number_format = "@"

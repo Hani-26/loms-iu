@@ -17,7 +17,12 @@ def authorize(actor: Actor, snapshot: Snapshot, section_id: int | None = None) -
     if actor.role == Role.COORDINATOR and snapshot.coordinator_id == actor.id:
         return
     if actor.role == Role.INSTRUCTOR:
-        groups = [g for g in snapshot.groups if g.instructor_id == actor.id]
-        if groups and (section_id is None or any(g.id == section_id for g in groups)):
+        if instructor_scope(actor, snapshot, section_id):
             return
     raise AccessDenied("لا يمكنك فتح هذا المقرر أو هذه الشعبة")
+
+
+def instructor_scope(actor: Actor, snapshot: Snapshot, section_id: int | None) -> bool:
+    """Require a teaching assignment and, when supplied, that exact section."""
+    groups = {g.id for g in snapshot.groups if g.instructor_id == actor.id}
+    return bool(groups) and (section_id is None or section_id in groups)

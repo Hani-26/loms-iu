@@ -357,3 +357,39 @@ These regressions remain visible rather than adjusting the analyzer.
 Performance evidence records full server HTTP rendering for 30 sections / 2,000
 students; network and browser rendering are excluded. Concurrent instrumented
 results are saved separately from the existing untraced baseline.
+
+## 2026-11-21 — Native average cyclomatic complexity below five
+
+The unmodified OODM CLI 2.0.1 reports **6.94 → 4.99**
+(unrounded after: 4.991624790619765). The target is the **average**, not a promise
+that every function is below five. Maximum: **34 → 14**; functions above ten:
+**89 → 32**. Overall mapped OODM score: **90/100**.
+
+Responsibility extraction increases the number of analyzed functions **406 → 597**.
+Summed CC therefore changes **2819 → 2980**; each function contributes a base one.
+The sum-minus-function-count diagnostic changes **2413 → 2383**. This is primarily
+redistribution into smaller, testable responsibilities plus limited removal of
+repeated scans/decisions. It is not a claim that the underlying business rules have
+been removed. No analyzer modifications, dummy functions, hidden lambda branches,
+quality-weight changes or source exclusions were used.
+
+The largest original routines are compared individually in
+`quality/COMPLEXITY_UNDER5_RESULTS.json`, which also retains all native metric rows,
+remaining hotspots and exact source-function counts. The native MI changes
+**42.7 → 41.9** and LCOM **0.98 → 1.06**; those remain open quality trade-offs.
+Style/readability improves **8.91 → 9.05**, CBO **4.00 → 3.69**. Existing requirement
+and use-case labels remain unchanged; 40/44 native matches and 43/44 passing
+regression-linked cases remain, with the professor workspace excluded as before.
+
+Verification: **259 PostgreSQL tests passed**; **249 SQLite tests passed**, with
+ten PostgreSQL-only skips; **95.9% line coverage**
+and **85.3% branch coverage**. One thousand seeded
+scenarios produced **20,062 identical before/after comparisons**, covering outcome
+levels, grade tables, automatic grades, ordered submission diagnostics,
+authorization decisions, marks previews/errors and question validation/errors.
+Baseline source hashes and Decimal precisions 6, 28 and 50 are recorded separately.
+Export golden fingerprints remain unchanged. The 30-section / 2,000-student
+PostgreSQL HTTP render takes **0.43–0.47 seconds**, with **19 queries**; the concurrent
+coverage-instrumented maximum is **5.33 seconds**. These timings exclude network
+latency and browser paint. Updated class/domain UML includes new domain operations,
+the pure import plan and grade command; PlantUML PNG/SVG output was visually checked.

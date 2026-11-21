@@ -26,6 +26,8 @@ def write_diagram(name: str, lines: Iterable[str]) -> None:
 def generate() -> None:
     """Regenerate the class diagram, domain diagram and API reference from one checkout."""
     domain_classes = list(declared_classes(ROOT / "domain/objects.py"))
+    domain_classes.extend(declared_classes(ROOT / "domain/mark_import.py"))
+    domain_classes.extend(declared_classes(ROOT / "domain/submission.py"))
     write_diagram("classes.puml", class_diagram(domain_classes))
     write_diagram("domain_objects.puml", domain_diagram(domain_classes))
     (ROOT / "docs/API_REFERENCE.md").write_text("\n".join(api_reference()), encoding="utf-8")

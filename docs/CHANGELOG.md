@@ -156,3 +156,14 @@ assessment questions once per section. Added pure batch-boundary regression test
 252 PostgreSQL tests pass; 1,000 before/after calculation scenarios match. Native
 MI improves from 40.5 to 42.7, lowest file 2.1 to 14.2; the overall goal remains open.
 No migrations, product fields or permissions were added.
+
+## 2026-11-21 — Average cyclomatic complexity below five
+
+Refactored existing validation, import, report, account/staffing, snapshot and
+rendering stages into cohesive functions, and centralized shared completeness,
+lookup, preview-binding and assessment-index rules. Native average CC is
+4.99 (previously 6.94); maximum 34 to 14; above-ten count
+89 to 32. Function count and summed-CC trade-offs are reported explicitly.
+259 PostgreSQL tests and 20,062 deterministic comparisons pass; line coverage
+95.9%. Existing export fingerprints pass. Regenerated
+class/domain diagrams and API reference. No schema or product-feature changes.

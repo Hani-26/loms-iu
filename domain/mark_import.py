@@ -37,6 +37,78 @@ def mark_change(student: Learner, item: Item, entry: str, line: int) -> dict | N
     old = student.marks.get(item.id)
     if old == value and student.responses.get(item.id, "") == response:
         return None
+    return mark_preview(student, item, (value, response, old))
+
+
+def inspect_marks(group: Group, rows: Iterable[Iterable[object]]) -> list[dict]:
+    """Validate the entire input before services can commit any of its changes."""
+    return MarkImportPlan(group).inspect(rows)
+
+
+def populated_rows(rows: Iterable[Iterable[object]]):
+    """Bound physical row scanning and retain original line numbers for nonblank rows."""
+    for line, raw in enumerate(rows, 2):
+        if line > 100001:
+            raise ValueError("ملف Excel كبير جداً بعد فك الضغط")
+        values = row_values(raw, line)
+        if values is None:
+            continue
+        yield line, values
+
+
+class MarkImportPlan:
+    """One-use preview state; source enrollments and marks are never mutated."""
+
+    _students: dict[str, Learner]
+    _questions: dict[str, Item]
+    _seen: set[tuple[str, str]]
+    _changes: list[dict]
+
+    def __init__(self, group: Group) -> None:
+        """Index the authorized section once for the entire uploaded file."""
+        self._students = {student.number: student for student in group.learners}
+        self._questions = {str(item.id): item for item in group.items}
+        self._seen = set()
+        self._changes = []
+
+    def inspect(self, rows: Iterable[Iterable[object]]) -> list[dict]:
+        """Validate the header and every physical row before returning the complete preview."""
+        rows = iter(rows)
+        if tuple(next(rows, ())) != HEADERS:
+            raise ValueError("رأس الملف المطلوب: student_number,question_id,mark_or_response")
+        for line, values in populated_rows(rows):
+            self.review(values, line)
+        return self._changes
+
+    def resolve(self, values: list[str], line: int) -> tuple[Learner, Item, str]:
+        """Resolve a unique local cell; even blank entries reserve their student/question pair."""
+        number, question_id, entry = values
+        student, item = self._students.get(number), self._questions.get(question_id)
+        pair = (number, question_id)
+        if not student or not item or pair in self._seen:
+            raise ValueError(
+                f"Row {line}: {number}, question {question_id} is duplicated "
+                "or outside this section."
+            )
+        self._seen.add(pair)
+        return student, item, entry
+
+    def review(self, values: list[str], line: int) -> None:
+        """Validate a populated value and retain only a meaningful mark/response change."""
+        student, item, entry = self.resolve(values, line)
+        if not entry:
+            return
+        if len(self._changes) >= ROW_LIMIT:
+            raise ValueError("الحد الأقصى 5000 صف في كل عملية استيراد")
+        change = mark_change(student, item, entry, line)
+        if change is not None:
+            self._changes.append(change)
+
+
+def mark_preview(student: Learner, item: Item, values: tuple) -> dict:
+    """Serialize the reviewed value together with all existing stale-preview metadata."""
+    value, response, old = values
+    number = student.number
     return {
         "student": number,
         "question": item.number,
@@ -50,38 +122,3 @@ def mark_change(student: Learner, item: Item, entry: str, line: int) -> dict | N
         "maximum": str(item.max_mark),
         "question_version": sha256(item.answer_key.encode()).hexdigest(),
     }
-
-
-def inspect_marks(group: Group, rows: Iterable[Iterable[object]]) -> list[dict]:
-    """Validate the entire input before services can commit any of its changes."""
-    rows = iter(rows)
-    if tuple(next(rows, ())) != HEADERS:
-        raise ValueError("رأس الملف المطلوب: student_number,question_id,mark_or_response")
-    students = {student.number: student for student in group.learners}
-    questions = {str(item.id): item for item in group.items}
-    seen = set()
-    changes = []
-    for line, raw in enumerate(rows, 2):
-        if line > 100001:
-            raise ValueError("ملف Excel كبير جداً بعد فك الضغط")
-        values = row_values(raw, line)
-        if values is None:
-            continue
-        number, question_id, entry = values
-        student, item = students.get(number), questions.get(question_id)
-        pair = (number, question_id)
-        if not student or not item or pair in seen:
-            raise ValueError(
-                f"Row {line}: {number}, question {question_id} is duplicated "
-                "or outside this section."
-            )
-        # Even an empty mark reserves its pair; duplicate blank rows are errors.
-        seen.add(pair)
-        if not entry:
-            continue
-        if len(changes) >= ROW_LIMIT:
-            raise ValueError("الحد الأقصى 5000 صف في كل عملية استيراد")
-        change = mark_change(student, item, entry, line)
-        if change is not None:
-            changes.append(change)
-    return changes

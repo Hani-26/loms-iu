@@ -187,6 +187,7 @@ class AccountService {
 class AssignmentService {
   +details(user_id: int, offering_id: int): dict
   +save(user_id: int, offering_id: int, coordinator_id: int, sections: dict[int, int]): None
+  -_audit_staffing(actor: Any, snapshot: Any, selection: tuple): None
 }
 BaseService <|-- AssignmentService
 class BaseService {
@@ -203,6 +204,7 @@ class BaseService {
 class BlackboardImportService {
   +preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any): Any
   +confirm_columns(user_id: Any, offering_id: Any, section_id: Any, preview: Any): Any
+  -_apply_import_marks(actor: Any, scope: tuple[int, int], marks: list[dict]): None
 }
 MarksImportService <|-- BlackboardImportService
 class CourseService {
@@ -223,6 +225,7 @@ class ReportConversionError {
 }
 class ExportService {
   +export(user_id: int, offering_id: int, format: str): bytes
+  -_export_context(user_id: int, offering_id: int, format: str): dict
 }
 ReportService <|-- ExportService
 class SectionRows {
@@ -317,6 +320,8 @@ class SetupReuseService {
   +plan(actor: Any, target: Any): Any
   +preview(user_id: Any, offering_id: Any): Any
   +copy(user_id: Any, offering_id: Any, source_id: Any): Any
+  -_copy_outcomes(actor: Any, target: Any, prior: Any): dict
+  -_copy_sections(actor: Any, target_sections: tuple, outcomes: dict): None
 }
 BaseService <|-- SetupReuseService
 class SubjectService {
@@ -330,6 +335,7 @@ class TeachingService {
   -_save_mark(actor: Actor, offering_id: int, spec: MarkSpec): None
   +save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...], expected_revision: str | None): None
   +save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str], expected_revision: str | None): None
+  -_apply_grade(actor: Actor, offering_id: int, change: GradeUpdate): None
 }
 BaseService <|-- TeachingService
 class TrashService {
@@ -500,6 +506,7 @@ class TrashRepository {
   +change(actor: Any): Any
   -_validate_undo(previous: TrashAction, locked: list[CourseOffering]): None
   -_record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None): None
+  -_validate_move(actor: Any, locked: list[CourseOffering], operation: tuple): None
 }
 }
 BaseService --> Repository : repository contract
@@ -518,6 +525,31 @@ DjangoRepository *-- TeachingRepository : teaching
 DjangoRepository *-- ReportRepository : reports
 DjangoRepository *-- RosterRepository : roster
 DjangoRepository *-- AuditRepository : audit
+package "Pure validation and grade commands" {
+class GradeUpdate {
+  +learner: Learner
+  +letter_grade: str
+  +override: bool
+}
+class MarkImportPlan {
+  -_students: dict[str, Learner]
+  -_questions: dict[str, Item]
+  -_seen: set[tuple[str, str]]
+  -_changes: list[dict]
+  +__init__(group: Group): None
+  +inspect(rows: Iterable[Iterable[object]]): list[dict]
+  +resolve(values: list[str], line: int): tuple[Learner, Item, str]
+  +review(values: list[str], line: int): None
+}
+class SubmissionIssue {
+  +message: str
+  +section_id: int | None
+  +outcome_id: int | None
+  +question_id: int | None
+  +learner_id: int | None
+  +destination: str
+}
+}
 package "Enumerations (domain.objects)" {
 enum Role {
   ADMINISTRATOR = administrator

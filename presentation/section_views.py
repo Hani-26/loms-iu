@@ -44,7 +44,8 @@ def question(
 ) -> HttpResponse:
     """FR11-12 create or replace links with a single atomic form."""
     data = ReportService().section(request.user.pk, offering_id, section_id)
-    initial = next((asdict(q) for q in data["group"].items if q.id == question_id), {})
+    item = data["group"].question(question_id)
+    initial = asdict(item) if item is not None else {}
     if question_id and not initial:
         raise ValueError("السؤال لا ينتمي إلى الشعبة")
     form = QuestionForm(
@@ -71,60 +72,12 @@ def section_action(
     request: HttpRequest, offering_id: int, section_id: int, action: str
 ) -> HttpResponse:
     """Adapt POST commands; direct or forged requests still pass service authorization."""
-    uid = request.user.pk
-    if action == "assessment":
-        form = AssessmentForm(request.POST)
-        if not form.is_valid():
-            raise ValueError(form.errors.as_text())
-        TeachingService().add_assessment(uid, offering_id, section_id, form.cleaned_data["kind"])
-    elif action == "import":
-        form = RosterForm(request.POST, request.FILES)
-        if not form.is_valid():
-            raise ValueError(form.errors.as_text())
-        upload = form.cleaned_data["file"]
-        ImportService().import_file(
-            uid, offering_id, section_id, upload.name, upload.read(8 * 1024 * 1024 + 1)
-        )
-    elif action == "marks":
-        marks = []
-        for key, value in request.POST.items():
-            if key.startswith("mark_") and value.strip():
-                _, enrollment_id, question_id = key.split("_")
-                marks.append(MarkSpec(int(enrollment_id), int(question_id), Decimal(value)))
-            elif key.startswith("response_"):
-                _, enrollment_id, question_id = key.split("_")
-                # Blank means unanswered; explicit zero is saved for MCQ.
-                marks.append(MarkSpec(int(enrollment_id), int(question_id), response=value))
-        try:
-            TeachingService().save_marks(
-                uid,
-                offering_id,
-                section_id,
-                tuple(marks),
-                expected_revision=request.POST.get("revision", ""),
-            )
-        except StaleEdit:
-            return section_conflict(request, offering_id, section_id)
-    elif action == "grades":
-        grades = {
-            int(key.removeprefix("grade_")): value
-            for key, value in request.POST.items()
-            if key.startswith("grade_")
-        }
-        try:
-            TeachingService().save_grades(
-                uid,
-                offering_id,
-                section_id,
-                grades,
-                expected_revision=request.POST.get("revision", ""),
-            )
-        except StaleEdit:
-            return section_conflict(request, offering_id, section_id)
-    elif action == "submit":
-        WorkflowService().submit_section(uid, offering_id, section_id)
-    else:
+    command = SECTION_COMMANDS.get(action)
+    if command is None:
         raise ValueError("عملية غير معروفة")
+    response = command(request, offering_id, section_id)
+    if response is not None:
+        return response
     messages.success(request, ui_text("تم الحفظ بنجاح"))
     return redirect("section", offering_id=offering_id, section_id=section_id)
 
@@ -171,7 +124,7 @@ def student_status(
     from domain.rules import editable
 
     editable(data["snapshot"])
-    student = next((row for row in data["group"].learners if row.id == enrollment_id), None)
+    student = data["group"].learner(enrollment_id)
     if student is None:
         raise ValueError("الطالب لا ينتمي إلى هذه الشعبة.")
     form = StudentStatusForm(
@@ -203,3 +156,89 @@ def student_status(
         {**data, "student": student, "form": form},
         status=status_code,
     )
+
+
+def command_assessment(request: HttpRequest, offering_id: int, section_id: int):
+    """Adapt the assessment command; the application service enforces scope and locks."""
+    uid = request.user.pk
+    form = AssessmentForm(request.POST)
+    if not form.is_valid():
+        raise ValueError(form.errors.as_text())
+    TeachingService().add_assessment(uid, offering_id, section_id, form.cleaned_data["kind"])
+
+
+def command_import(request: HttpRequest, offering_id: int, section_id: int):
+    """Adapt the import command; the application service enforces scope and locks."""
+    uid = request.user.pk
+    form = RosterForm(request.POST, request.FILES)
+    if not form.is_valid():
+        raise ValueError(form.errors.as_text())
+    upload = form.cleaned_data["file"]
+    ImportService().import_file(
+        uid, offering_id, section_id, upload.name, upload.read(8 * 1024 * 1024 + 1)
+    )
+
+
+def command_marks(request: HttpRequest, offering_id: int, section_id: int):
+    """Adapt the marks command; the application service enforces scope and locks."""
+    uid = request.user.pk
+    marks = parsed_marks(request.POST)
+    try:
+        TeachingService().save_marks(
+            uid,
+            offering_id,
+            section_id,
+            tuple(marks),
+            expected_revision=request.POST.get("revision", ""),
+        )
+    except StaleEdit:
+        return section_conflict(request, offering_id, section_id)
+
+
+def command_grades(request: HttpRequest, offering_id: int, section_id: int):
+    """Adapt the grades command; the application service enforces scope and locks."""
+    uid = request.user.pk
+    grades = {
+        int(key.removeprefix("grade_")): value
+        for key, value in request.POST.items()
+        if key.startswith("grade_")
+    }
+    try:
+        TeachingService().save_grades(
+            uid,
+            offering_id,
+            section_id,
+            grades,
+            expected_revision=request.POST.get("revision", ""),
+        )
+    except StaleEdit:
+        return section_conflict(request, offering_id, section_id)
+
+
+def command_submit(request: HttpRequest, offering_id: int, section_id: int):
+    """Adapt the submit command; the application service enforces scope and locks."""
+    uid = request.user.pk
+    WorkflowService().submit_section(uid, offering_id, section_id)
+
+
+SECTION_COMMANDS = {
+    "assessment": command_assessment,
+    "import": command_import,
+    "marks": command_marks,
+    "grades": command_grades,
+    "submit": command_submit,
+}
+
+
+def parsed_marks(post) -> list[MarkSpec]:
+    """Preserve blank manual marks and explicit unanswered MCQ responses."""
+    marks = []
+    for key, value in post.items():
+        if key.startswith("mark_") and value.strip():
+            _, enrollment_id, question_id = key.split("_")
+            marks.append(MarkSpec(int(enrollment_id), int(question_id), Decimal(value)))
+        elif key.startswith("response_"):
+            _, enrollment_id, question_id = key.split("_")
+            # Blank means unanswered; explicit zero is saved for MCQ.
+            marks.append(MarkSpec(int(enrollment_id), int(question_id), response=value))
+    return marks

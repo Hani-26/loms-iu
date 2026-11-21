@@ -48,6 +48,7 @@ class Learner {
   +marks: dict[int, Decimal]
   +responses: dict[int, str]
   +grade_override: bool
+  +has_marks_for(items: tuple[Item, ...]): bool
 }
 class Item {
   +id: int
@@ -65,6 +66,9 @@ class Group {
   +learners: tuple[Learner, ...]
   +items: tuple[Item, ...]
   +assessments: tuple[dict, ...]
+  +learner(enrollment_id: int): Learner | None
+  +question(question_id: int | None): Item | None
+  +assessment_kinds(): dict[int, str]
 }
 class Objective {
   +id: int
@@ -86,6 +90,8 @@ class Snapshot {
   +groups: tuple[Group, ...]
   +objectives: tuple[Objective, ...]
   +narratives: dict[str, str]
+  +outcome(outcome_id: int): Objective | None
+  +is_empty_draft(): bool
 }
 class Level {
   +actual: Decimal | None
@@ -123,6 +129,11 @@ class MarkSpec {
   +value: Decimal | None
   +response: str
 }
+class GradeUpdate {
+  +learner: Learner
+  +letter_grade: str
+  +override: bool
+}
 class AuditChange {
   +entity: str
   +entity_id: int
@@ -131,10 +142,31 @@ class AuditChange {
   +current: object
   +reason: str
 }
+class MarkImportPlan {
+  -_students: dict[str, Learner]
+  -_questions: dict[str, Item]
+  -_seen: set[tuple[str, str]]
+  -_changes: list[dict]
+  +__init__(group: Group): None
+  +inspect(rows: Iterable[Iterable[object]]): list[dict]
+  +resolve(values: list[str], line: int): tuple[Learner, Item, str]
+  +review(values: list[str], line: int): None
+}
+class SubmissionIssue {
+  +message: str
+  +section_id: int | None
+  +outcome_id: int | None
+  +question_id: int | None
+  +learner_id: int | None
+  +destination: str
+}
 Snapshot *-- Group
 Snapshot *-- Objective
 Group *-- Learner
 Group *-- Item
 OutcomeResult *-- Level
 OutcomeResult --> Objective
+GradeUpdate --> Learner
+MarkImportPlan o-- Learner
+MarkImportPlan o-- Item
 @enduml

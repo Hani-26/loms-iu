@@ -20,19 +20,7 @@ def module_reference(path: Path) -> Iterator[str]:
     for node in tree.body:
         if not isinstance(node, (ast.ClassDef, ast.FunctionDef)):
             continue
-        name = node.name if isinstance(node, ast.ClassDef) else signature(node)
-        yield from (
-            f"### `{name}`",
-            "",
-            ast.get_docstring(node) or "Django schema declaration.",
-            "",
-        )
-        if isinstance(node, ast.ClassDef):
-            for member in node.body:
-                if isinstance(member, ast.FunctionDef):
-                    description = ast.get_docstring(member) or "Inherited framework hook."
-                    yield f"- `{signature(member)}` — {description}"
-            yield ""
+        yield from declaration_reference(node)
 
 
 def api_reference() -> Iterator[str]:
@@ -47,3 +35,20 @@ def api_reference() -> Iterator[str]:
     for directory in ("domain", "repository", "services", "presentation", "config"):
         for path in sorted((ROOT / directory).glob("*.py")):
             yield from module_reference(path)
+
+
+def declaration_reference(node: ast.AST) -> Iterator[str]:
+    """Describe a declaration and, for a class, each documented operation."""
+    name = node.name if isinstance(node, ast.ClassDef) else signature(node)
+    yield from (
+        f"### `{name}`",
+        "",
+        ast.get_docstring(node) or "Django schema declaration.",
+        "",
+    )
+    if isinstance(node, ast.ClassDef):
+        for member in node.body:
+            if isinstance(member, ast.FunctionDef):
+                description = ast.get_docstring(member) or "Inherited framework hook."
+                yield f"- `{signature(member)}` — {description}"
+        yield ""

@@ -7,7 +7,7 @@ that passing referenced tests prove every path in a composite user workflow.
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from html import escape
 import json
 from pathlib import Path
@@ -49,24 +49,15 @@ def test_evidence(reference: dict, results: dict) -> dict:
 def use_case_results(cases: list[dict], results: dict) -> dict:
     """Require all referenced tests to pass; keep excluded use cases in the denominator."""
     rows = []
-    for case in cases:
-        tests = [test_evidence(reference, results) for reference in case["tests"]]
-        if case["status"] == "excluded":
-            status = "excluded"
-        else:
-            status = (
-                "passed" if tests and all(t["status"] == "passed" for t in tests) else "incomplete"
-            )
-        rows.append(
-            {"name": case["name"], "status": status, "sources": case["sources"], "tests": tests}
-        )
+    rows = [case_evidence(case, results) for case in cases]
+    counts = Counter(row["status"] for row in rows)
     return {
         "measure": "Use cases whose referenced regression tests all passed",
         "limitation": "A passed reference does not prove every branch or browser interaction.",
         "total": len(rows),
-        "passed_references": sum(row["status"] == "passed" for row in rows),
-        "excluded": sum(row["status"] == "excluded" for row in rows),
-        "incomplete": sum(row["status"] == "incomplete" for row in rows),
+        "passed_references": counts["passed"],
+        "excluded": counts["excluded"],
+        "incomplete": counts["incomplete"],
         "cases": rows,
     }
 
@@ -128,6 +119,16 @@ def main() -> None:
     )
     if report["incomplete"]:
         raise SystemExit(1)
+
+
+def case_evidence(case: dict, results: dict) -> dict:
+    """Keep excluded scope explicit and require all referenced parametrizations to pass."""
+    tests = [test_evidence(reference, results) for reference in case["tests"]]
+    if case["status"] == "excluded":
+        status = "excluded"
+    else:
+        status = "passed" if tests and all(t["status"] == "passed" for t in tests) else "incomplete"
+    return {"name": case["name"], "status": status, "sources": case["sources"], "tests": tests}
 
 
 if __name__ == "__main__":

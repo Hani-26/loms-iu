@@ -3,7 +3,11 @@
 from dataclasses import asdict
 from domain.revisions import require_content_revision
 from domain.objects import FACULTY_FIELDS, AuditChange, Objective, Role
-from domain.outcomes import validate_outcome_identity, validate_outcome_fields
+from domain.outcomes import (
+    validate_outcome_identity,
+    validate_outcome_fields,
+    structural_outcome_changed,
+)
 from .base import BaseService
 
 
@@ -13,20 +17,9 @@ class CourseService(BaseService):
     def add_domain(self, user_id: int, offering_id: int, names: dict[str, str]) -> str:
         """Coordinator can add a domain while editing an unlocked assigned offering."""
         with self.writing(user_id, offering_id, (Role.COORDINATOR,)):
-            if set(names) != {"name_ar", "name_en"} or any(
-                not isinstance(v, str) or not v.strip() or len(v.strip()) > 120
-                for v in names.values()
-            ):
-                raise ValueError(
-                    "Enter Arabic and English domain names (up to 120 characters each)."
-                )
+            validate_domain_names(names)
             names = {k: v.strip() for k, v in names.items()}
-            if any(
-                names["name_ar"].casefold() == d["name_ar"].casefold()
-                or names["name_en"].casefold() == d["name_en"].casefold()
-                for d in self.repository.outcomes.domains()
-            ):
-                raise ValueError("A domain with this Arabic or English name already exists.")
+            reject_duplicate_domain(names, self.repository.outcomes.domains())
             return self.repository.outcomes.add_domain(names)
 
     def save_outcome(
@@ -61,8 +54,7 @@ class CourseService(BaseService):
                     outcome.target,
                 ),
             )
-            structural = ("code", "statement", "domain", "program_code", "target")
-            if previous is None or any(previous[k] != values[k] for k in structural):
+            if structural_outcome_changed(previous, values):
                 self.changed(offering_id)
             else:
                 self.refresh(offering_id)
@@ -89,3 +81,21 @@ class CourseService(BaseService):
                     "narrative", {"text": value}, {"report_id": report_id, "kind": kind}
                 )
             self.refresh(offering_id)
+
+
+def validate_domain_names(names: dict[str, str]) -> None:
+    """Require the existing Arabic/English labels and their bounded nonblank values."""
+    if set(names) != {"name_ar", "name_en"} or any(
+        not isinstance(v, str) or not v.strip() or len(v.strip()) > 120 for v in names.values()
+    ):
+        raise ValueError("Enter Arabic and English domain names (up to 120 characters each).")
+
+
+def reject_duplicate_domain(names: dict[str, str], domains: list) -> None:
+    """Reject either translated label when it duplicates an existing domain ignoring case."""
+    if any(
+        names["name_ar"].casefold() == d["name_ar"].casefold()
+        or names["name_en"].casefold() == d["name_en"].casefold()
+        for d in domains
+    ):
+        raise ValueError("A domain with this Arabic or English name already exists.")

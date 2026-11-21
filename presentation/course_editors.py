@@ -21,31 +21,12 @@ from .http_errors import handled
 def outcome(request: HttpRequest, offering_id: int, outcome_id: int = 0) -> HttpResponse:
     """FR7 shared outcome editor, guarded by service on every save."""
     data = ReportService().report(request.user.pk, offering_id)
-    initial = next((asdict(o) for o in data["snapshot"].objectives if o.id == outcome_id), {})
-    if outcome_id and not initial:
-        raise ValueError("المخرج غير موجود في المقرر")
+    initial = outcome_initial(data["snapshot"], outcome_id)
     post = request.POST.copy() if request.method == "POST" else None
-    domain_error = ""
-    if post is not None and post.get("action") == "add_domain":
-        try:
-            post["domain"] = CourseService().add_domain(
-                request.user.pk,
-                offering_id,
-                {"name_ar": post.get("name_ar", ""), "name_en": post.get("name_en", "")},
-            )
-            data = ReportService().report(request.user.pk, offering_id)
-        except ValueError as exc:
-            domain_error = error_text(exc)
+    data, domain_error = apply_domain(request, data, post)
     form = OutcomeForm(post, initial=initial, domains=data["domains"])
     if request.method == "POST" and post.get("action") != "add_domain" and form.is_valid():
-        values = dict(form.cleaned_data)
-        values["id"] = outcome_id
-        CourseService().save_outcome(
-            request.user.pk,
-            offering_id,
-            Objective(**values),
-            expected_revision=request.POST.get("revision", "") if outcome_id else None,
-        )
+        save_outcome_form(request, form, (offering_id, outcome_id))
         return redirect("course", offering_id=offering_id)
     return render(
         request,
@@ -105,3 +86,42 @@ def improvement(request: HttpRequest, offering_id: int, outcome_id: int) -> Http
         messages.success(request, ui_text("تم الحفظ بنجاح"))
         return redirect("improvement", offering_id=offering_id, outcome_id=outcome_id)
     return render(request, "improvement.html", {**data, "form": form})
+
+
+def outcome_initial(snapshot, outcome_id: int) -> dict:
+    """Resolve the initial outcome strictly within the authorized offering."""
+    stored = snapshot.outcome(outcome_id)
+    initial = asdict(stored) if stored is not None else {}
+    if outcome_id and not initial:
+        raise ValueError("المخرج غير موجود في المقرر")
+    return initial
+
+
+def apply_domain(request: HttpRequest, data: dict, post) -> tuple:
+    """Create a requested domain and refresh choices without submitting the outcome."""
+    offering_id = data["snapshot"].id
+    domain_error = ""
+    if post is not None and post.get("action") == "add_domain":
+        try:
+            post["domain"] = CourseService().add_domain(
+                request.user.pk,
+                offering_id,
+                {"name_ar": post.get("name_ar", ""), "name_en": post.get("name_en", "")},
+            )
+            data = ReportService().report(request.user.pk, offering_id)
+        except ValueError as exc:
+            domain_error = error_text(exc)
+    return data, domain_error
+
+
+def save_outcome_form(request: HttpRequest, form: OutcomeForm, identity: tuple) -> None:
+    """Adapt the validated outcome and its revision to the existing atomic service."""
+    offering_id, outcome_id = identity
+    values = dict(form.cleaned_data)
+    values["id"] = outcome_id
+    CourseService().save_outcome(
+        request.user.pk,
+        offering_id,
+        Objective(**values),
+        expected_revision=request.POST.get("revision", "") if outcome_id else None,
+    )

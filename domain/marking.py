@@ -2,7 +2,9 @@
 
 from decimal import Decimal
 from .objects import Item, Learner
-from .decimal_math import half_up
+from .decimal_math import half_up, has_two_places
+from .objects import Group, MarkSpec
+from collections.abc import Iterator
 
 D = Decimal
 
@@ -13,7 +15,7 @@ def validate_mark(value: Decimal, maximum: Decimal) -> None:
         raise ValueError("الدرجة والقيمة القصوى يجب أن تكونا أعداداً صحيحة المعنى")
     if not D(0) <= value <= maximum:
         raise ValueError("الدرجة خارج النطاق: يجب أن تكون بين صفر والدرجة القصوى")
-    if value != half_up(value, 2) or maximum != half_up(maximum, 2):
+    if not has_two_places(value) or not has_two_places(maximum):
         raise ValueError("الدرجات تقبل منزلتين عشريتين فقط")
 
 
@@ -27,3 +29,11 @@ def auto_mark(item: Item, response: str) -> Decimal:
 def exam_total(learner: Learner, items: tuple[Item, ...]) -> Decimal:
     """Count each question once, regardless of outcome-link multiplicity (FR15)."""
     return sum((learner.marks.get(i, D(0)) for i in {q.id for q in items}), D(0))
+
+
+def mcq_rekey_specs(group: Group, item: Item) -> Iterator[MarkSpec]:
+    """Recalculate existing responses after an MCQ key or maximum changes."""
+    for student in group.learners:
+        if item.id in student.marks:
+            response = student.responses[item.id]
+            yield MarkSpec(student.id, item.id, auto_mark(item, response), response)

@@ -19,3 +19,8 @@ def student_percent(earned: Decimal, maximum: Decimal) -> Decimal:
         # Keep student ratios unrounded; section and course levels have separate rounding steps.
         context.prec = 50
         return earned / maximum * D(100)
+
+
+def has_two_places(value: Decimal) -> bool:
+    """Check supported mark/target precision after the caller has checked finiteness."""
+    return value == half_up(value, 2)

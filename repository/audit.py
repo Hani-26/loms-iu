@@ -30,22 +30,7 @@ class AuditRepository(AuditPort):
         )
         total = entries.count()
         rows = list(entries[:100])
-        ids = {}
-        for row in rows:
-            ids.setdefault(row.entity, set()).add(row.entity_id)
-        labels = {}
-        for item in m.Enrollment.objects.filter(pk__in=ids.get("enrollment", set())).select_related(
-            "student"
-        ):
-            labels[("enrollment", item.pk)] = item.student.number
-        for item in m.Question.objects.filter(pk__in=ids.get("question", set())).select_related(
-            "assessment"
-        ):
-            labels[("question", item.pk)] = f"{item.assessment.kind} · {item.number}"
-        for item in m.Outcome.objects.filter(pk__in=ids.get("outcome", set())):
-            labels[("outcome", item.pk)] = item.code
-        for item in m.Section.objects.filter(pk__in=ids.get("section", set())):
-            labels[("section", item.pk)] = item.number
+        labels = audit_labels(rows)
         return {
             "reopened": {
                 "time": reopened.time,
@@ -66,3 +51,30 @@ class AuditRepository(AuditPort):
                 for row in rows
             ],
         }
+
+
+def audit_labels(rows: list) -> dict:
+    """Resolve stable human-readable labels in four bounded entity queries."""
+    ids = audit_entity_ids(rows)
+    labels = {}
+    for item in m.Enrollment.objects.filter(pk__in=ids.get("enrollment", set())).select_related(
+        "student"
+    ):
+        labels[("enrollment", item.pk)] = item.student.number
+    for item in m.Question.objects.filter(pk__in=ids.get("question", set())).select_related(
+        "assessment"
+    ):
+        labels[("question", item.pk)] = f"{item.assessment.kind} · {item.number}"
+    for item in m.Outcome.objects.filter(pk__in=ids.get("outcome", set())):
+        labels[("outcome", item.pk)] = item.code
+    for item in m.Section.objects.filter(pk__in=ids.get("section", set())):
+        labels[("section", item.pk)] = item.number
+    return labels
+
+
+def audit_entity_ids(rows: list) -> dict[str, set[int]]:
+    """Deduplicate each entity's referenced identities before the bounded label queries."""
+    ids = {}
+    for row in rows:
+        ids.setdefault(row.entity, set()).add(row.entity_id)
+    return ids

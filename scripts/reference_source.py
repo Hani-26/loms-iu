@@ -50,14 +50,25 @@ def class_lines(node: ast.ClassDef) -> Iterator[str]:
     )
     yield f"{'enum' if enum else kind} {node.name} {{"
     for member in node.body:
-        if isinstance(member, ast.AnnAssign) and isinstance(member.target, ast.Name):
-            yield f"  +{member.target.id}: {ast.unparse(member.annotation)}"
-        elif enum and isinstance(member, ast.Assign):
-            yield f"  {member.targets[0].id} = {ast.literal_eval(member.value)}"
-        elif isinstance(member, ast.FunctionDef):
-            private = member.name.startswith("_") and member.name != "__init__"
-            yield f"  {'-' if private else '+'}{signature(member)}"
+        yield from member_lines(member, enum)
     yield "}"
+    yield from inheritance_lines(node)
+
+
+def member_lines(member: ast.AST, enum: bool) -> Iterator[str]:
+    """Render a field, enum value or operation using the existing UML visibility rules."""
+    if isinstance(member, ast.AnnAssign) and isinstance(member.target, ast.Name):
+        visibility = "-" if member.target.id.startswith("_") else "+"
+        yield f"  {visibility}{member.target.id}: {ast.unparse(member.annotation)}"
+    elif enum and isinstance(member, ast.Assign):
+        yield f"  {member.targets[0].id} = {ast.literal_eval(member.value)}"
+    elif isinstance(member, ast.FunctionDef):
+        private = member.name.startswith("_") and member.name != "__init__"
+        yield f"  {'-' if private else '+'}{signature(member)}"
+
+
+def inheritance_lines(node: ast.ClassDef) -> Iterator[str]:
+    """Distinguish repository realization from service inheritance."""
     for base in node.bases:
         if not isinstance(base, ast.Name):
             continue

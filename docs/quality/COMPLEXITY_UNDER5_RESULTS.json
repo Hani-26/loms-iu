@@ -1,0 +1,514 @@
+{
+  "date": "2026-11-21",
+  "baseline_commit": "f9a93a221b250c5e1c27f50f22e841c04326f60c",
+  "tool": "Unmodified OODM CLI 2.0.1",
+  "target": "Native average cyclomatic complexity below 5; original >5 wording interpreted in the initial progress update.",
+  "target_met": true,
+  "native_overall": 90,
+  "complexity": {
+    "average_before": 6.943349753694581,
+    "average_after": 4.991624790619765,
+    "maximum_before": 34,
+    "maximum_after": 14,
+    "above_10_before": 89,
+    "above_10_after": 32,
+    "functions_before": 406,
+    "functions_after": 597,
+    "summed_cc_before": 2819,
+    "summed_cc_after": 2980,
+    "decision_increment_proxy_before": 2413,
+    "decision_increment_proxy_after": 2383
+  },
+  "largest_original_functions": [
+    {
+      "function": "repository/provisioning.py#ProvisionRepository.seed",
+      "before": 34,
+      "after": 8
+    },
+    {
+      "function": "presentation/marks_import.py#marks_import",
+      "before": 32,
+      "after": 14
+    },
+    {
+      "function": "services/report_pdf.py#render_pdf_fallback",
+      "before": 32,
+      "after": 3
+    },
+    {
+      "function": "domain/questions.py#validate_question",
+      "before": 31,
+      "after": 1
+    },
+    {
+      "function": "services/outcome_explanation.py#section_breakdown",
+      "before": 31,
+      "after": 7
+    },
+    {
+      "function": "domain/outcome_levels.py#section_level",
+      "before": 29,
+      "after": 3
+    },
+    {
+      "function": "domain/submission.py#section_issues",
+      "before": 29,
+      "after": 5
+    },
+    {
+      "function": "services/reports.py#ReportService.report",
+      "before": 29,
+      "after": 5
+    },
+    {
+      "function": "scripts/reference_source.py#class_lines",
+      "before": 27,
+      "after": 10
+    },
+    {
+      "function": "services/faculty_workbook.py#marked_rows",
+      "before": 27,
+      "after": 1
+    },
+    {
+      "function": "domain/submission.py#submission_issues",
+      "before": 25,
+      "after": 5
+    },
+    {
+      "function": "presentation/accounts.py#edit_account",
+      "before": 25,
+      "after": 9
+    },
+    {
+      "function": "repository/snapshots.py#SnapshotRepository._load",
+      "before": 25,
+      "after": 9
+    },
+    {
+      "function": "repository/trash.py#TrashRepository.change",
+      "before": 25,
+      "after": 8
+    },
+    {
+      "function": "services/faculty_section_marks.py#write_cover",
+      "before": 25,
+      "after": 1
+    },
+    {
+      "function": "services/exporting.py#ExportService.export",
+      "before": 24,
+      "after": 9
+    },
+    {
+      "function": "domain/mark_import.py#inspect_marks",
+      "before": 23,
+      "after": 1
+    },
+    {
+      "function": "presentation/course_editors.py#outcome",
+      "before": 23,
+      "after": 10
+    },
+    {
+      "function": "presentation/section_views.py#section_action",
+      "before": 23,
+      "after": 5
+    },
+    {
+      "function": "scripts/postgres_backup.py#connection_environment",
+      "before": 23,
+      "after": 11
+    },
+    {
+      "function": "services/faculty_results.py#populate_outcomes",
+      "before": 23,
+      "after": 11
+    },
+    {
+      "function": "domain/mark_batches.py#changed_marks",
+      "before": 22,
+      "after": 7
+    },
+    {
+      "function": "presentation/submission_links.py#destination",
+      "before": 22,
+      "after": 12
+    },
+    {
+      "function": "repository/catalog.py#CatalogRepository.offerings",
+      "before": 22,
+      "after": 3
+    },
+    {
+      "function": "services/marks_import.py#spreadsheet_rows",
+      "before": 22,
+      "after": 8
+    },
+    {
+      "function": "services/reports.py#ReportService.dashboard",
+      "before": 22,
+      "after": 9
+    },
+    {
+      "function": "services/assignments.py#AssignmentService.save",
+      "before": 20,
+      "after": 6
+    },
+    {
+      "function": "services/report_evidence.py#course_mean",
+      "before": 20,
+      "after": 5
+    }
+  ],
+  "remaining_highest_functions": [
+    {
+      "qual": "marks_import",
+      "cc": 14,
+      "rel": "presentation/marks_import.py",
+      "line": 29
+    },
+    {
+      "qual": "TrashService.change",
+      "cc": 13,
+      "rel": "services/trash.py",
+      "line": 22
+    },
+    {
+      "qual": "mark_change",
+      "cc": 12,
+      "rel": "domain/mark_import.py",
+      "line": 23
+    },
+    {
+      "qual": "blackboard_import",
+      "cc": 12,
+      "rel": "presentation/blackboard.py",
+      "line": 56
+    },
+    {
+      "qual": "destination",
+      "cc": 12,
+      "rel": "presentation/submission_links.py",
+      "line": 17
+    },
+    {
+      "qual": "member_lines",
+      "cc": 12,
+      "rel": "scripts/reference_source.py",
+      "line": 58
+    },
+    {
+      "qual": "normalized_marks",
+      "cc": 11,
+      "rel": "domain/mark_batches.py",
+      "line": 8
+    },
+    {
+      "qual": "measurement_reason",
+      "cc": 11,
+      "rel": "domain/outcome_levels.py",
+      "line": 32
+    },
+    {
+      "qual": "assessment_issues",
+      "cc": 11,
+      "rel": "domain/submission.py",
+      "line": 20
+    },
+    {
+      "qual": "manage_accounts",
+      "cc": 11,
+      "rel": "presentation/accounts.py",
+      "line": 22
+    },
+    {
+      "qual": "assignments",
+      "cc": 11,
+      "rel": "presentation/assignments.py",
+      "line": 29
+    },
+    {
+      "qual": "column_form",
+      "cc": 11,
+      "rel": "presentation/blackboard.py",
+      "line": 29
+    },
+    {
+      "qual": "student_conflicts",
+      "cc": 11,
+      "rel": "presentation/conflicts.py",
+      "line": 36
+    },
+    {
+      "qual": "roster_import",
+      "cc": 11,
+      "rel": "presentation/roster_import.py",
+      "line": 21
+    },
+    {
+      "qual": "question",
+      "cc": 11,
+      "rel": "presentation/section_views.py",
+      "line": 42
+    },
+    {
+      "qual": "section_destination",
+      "cc": 11,
+      "rel": "presentation/submission_links.py",
+      "line": 29
+    },
+    {
+      "qual": "trash_action",
+      "cc": 11,
+      "rel": "presentation/trash_views.py",
+      "line": 31
+    },
+    {
+      "qual": "apply",
+      "cc": 11,
+      "rel": "presentation/static/section-ux.js",
+      "line": 50
+    },
+    {
+      "qual": "ProvisionRepository.user",
+      "cc": 11,
+      "rel": "repository/provisioning.py",
+      "line": 22
+    },
+    {
+      "qual": "seed_questions",
+      "cc": 11,
+      "rel": "repository/provisioning.py",
+      "line": 139
+    }
+  ],
+  "native_metrics": [
+    {
+      "id": 1,
+      "metric": "Coupling Between Objects (CBO)",
+      "dimension": "Reusability",
+      "value": 3.685185185185185,
+      "display": "3.69",
+      "better": "lower",
+      "source": "native",
+      "note": "avg per class; max 18 (BaseService)"
+    },
+    {
+      "id": 2,
+      "metric": "Lack of Cohesion in Methods (LCOM)",
+      "dimension": "Reusability",
+      "value": 1.0555555555555556,
+      "display": "1.06",
+      "better": "lower",
+      "source": "native",
+      "note": "CK definition; avg across 108 concrete classes (interfaces excluded); max 10 (OutcomePort)"
+    },
+    {
+      "id": 3,
+      "metric": "Reuse Index",
+      "dimension": "Reusability",
+      "value": 53.89926587301587,
+      "display": "53.90",
+      "better": "higher",
+      "source": "native (QMOOD)",
+      "note": "raw QMOOD; use --baseline old.json to normalize"
+    },
+    {
+      "id": 4,
+      "metric": "Maintainability Index (MI)",
+      "dimension": "Maintainability",
+      "value": 41.93860250806767,
+      "display": "41.9",
+      "better": "higher",
+      "source": "native",
+      "note": "0-100, mean of files; min 12.3"
+    },
+    {
+      "id": 5,
+      "metric": "Cyclomatic Complexity (CC)",
+      "dimension": "Maintainability",
+      "value": 4.991624790619765,
+      "display": "4.99",
+      "better": "lower",
+      "source": "native",
+      "note": "avg per function; max 14; 32 functions > 10"
+    },
+    {
+      "id": 6,
+      "metric": "Defect Density",
+      "dimension": "Maintainability",
+      "value": 0,
+      "display": "0.00 /KLOC",
+      "better": "lower",
+      "source": "native (proxy)",
+      "note": "0 security + 0 bug-pattern findings / 10597 SLOC"
+    },
+    {
+      "id": 7,
+      "metric": "Depth of Inheritance Tree (DIT)",
+      "dimension": "Extensibility",
+      "value": 0.7870370370370371,
+      "display": "0.79",
+      "better": "",
+      "source": "native",
+      "note": "avg per class; max 3 (BlackboardImportService)"
+    },
+    {
+      "id": 8,
+      "metric": "Number of Children (NOC)",
+      "dimension": "Extensibility",
+      "value": 0.3611111111111111,
+      "display": "0.36",
+      "better": "",
+      "source": "native",
+      "note": "avg per class; max 11 (ArabicForm)"
+    },
+    {
+      "id": 9,
+      "metric": "Polymorphism Factor (PF)",
+      "dimension": "Extensibility",
+      "value": 0.145,
+      "display": "0.145",
+      "better": "higher",
+      "source": "native (MOOD)",
+      "note": "overridden / (new methods x descendants), 0..1"
+    },
+    {
+      "id": 10,
+      "metric": "Structural Traceability (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 95.49839228295819,
+      "display": "95.5%",
+      "better": "higher",
+      "source": "diagram vs code",
+      "note": "classes 74/75, methods 164/166, relations 59/70; 34 code classes not in diagram"
+    },
+    {
+      "id": 11,
+      "metric": "Behavioral Fidelity (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 100,
+      "display": "100.0%",
+      "better": "higher",
+      "source": "diagram vs code",
+      "note": "13/13 messages verified; static check, order not verified"
+    },
+    {
+      "id": 12,
+      "metric": "Use Case Coverage (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 90.9090909090909,
+      "display": "90.9%",
+      "better": "higher",
+      "source": "usecases vs code",
+      "note": "40/44 use cases matched (name heuristic)"
+    },
+    {
+      "id": 13,
+      "metric": "Architectural Compliance (1-10)",
+      "dimension": "Design Quality",
+      "value": 10,
+      "display": "10.0/10",
+      "better": "higher",
+      "source": "rules",
+      "note": "0 violations in 117 cross-layer dependencies"
+    },
+    {
+      "id": 14,
+      "metric": "Security Issues Count (high)",
+      "dimension": "Reliability",
+      "value": 0,
+      "display": "0",
+      "better": "lower",
+      "source": "native",
+      "note": "0 medium (pattern rules; not a full audit)"
+    },
+    {
+      "id": 15,
+      "metric": "Test Coverage (%)",
+      "dimension": "Reliability",
+      "value": 95.87395148492405,
+      "display": "95.9%",
+      "better": "higher",
+      "source": "report: coverage.xml",
+      "note": "Cobertura report"
+    },
+    {
+      "id": 16,
+      "metric": "Style / Readability Score",
+      "dimension": "Maintainability",
+      "value": 9.046961325966851,
+      "display": "9.05/10",
+      "better": "higher",
+      "source": "native",
+      "note": "pylint-like formula; 147 convention, 7 refactor, 467 warning"
+    }
+  ],
+  "validation": {
+    "postgresql_passed": 259,
+    "sqlite_passed": 249,
+    "postgresql_only_skipped_on_sqlite": 10,
+    "line_coverage": 95.87,
+    "branch_coverage": 85.33,
+    "deterministic_equivalence": {
+      "baseline": "f9a93a221b250c5e1c27f50f22e841c04326f60c",
+      "seed": 20261121,
+      "scenarios": 1000,
+      "comparisons": 20062,
+      "source_sha256": {
+        "outcome_levels": "f053b78536d8e81f802b13e1abee51cc52a8729c33351b657e90d6b3b83f198f",
+        "grading": "7f8183639916a6e19581ce402a1d3fd63934bb26f6a0567429a56e4f701d09b1",
+        "marking": "622cae5f38005e94d5d9c8e6b9a55290e7e281362df9d69b4716c38fc625390c",
+        "submission": "32419422bcf8e52c79142e51ad87bf8f0b9ebdc01aee4774e3389f01407da722",
+        "mark_import": "9a6701af0ff1a5cab02ffc269a96774e450e6d8298391bc878987e22120d905d",
+        "questions": "bf97dbdf4c1dc62583fbc66ef703054d82f5b81e07641924e70d8d1e9cf343a6",
+        "permissions": "ab9072ec8e5a33702d4cfb0a3aaed17750e56fce5a7cd6e89d439b6af679bbd2"
+      },
+      "decimal_precisions": [
+        6,
+        28,
+        50
+      ],
+      "result": "identical",
+      "scope": [
+        "outcome levels/reasons",
+        "grade distributions",
+        "automatic grades",
+        "ordered submission diagnostics",
+        "role/section authorization",
+        "mark import previews/errors",
+        "question validation/errors"
+      ]
+    },
+    "export_fingerprints": "Existing complete normal/long PDF and six faculty Excel package fingerprints all passed; no golden files regenerated.",
+    "performance": {
+      "sections": 30,
+      "students": 2000,
+      "questions": 180,
+      "marks": 12000,
+      "database": "postgresql",
+      "seconds": [
+        0.4680605000030482,
+        0.4275051999866264,
+        0.4511046000116039
+      ],
+      "query_counts": [
+        19,
+        19,
+        19
+      ],
+      "budget_seconds": 10,
+      "scope": "Django test-client complete HTTP render; excludes network/browser paint"
+    },
+    "concurrent_maximum_report_seconds": 5.329011200010427
+  },
+  "scope": "Same native source discovery, test exclusion, metrics, weights and thresholds; all 44 use cases and 40 mapped symbols retained; original professor-workspace exclusion retained. No migrations or live data changes.",
+  "tradeoffs": [
+    "Function count increases from 406 to 597 as existing responsibilities become explicit named stages.",
+    "Summed CC increases from 2819 to 2980 because every additional function begins at one. Average reduction is not a claim that all business decisions disappeared.",
+    "Maximum complexity is 14 and 32 functions remain above ten; this is an average target, not a per-function ceiling.",
+    "Native maintainability index changes from 42.7 to 41.9 and LCOM from 0.98 to 1.06; these regressions are disclosed rather than changing scoring rules.",
+    "The native security-pattern result is not a security audit; security review remains deferred."
+  ]
+}

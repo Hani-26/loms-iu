@@ -17,43 +17,11 @@ class CatalogRepository(CatalogPort):
         roles = {actor["role"], *actor["additional_roles"]}
         if roles == {"quality_reviewer"}:
             rows = rows.filter(report__state="approved")
-        section_scope = Q()
-        if not roles.intersection({"administrator", "department_head", "quality_reviewer"}):
-            instructor_scope = (
-                Q(sections__instructor_id=actor["id"]) if "instructor" in roles else Q(pk__in=[])
-            )
-            coordinator_scope = (
-                Q(coordinator_id=actor["id"]) if "coordinator" in roles else Q(pk__in=[])
-            )
-            section_scope = instructor_scope | coordinator_scope
-            rows = rows.filter(section_scope)
-        filters = filters or {}
-        query = filters.get("q", "").strip()
-        if query:
-            rows = rows.filter(
-                Q(course_code__icontains=query)
-                | Q(
-                    report__narratives__kind="course_title",
-                    report__narratives__text__icontains=query,
-                )
-                | Q(sections__number__icontains=query)
-                | Q(sections__instructor__first_name__icontains=query)
-                | Q(sections__instructor__last_name__icontains=query)
-                | Q(sections__instructor__username__icontains=query)
-            )
-        for key in ("hijri_year", "semester"):
-            value = filters.get(key, "")
-            if value.isdigit():
-                rows = rows.filter(**{key: int(value)})
+        rows, section_scope = scoped_offerings(rows, actor, roles)
+        rows = filtered_offerings(rows, filters)
         # Count independently of search joins so searching by instructor does
         # not change the course's displayed total.
-        students = m.Enrollment.objects.filter(section__offering_id=OuterRef("pk"))
-        if not roles.intersection({"administrator", "department_head", "quality_reviewer"}):
-            if "instructor" in roles:
-                scope = Q(section__instructor_id=actor["id"])
-                if "coordinator" in roles:
-                    scope |= Q(section__offering__coordinator_id=actor["id"])
-                students = students.filter(scope)
+        students = scoped_students(actor, roles)
         student_count = (
             students.values("section__offering_id")
             .annotate(total=Count("student_id", distinct=True))
@@ -105,28 +73,7 @@ class CatalogRepository(CatalogPort):
             )
         )
         ids = [row["id"] for row in sections]
-        learners = {
-            row["section_id"]: row
-            for row in m.Enrollment.objects.filter(section_id__in=ids)
-            .values("section_id")
-            .annotate(
-                students=Count("id"),
-                included=Count("id", filter=~Q(status__in=["withdrawn", "denied"])),
-            )
-        }
-        questions = {
-            row["assessment__section_id"]: row["total"]
-            for row in m.Question.objects.filter(assessment__section_id__in=ids)
-            .values("assessment__section_id")
-            .annotate(total=Count("id"))
-        }
-        marks = {
-            row["enrollment__section_id"]: row["total"]
-            for row in m.Mark.objects.filter(enrollment__section_id__in=ids)
-            .exclude(enrollment__status__in=["withdrawn", "denied"])
-            .values("enrollment__section_id")
-            .annotate(total=Count("id"))
-        }
+        learners, questions, marks = dashboard_counts(ids)
         for row in sections:
             counts = learners.get(row["id"], {"students": 0, "included": 0})
             row.update(counts)
@@ -165,3 +112,80 @@ class CatalogRepository(CatalogPort):
             .first()
         )
         return dict(prior.outcomes.values_list("code", "actual")) if prior else {}
+
+
+def scoped_offerings(rows, actor: dict, roles: set) -> tuple:
+    """Apply staff scope to both the visible offering and its section-count annotation."""
+    section_scope = Q()
+    if not roles.intersection({"administrator", "department_head", "quality_reviewer"}):
+        instructor_scope = (
+            Q(sections__instructor_id=actor["id"]) if "instructor" in roles else Q(pk__in=[])
+        )
+        coordinator_scope = (
+            Q(coordinator_id=actor["id"]) if "coordinator" in roles else Q(pk__in=[])
+        )
+        section_scope = instructor_scope | coordinator_scope
+        rows = rows.filter(section_scope)
+    return rows, section_scope
+
+
+def filtered_offerings(rows, filters: dict | None):
+    """Apply course, instructor and academic-period filters without changing count scope."""
+    filters = filters or {}
+    query = filters.get("q", "").strip()
+    if query:
+        rows = rows.filter(
+            Q(course_code__icontains=query)
+            | Q(
+                report__narratives__kind="course_title",
+                report__narratives__text__icontains=query,
+            )
+            | Q(sections__number__icontains=query)
+            | Q(sections__instructor__first_name__icontains=query)
+            | Q(sections__instructor__last_name__icontains=query)
+            | Q(sections__instructor__username__icontains=query)
+        )
+    for key in ("hijri_year", "semester"):
+        value = filters.get(key, "")
+        if value.isdigit():
+            rows = rows.filter(**{key: int(value)})
+    return rows
+
+
+def scoped_students(actor: dict, roles: set):
+    """Count distinct students within the same whole-course or assigned-section scope."""
+    students = m.Enrollment.objects.filter(section__offering_id=OuterRef("pk"))
+    if not roles.intersection({"administrator", "department_head", "quality_reviewer"}):
+        if "instructor" in roles:
+            scope = Q(section__instructor_id=actor["id"])
+            if "coordinator" in roles:
+                scope |= Q(section__offering__coordinator_id=actor["id"])
+            students = students.filter(scope)
+    return students
+
+
+def dashboard_counts(ids: list[int]) -> tuple[dict, dict, dict]:
+    """Aggregate students, configured questions and saved included marks in three queries."""
+    learners = {
+        row["section_id"]: row
+        for row in m.Enrollment.objects.filter(section_id__in=ids)
+        .values("section_id")
+        .annotate(
+            students=Count("id"),
+            included=Count("id", filter=~Q(status__in=["withdrawn", "denied"])),
+        )
+    }
+    questions = {
+        row["assessment__section_id"]: row["total"]
+        for row in m.Question.objects.filter(assessment__section_id__in=ids)
+        .values("assessment__section_id")
+        .annotate(total=Count("id"))
+    }
+    marks = {
+        row["enrollment__section_id"]: row["total"]
+        for row in m.Mark.objects.filter(enrollment__section_id__in=ids)
+        .exclude(enrollment__status__in=["withdrawn", "denied"])
+        .values("enrollment__section_id")
+        .annotate(total=Count("id"))
+    }
+    return learners, questions, marks

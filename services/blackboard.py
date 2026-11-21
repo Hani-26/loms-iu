@@ -34,19 +34,7 @@ class BlackboardImportService(MarksImportService):
             group = self.group(snapshot, section_id)
             if fingerprint(group) != preview["revision"]:
                 raise ValueError("تغيرت بيانات الشعبة بعد المعاينة. أعد المعاينة.")
-            for change in preview["marks"]:
-                self._save_mark(
-                    actor,
-                    offering_id,
-                    MarkSpec(
-                        change["enrollment"],
-                        change["item"],
-                        Decimal(change["value"]),
-                        change["response"],
-                    ),
-                )
-            if preview["marks"]:
-                self.update_automatic_grades(actor, offering_id, section_id)
+            self._apply_import_marks(actor, (offering_id, section_id), preview["marks"])
             if preview["grades"]:
                 self.save_grades(
                     user_id,
@@ -56,3 +44,20 @@ class BlackboardImportService(MarksImportService):
                 )
             if preview["marks"] or preview["grades"]:
                 self.changed(offering_id, section_id)
+
+    def _apply_import_marks(self, actor, scope: tuple[int, int], marks: list[dict]) -> None:
+        """Apply the fingerprint-bound marks before updating imported explicit grades."""
+        offering_id, section_id = scope
+        for change in marks:
+            self._save_mark(
+                actor,
+                offering_id,
+                MarkSpec(
+                    change["enrollment"],
+                    change["item"],
+                    Decimal(change["value"]),
+                    change["response"],
+                ),
+            )
+        if marks:
+            self.update_automatic_grades(actor, offering_id, section_id)

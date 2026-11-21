@@ -31,21 +31,7 @@ class ImportService(BaseService):
             raise ValueError(
                 "Already enrolled in another section of this course: " + ", ".join(duplicates)
             )
-        current = {student.number: student for student in group.learners}
-        changes = []
-        for row in rows:
-            old = current.get(row["number"])
-            changes.append(
-                {
-                    **row,
-                    "previous": old.status if old else None,
-                    "action": (
-                        "add"
-                        if old is None
-                        else "unchanged" if old.status == row["status"] else "update"
-                    ),
-                }
-            )
+        changes = roster_changes(group, rows)
         return {
             "rows": rows,
             "changes": changes,
@@ -74,22 +60,10 @@ class ImportService(BaseService):
         changed = [entry for entry in changes if entry["action"] != "unchanged"]
         if not changed:
             return 0
-        rows = [{key: entry[key] for key in HEADERS} for entry in changed]
+        rows = roster_records(changed)
         self.repository.roster.import_roster(group.id, rows)
-        enrollments = {learner.number: learner.id for learner in group.learners}
-        for entry in changed:
-            if entry["action"] == "update":
-                self.audit(
-                    actor,
-                    offering_id,
-                    AuditChange(
-                        "enrollment",
-                        enrollments[entry["number"]],
-                        "status",
-                        entry["previous"],
-                        entry["status"],
-                    ),
-                )
+        for change in roster_status_audits(group, changed):
+            self.audit(actor, offering_id, change)
         self.update_automatic_grades(actor, offering_id, group.id)
         self.changed(offering_id, group.id)
         return len(changed)
@@ -136,7 +110,7 @@ class ImportService(BaseService):
         ) as (actor, snapshot):
             group = self.group(snapshot, section_id)
             require_revision(group, expected_revision)
-            student = next((row for row in group.learners if row.id == enrollment_id), None)
+            student = group.learner(enrollment_id)
             if student is None or status not in Status:
                 raise ValueError("طالب أو حالة غير صالحة.")
             if status == student.status:
@@ -149,3 +123,43 @@ class ImportService(BaseService):
             )
             self.update_automatic_grades(actor, offering_id, section_id)
             self.changed(offering_id, section_id)
+
+
+def roster_changes(group: Group, rows: list[dict]) -> list[dict]:
+    """Compare only status changes; shared identity conflicts are checked by the repository."""
+    current = {student.number: student for student in group.learners}
+    return [roster_change(row, current.get(row["number"])) for row in rows]
+
+
+def roster_status_audits(group: Group, changed: list[dict]) -> list[AuditChange]:
+    """Preserve prior statuses only for updated existing enrollments."""
+    audits = []
+    enrollments = {learner.number: learner.id for learner in group.learners}
+    for entry in changed:
+        if entry["action"] == "update":
+            audits.append(
+                AuditChange(
+                    "enrollment",
+                    enrollments[entry["number"]],
+                    "status",
+                    entry["previous"],
+                    entry["status"],
+                ),
+            )
+    return audits
+
+
+def roster_change(row: dict, old) -> dict:
+    """Describe one add, unchanged enrollment or status update using the original preview shape."""
+    return {
+        **row,
+        "previous": old.status if old else None,
+        "action": (
+            "add" if old is None else "unchanged" if old.status == row["status"] else "update"
+        ),
+    }
+
+
+def roster_records(changes: list[dict]) -> list[dict]:
+    """Strip preview metadata before passing the exact roster record contract to storage."""
+    return [{key: entry[key] for key in HEADERS} for entry in changes]

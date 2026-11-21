@@ -5,6 +5,7 @@ from dataclasses import asdict
 from domain.objects import Role
 from domain.rules import require_role
 from .reports import ReportService
+from .outcome_explanation import explained_outcome
 
 
 class ImprovementService(ReportService):
@@ -14,16 +15,7 @@ class ImprovementService(ReportService):
         """Return the current result, action and authorized prior action."""
         data = self.report(user_id, offering_id)
         require_role(data["actor"], Role.COORDINATOR, Role.HEAD, Role.REVIEWER, Role.ADMINISTRATOR)
-        result = next(
-            (
-                row["result"]
-                for row in data["outcome_rows"]
-                if row["result"].objective.id == outcome_id
-            ),
-            None,
-        )
-        if result is None:
-            raise ValueError("المخرج غير موجود في المقرر")
+        result = explained_outcome(data["outcome_rows"], outcome_id)
         snapshot = data["snapshot"]
         prior = self.repository.catalog.previous_setup_id(
             {
@@ -62,10 +54,11 @@ class ImprovementService(ReportService):
             )
             if result is None or result.achieved is not False:
                 raise ValueError("يمكن تسجيل إجراء تحسين لمخرج دون المستهدف فقط")
-            if (
-                not values["action"].strip()
-                or not values["owner"].strip()
-                or not values["follow_up"]
-            ):
-                raise ValueError("أكمل بيانات إجراء التحسين")
+            validate_action(values)
             self.repository.improvements.save_improvement_action(outcome_id, values)
+
+
+def validate_action(values: dict) -> None:
+    """Require the existing action, accountable owner and follow-up date."""
+    if not values["action"].strip() or not values["owner"].strip() or not values["follow_up"]:
+        raise ValueError("أكمل بيانات إجراء التحسين")

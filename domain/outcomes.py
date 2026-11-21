@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from .calculation import half_up
+from .decimal_math import has_two_places
 from .objects import Objective, Snapshot
 from .revisions import require_content_revision
 
@@ -20,7 +21,7 @@ def validate_outcome_identity(
     if not outcome.id:
         validate_new_outcome_code(snapshot, outcome)
         return
-    stored = next((row for row in snapshot.objectives if row.id == outcome.id), None)
+    stored = snapshot.outcome(outcome.id)
     require_content_revision(stored, expected_revision)
     if stored is None:
         raise ValueError("المخرج لا ينتمي إلى المقرر")
@@ -35,6 +36,12 @@ def validate_outcome_fields(outcome: Objective, domain_codes: set[str]) -> None:
     if (
         not outcome.target.is_finite()
         or not Decimal(0) <= outcome.target <= Decimal(100)
-        or half_up(outcome.target, 2) != outcome.target
+        or not has_two_places(outcome.target)
     ):
         raise ValueError("المستهدف يجب أن يكون بين صفر و١٠٠ بمنزلتين عشريتين كحد أقصى")
+
+
+def structural_outcome_changed(previous: dict | None, values: dict) -> bool:
+    """Definition/target changes invalidate sign-off; a comment-only edit merely refreshes it."""
+    structural = ("code", "statement", "domain", "program_code", "target")
+    return previous is None or any(previous[key] != values[key] for key in structural)

@@ -63,3 +63,11 @@ Blackboard scope — The mapped importer accepts numeric marks for manually mark
 - Student-status edits retain existing marks and manual grade overrides, following the existing roster import behavior. Automatic grades and included-student calculations follow the new status.
 - Old HTTP mark/grade forms without a revision are rejected with a comparison screen so pre-update pages cannot silently overwrite newer saves.
 - Initial PDF conversion and free-host wake-up time remain hosting/runtime limits. No hosting purchase or background-worker service was introduced.
+# 2026-11-21 — Complexity target wording
+
+The user requested continuing until cyclomatic complexity was `>5`. Because the
+existing average was already 6.94 and lower complexity is better, this was read as
+a target **below 5 for the native OODM average**, as stated in the initial progress
+update. This is a user-requested quality target and DESIGN DECISION, not a new SRS
+requirement. The maximum and remaining high-complexity functions are reported
+separately; an average below five does not mean every function is below five.

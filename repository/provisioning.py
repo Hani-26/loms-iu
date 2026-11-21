@@ -53,17 +53,7 @@ class ProvisionRepository:
             .filter(username__in=usernames)
             .order_by("pk")
         }
-        roles = set(
-            m.UserRole.objects.filter(user_id__in=[u.pk for u in users.values()]).values_list(
-                "user_id", "role"
-            )
-        )
-        required = [(values["coordinator"], "coordinator")]
-        required.extend((name, "instructor") for name in section_assignments.values())
-        for username, role in required:
-            user = users.get(username)
-            if user is None or not user.is_active or (user.pk, role) not in roles:
-                raise ValueError("اختر أعضاء هيئة تدريس نشطين بالأدوار المطلوبة.")
+        validate_staff(users, values["coordinator"], section_assignments)
         coordinator = users[values.pop("coordinator")]
         hijri_date = values.pop("hijri_date", "")
         offering = m.CourseOffering(coordinator=coordinator, **values)
@@ -87,108 +77,170 @@ class ProvisionRepository:
             course_code="3020 سنة", hijri_year=1447, semester=1, coordinator_id=users["coordinator"]
         )
         report = m.Report.objects.create(offering=offering, hijri_date="1447-09-15")
-        for kind, text in {
-            "results": "تظهر النتائج حاجة إلى زيادة التدريب على التطبيق.",
-            "recommendations": "تقديم أنشطة مراجعة مرتبطة بالمخرجات.",
-            "topics": "تمت تغطية جميع الموضوعات.",
-            "plan": "تطوير أسئلة التقييم ومراجعة أثرها في الفصل القادم.",
-        }.items():
-            m.NarrativeSection.objects.create(report=report, kind=kind, text=text)
-        objectives = []
+        seed_narratives(report)
         audits = []
-        for i, (domain, _) in enumerate(m.DOMAIN_CHOICES, 1):
-            outcome = m.Outcome.objects.create(
-                offering=offering,
-                code=f"{i}.1",
-                statement=f"تحليل وتطبيق مفاهيم المقرر في المجال {i}",
-                domain=domain,
-                program_code=f"P{i}",
-                target=Decimal(80),
-                measurement_comment="تدعم خطة التطوير رفع مستوى التحصيل في هذا المخرج.",
-            )
-            objectives.append(outcome)
-            audits.append(
-                m.AuditEntry(
-                    offering=offering,
-                    user_id=users["coordinator"],
-                    entity="outcome",
-                    entity_id=outcome.id,
-                    field="target",
-                    previous=None,
-                    current="80",
-                )
-            )
+        objectives = seed_outcomes(offering, users, audits)
         counter = 0
         for index in range(sections):
             section = m.Section.objects.create(
                 offering=offering, number=str(index + 1), instructor_id=users["instructor"]
             )
-            questions = []
-            for kind in ("midterm", "final"):
-                assessment = m.Assessment.objects.create(section=section, kind=kind)
-                for qi, outcome in enumerate(objectives):
-                    question = m.Question.objects.create(
-                        assessment=assessment, number=str(qi + 1), max_mark=Decimal(10)
-                    )
-                    linked = [outcome] if qi != 0 else objectives[:2]
-                    m.QuestionOutcomeLink.objects.bulk_create(
-                        [m.QuestionOutcomeLink(question=question, outcome=o) for o in linked]
-                    )
-                    questions.append(question)
-                    audits.append(
-                        m.AuditEntry(
-                            offering=offering,
-                            user_id=users["instructor"],
-                            entity="question",
-                            entity_id=question.id,
-                            field="links",
-                            previous=[],
-                            current=[o.id for o in linked],
-                        )
-                    )
+            questions = seed_questions(section, objectives, audits)
             count = students // sections + int(index < students % sections)
-            people = [
-                m.Student(
-                    number=f"DEMO-{counter + i + 1:05}", name=f"طالب تجريبي {counter + i + 1}"
-                )
-                for i in range(count)
-            ]
-            m.Student.objects.bulk_create(people)
-            enrollments = [
-                m.Enrollment(section=section, student=s, status="active", letter_grade="C")
-                for s in people
-            ]
-            m.Enrollment.objects.bulk_create(enrollments)
-            marks = [
-                m.Mark(enrollment=e, question=q, value=Decimal(6 + ((counter + i) % 3)))
-                for i, e in enumerate(enrollments)
-                for q in questions
-            ]
-            m.Mark.objects.bulk_create(marks)
-            audits.extend(
-                m.AuditEntry(
-                    offering=offering,
-                    user_id=users["instructor"],
-                    entity="enrollment",
-                    entity_id=e.id,
-                    field="letter_grade",
-                    previous="",
-                    current="C",
-                )
-                for e in enrollments
-            )
-            audits.extend(
-                m.AuditEntry(
-                    offering=offering,
-                    user_id=users["instructor"],
-                    entity="mark",
-                    entity_id=mark.id,
-                    field="value",
-                    previous=None,
-                    current=str(mark.value),
-                )
-                for mark in marks
-            )
+            enrollments = seed_enrollments(section, count, counter)
+            marks = seed_marks(enrollments, questions, counter)
+            audits.extend(seed_grade_audits(section, enrollments))
+            audits.extend(seed_mark_audits(section, marks))
             counter += count
         m.AuditEntry.objects.bulk_create(audits, batch_size=500)
         return offering.id
+
+
+def seed_narratives(report: m.Report) -> None:
+    """Populate the same four report narratives for deterministic fixture output."""
+    for kind, text in {
+        "results": "تظهر النتائج حاجة إلى زيادة التدريب على التطبيق.",
+        "recommendations": "تقديم أنشطة مراجعة مرتبطة بالمخرجات.",
+        "topics": "تمت تغطية جميع الموضوعات.",
+        "plan": "تطوير أسئلة التقييم ومراجعة أثرها في الفصل القادم.",
+    }.items():
+        m.NarrativeSection.objects.create(report=report, kind=kind, text=text)
+
+
+def seed_outcomes(offering: m.CourseOffering, users: dict, audits: list) -> list:
+    """Create the three shared outcomes and their initial target audit records."""
+    objectives = []
+    audits = []
+    for i, (domain, _) in enumerate(m.DOMAIN_CHOICES, 1):
+        outcome = m.Outcome.objects.create(
+            offering=offering,
+            code=f"{i}.1",
+            statement=f"تحليل وتطبيق مفاهيم المقرر في المجال {i}",
+            domain=domain,
+            program_code=f"P{i}",
+            target=Decimal(80),
+            measurement_comment="تدعم خطة التطوير رفع مستوى التحصيل في هذا المخرج.",
+        )
+        objectives.append(outcome)
+        audits.append(
+            m.AuditEntry(
+                offering=offering,
+                user_id=users["coordinator"],
+                entity="outcome",
+                entity_id=outcome.id,
+                field="target",
+                previous=None,
+                current="80",
+            )
+        )
+    return objectives
+
+
+def seed_questions(section: m.Section, objectives: list, audits: list) -> list:
+    """Create the two required examinations and their audited many-to-many links."""
+    offering = section.offering
+    instructor_id = section.instructor_id
+    questions = []
+    for kind in ("midterm", "final"):
+        assessment = m.Assessment.objects.create(section=section, kind=kind)
+        for qi, outcome in enumerate(objectives):
+            question = m.Question.objects.create(
+                assessment=assessment, number=str(qi + 1), max_mark=Decimal(10)
+            )
+            linked = [outcome] if qi != 0 else objectives[:2]
+            m.QuestionOutcomeLink.objects.bulk_create(
+                [m.QuestionOutcomeLink(question=question, outcome=o) for o in linked]
+            )
+            questions.append(question)
+            audits.append(
+                m.AuditEntry(
+                    offering=offering,
+                    user_id=instructor_id,
+                    entity="question",
+                    entity_id=question.id,
+                    field="links",
+                    previous=[],
+                    current=[o.id for o in linked],
+                )
+            )
+    return questions
+
+
+def seed_enrollments(section: m.Section, count: int, counter: int) -> list:
+    """Bulk-create sequential fictional identities and their active enrollments."""
+    people = [
+        m.Student(number=f"DEMO-{counter + i + 1:05}", name=f"طالب تجريبي {counter + i + 1}")
+        for i in range(count)
+    ]
+    m.Student.objects.bulk_create(people)
+    enrollments = [
+        m.Enrollment(section=section, student=s, status="active", letter_grade="C") for s in people
+    ]
+    m.Enrollment.objects.bulk_create(enrollments)
+    return enrollments
+
+
+def seed_marks(enrollments: list, questions: list, counter: int) -> list:
+    """Bulk-create reproducible marks without changing numeric or creation order."""
+    marks = [
+        m.Mark(enrollment=e, question=q, value=Decimal(6 + ((counter + i) % 3)))
+        for i, e in enumerate(enrollments)
+        for q in questions
+    ]
+    m.Mark.objects.bulk_create(marks)
+    return marks
+
+
+def seed_grade_audits(section: m.Section, enrollments: list) -> list:
+    """Record the initial letter grade for every fictional enrollment."""
+    offering = section.offering
+    instructor_id = section.instructor_id
+    audits = []
+    audits.extend(
+        m.AuditEntry(
+            offering=offering,
+            user_id=instructor_id,
+            entity="enrollment",
+            entity_id=e.id,
+            field="letter_grade",
+            previous="",
+            current="C",
+        )
+        for e in enrollments
+    )
+    return audits
+
+
+def seed_mark_audits(section: m.Section, marks: list) -> list:
+    """Record every fictional numeric mark for the existing retention/audit tests."""
+    offering = section.offering
+    instructor_id = section.instructor_id
+    audits = []
+    audits.extend(
+        m.AuditEntry(
+            offering=offering,
+            user_id=instructor_id,
+            entity="mark",
+            entity_id=mark.id,
+            field="value",
+            previous=None,
+            current=str(mark.value),
+        )
+        for mark in marks
+    )
+    return audits
+
+
+def validate_staff(users: dict, coordinator: str, section_assignments: dict) -> None:
+    """Require active, correctly assigned roles after staff locks have been acquired."""
+    roles = set(
+        m.UserRole.objects.filter(user_id__in=[u.pk for u in users.values()]).values_list(
+            "user_id", "role"
+        )
+    )
+    required = [(coordinator, "coordinator")]
+    required.extend((name, "instructor") for name in section_assignments.values())
+    for username, role in required:
+        user = users.get(username)
+        if user is None or not user.is_active or (user.pk, role) not in roles:
+            raise ValueError("اختر أعضاء هيئة تدريس نشطين بالأدوار المطلوبة.")

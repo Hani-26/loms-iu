@@ -27,22 +27,7 @@ def spreadsheet_rows(filename: str, content: bytes):
         if suffix == ".csv":
             yield from csv.reader(StringIO(content.decode("utf-8-sig")), strict=True)
         elif suffix == ".xlsx":
-            with ZipFile(BytesIO(content)) as archive:
-                if sum(entry.file_size for entry in archive.infolist()) > 20 * 1024 * 1024:
-                    raise ValueError("ملف Excel كبير جداً بعد فك الضغط")
-            workbook = load_workbook(BytesIO(content), read_only=True, data_only=False)
-            try:
-                for number, row in enumerate(
-                    workbook.worksheets[0].iter_rows(min_col=1, max_col=4), 1
-                ):
-                    if any(cell.data_type in {"f", "e"} for cell in row):
-                        raise ValueError(
-                            f"Row {number}: formulas and spreadsheet errors are not accepted."
-                        )
-                    values = tuple(cell.value for cell in row)
-                    yield values if values[-1] is not None else values[:3]
-            finally:
-                workbook.close()
+            yield from excel_mark_rows(content)
         else:
             raise ValueError("اختر ملف CSV أو XLSX")
     except (
@@ -115,3 +100,24 @@ class MarksImportService(TeachingService):
             if current:
                 self.update_automatic_grades(actor, offering_id, section_id)
                 self.changed(offering_id, section_id)
+
+
+def excel_mark_rows(content: bytes):
+    """Read four bounded columns while guaranteeing workbook closure on parser failure."""
+    with ZipFile(BytesIO(content)) as archive:
+        if sum(entry.file_size for entry in archive.infolist()) > 20 * 1024 * 1024:
+            raise ValueError("ملف Excel كبير جداً بعد فك الضغط")
+    workbook = load_workbook(BytesIO(content), read_only=True, data_only=False)
+    try:
+        for number, row in enumerate(workbook.worksheets[0].iter_rows(min_col=1, max_col=4), 1):
+            yield mark_cell_values(row, number)
+    finally:
+        workbook.close()
+
+
+def mark_cell_values(row, number: int) -> tuple:
+    """Reject formula/error cells before trimming only the unused fourth column."""
+    if any(cell.data_type in {"f", "e"} for cell in row):
+        raise ValueError(f"Row {number}: formulas and spreadsheet errors are not accepted.")
+    values = tuple(cell.value for cell in row)
+    return values if values[-1] is not None else values[:3]

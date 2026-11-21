@@ -22,17 +22,7 @@ def index(request: HttpRequest) -> HttpResponse:
     filters = {key: request.GET.get(key, "").strip() for key in ("q", "hijri_year", "semester")}
     offerings = service.offerings(request.user.pk, filters)
     dashboard = service.dashboard(request.user.pk) if actor.has_role("instructor") else {}
-    if dashboard and any(filters.values()):
-        allowed = {row["id"] for row in offerings}
-        dashboard["dashboard_sections"] = [
-            row for row in dashboard["dashboard_sections"] if row["offering_id"] in allowed
-        ]
-        dashboard["dashboard_students"] = sum(
-            row["students"] for row in dashboard["dashboard_sections"]
-        )
-        dashboard["dashboard_missing"] = sum(
-            row["missing_marks"] for row in dashboard["dashboard_sections"]
-        )
+    filter_dashboard(dashboard, offerings, filters)
     return render(
         request,
         "index.html",
@@ -60,10 +50,7 @@ def course(request: HttpRequest, offering_id: int) -> HttpResponse:
     data["reopen_form"] = ReopenForm()
     snapshot = data["snapshot"]
     data["can_reuse_setup"] = (
-        data["actor"].role in {"coordinator", "administrator"}
-        and snapshot.state == "draft"
-        and not snapshot.objectives
-        and not any(group.assessments for group in snapshot.groups)
+        data["actor"].role in {"coordinator", "administrator"} and snapshot.is_empty_draft()
     )
     return render(request, "course.html", data)
 
@@ -74,3 +61,23 @@ def outcome_explanation(request: HttpRequest, offering_id: int, outcome_id: int)
     """Show the evidence behind one result without editing course data."""
     data = OutcomeExplanationService().explain(request.user.pk, offering_id, outcome_id)
     return render(request, "outcome_explanation.html", data)
+
+
+def filter_dashboard(dashboard: dict, offerings: list, filters: dict) -> None:
+    """Keep dashboard counts consistent with the already-authorized filtered course list."""
+    if dashboard and any(filters.values()):
+        allowed = {row["id"] for row in offerings}
+        dashboard["dashboard_sections"] = [
+            row for row in dashboard["dashboard_sections"] if row["offering_id"] in allowed
+        ]
+        summarize_dashboard(dashboard)
+
+
+def summarize_dashboard(dashboard: dict) -> None:
+    """Recompute the visible instructor totals after course filtering."""
+    dashboard["dashboard_students"] = sum(
+        row["students"] for row in dashboard["dashboard_sections"]
+    )
+    dashboard["dashboard_missing"] = sum(
+        row["missing_marks"] for row in dashboard["dashboard_sections"]
+    )

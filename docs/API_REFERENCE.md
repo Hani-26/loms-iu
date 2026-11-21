@@ -50,6 +50,10 @@ Round ties away from zero, independent of caller Decimal context.
 
 Calculate the unrounded share of available marks for one student.
 
+### `has_two_places(value: Decimal): bool`
+
+Check supported mark/target precision after the caller has checked finiteness.
+
 ## `domain/errors.py`
 
 Shared domain exception identities across permission and workflow rules.
@@ -64,6 +68,22 @@ The caller is not authorized for this operation.
 User-correctable domain or workflow error.
 
 
+## `domain/grade_updates.py`
+
+Pure preparation of final-grade overrides and automatic-grade restoration.
+
+### `planned_grades(group: Group, grades: dict[int, str]): list[GradeUpdate]`
+
+Validate all grade choices before exposing any updates to the write service.
+
+### `grade_update(learner: Learner, items: tuple[Item, ...], grade: str): GradeUpdate | None`
+
+Resolve an automatic/explicit choice and omit an unchanged saved decision.
+
+### `validate_grade_choices(learners: dict, grades: dict[int, str]): None`
+
+Require local enrollment IDs and either an allowed letter grade or automatic choice.
+
 ## `domain/grading.py`
 
 Grade distributions and automatic letter-grade suggestions (DR3–4).
@@ -76,9 +96,41 @@ DR3-4: active graded students finished; every roster student started.
 
 Suggest a grade for active students once all configured questions have marks.
 
+### `complete_percentage(learner: Learner, items: tuple[Item, ...]): Decimal | None`
+
+Measure an active student's complete configured marks before suggesting a grade.
+
+### `suggested_letter(percentage: Decimal): str`
+
+Select the first descending cutoff without rounding the student's percentage.
+
+### `grade_population(learners: tuple[Learner, ...]): tuple`
+
+Count started statuses and active finished grades once for the DR3/DR4 populations.
+
+### `distribution_row(label: str, population: tuple[int, int], totals: dict): GradeRow`
+
+Apply the denominator and precision specified for this grade or status label.
+
+### `is_finished(learner: Learner): bool`
+
+DR3 finished population: active enrollment with a recognized final letter grade.
+
 ## `domain/mark_batches.py`
 
 Validate and normalize a whole mark command before any storage changes.
+
+### `normalized_marks(group: Group, marks: tuple[MarkSpec, ...]): list[MarkSpec]`
+
+Validate every cell identity before normalizing its numeric value.
+
+### `normalized_mark(item: Item, mark: MarkSpec): MarkSpec`
+
+Apply MCQ marking or require a valid manual value for this question.
+
+### `mark_changed(learner: Learner, mark: MarkSpec): bool`
+
+A changed MCQ response remains significant even when its score is unchanged.
 
 ### `changed_marks(group: Group, marks: tuple[MarkSpec, ...]): list[MarkSpec]`
 
@@ -100,6 +152,23 @@ Validate one value and return only a meaningful mark/MCQ-response change.
 
 Validate the entire input before services can commit any of its changes.
 
+### `populated_rows(rows: Iterable[Iterable[object]]): Any`
+
+Bound physical row scanning and retain original line numbers for nonblank rows.
+
+### `MarkImportPlan`
+
+One-use preview state; source enrollments and marks are never mutated.
+
+- `__init__(group: Group): None` — Index the authorized section once for the entire uploaded file.
+- `inspect(rows: Iterable[Iterable[object]]): list[dict]` — Validate the header and every physical row before returning the complete preview.
+- `resolve(values: list[str], line: int): tuple[Learner, Item, str]` — Resolve a unique local cell; even blank entries reserve their student/question pair.
+- `review(values: list[str], line: int): None` — Validate a populated value and retain only a meaningful mark/response change.
+
+### `mark_preview(student: Learner, item: Item, values: tuple): dict`
+
+Serialize the reviewed value together with all existing stale-preview metadata.
+
 ## `domain/marking.py`
 
 Question validation, MCQ marking and exam totals (FR13–15).
@@ -115,6 +184,10 @@ Exact trimmed MCQ match; empty stored response scores zero (FR13).
 ### `exam_total(learner: Learner, items: tuple[Item, ...]): Decimal`
 
 Count each question once, regardless of outcome-link multiplicity (FR15).
+
+### `mcq_rekey_specs(group: Group, item: Item): Iterator[MarkSpec]`
+
+Recalculate existing responses after an MCQ key or maximum changes.
 
 ## `domain/objects.py`
 
@@ -155,6 +228,7 @@ Authenticated service caller identity.
 
 One enrollment, including its per-question marks.
 
+- `has_marks_for(items: tuple[Item, ...]): bool` — Distinguish an explicit zero from a missing configured question mark.
 
 ### `Item`
 
@@ -165,6 +239,9 @@ One question; a shared mark contributes fully to each linked outcome.
 
 Section snapshot, detached from Django.
 
+- `learner(enrollment_id: int): Learner | None` — Find an enrollment within this already-authorized detached section.
+- `question(question_id: int | None): Item | None` — Find a question within this section without consulting storage.
+- `assessment_kinds(): dict[int, str]` — Index this section's assessment kinds using their persisted identities.
 
 ### `Objective`
 
@@ -175,6 +252,8 @@ Shared offering-level outcome and measurement comment.
 
 Entire offering graph loaded in bounded database queries.
 
+- `outcome(outcome_id: int): Objective | None` — Resolve a shared outcome within this detached offering.
+- `is_empty_draft(): bool` — Allow setup reuse only before outcomes or assessments exist in a draft.
 
 ### `Level`
 
@@ -206,6 +285,11 @@ Question creation/update command without a long argument list.
 Manual mark or stored MCQ response.
 
 
+### `GradeUpdate`
+
+An existing enrollment's validated final grade and override decision.
+
+
 ### `AuditChange`
 
 One immutable audit command, keeping persistence calls cohesive.
@@ -219,6 +303,22 @@ Section and weighted course outcome measurement (SRS 5.2).
 
 Return the course average before rounding the final percentage.
 
+### `included_learners(group: Group): tuple[Learner, ...]`
+
+Apply the same included population to measurement and its explanation.
+
+### `linked_items(group: Group, outcome_id: int): tuple[Item, ...]`
+
+Return each question contributing its full weight to this outcome.
+
+### `measurement_reason(group: Group, students: tuple[Learner, ...], items: tuple[Item, ...]): str`
+
+Return the first blocking measurement reason in the established priority order.
+
+### `section_mean(students: tuple[Learner, ...], items: tuple[Item, ...]): Decimal`
+
+Average unrounded student ratios only after completeness has been checked.
+
 ### `section_level(group: Group, outcome_id: int): Level`
 
 Student ratios then whole-number half-up section mean; missing is not zero.
@@ -230,6 +330,14 @@ Weight already-rounded section levels by all included students (SRS 5.2).
 ### `compute(snapshot: Snapshot): tuple[OutcomeResult, ...]`
 
 Compute all outcomes without changing marks or relying on query order.
+
+### `missing_mark_count(students: tuple[Learner, ...], items: tuple[Item, ...]): int`
+
+Count missing included student/question pairs without allocating those pairs.
+
+### `weighted_sum(levels: tuple[Level, ...]): Decimal`
+
+Sum complete rounded section contributions within the caller's Decimal context.
 
 ## `domain/outcomes.py`
 
@@ -247,6 +355,10 @@ Reject duplicate new codes and stale/foreign existing IDs in the original order.
 
 Require an available domain, meaningful text and a finite two-decimal target.
 
+### `structural_outcome_changed(previous: dict | None, values: dict): bool`
+
+Definition/target changes invalidate sign-off; a comment-only edit merely refreshes it.
+
 ## `domain/permissions.py`
 
 Pure role, course and section authorization rules (FR3–4, NFR9).
@@ -259,9 +371,29 @@ Enforce role at the application boundary, including non-HTTP callers.
 
 FR3-4 / NFR9 scope; coordinators are assigned per offering.
 
+### `instructor_scope(actor: Actor, snapshot: Snapshot, section_id: int | None): bool`
+
+Require a teaching assignment and, when supplied, that exact section.
+
 ## `domain/questions.py`
 
 Question-command invariants independent of storage and HTTP.
+
+### `validate_links(snapshot: Snapshot, group: Group, spec: QuestionSpec): None`
+
+Require assessment membership and at least one same-offering outcome.
+
+### `existing_question(group: Group, spec: QuestionSpec): Item | None`
+
+Resolve an edited question within the supplied assessment.
+
+### `validate_saved_marks(group: Group, spec: QuestionSpec, old: Item | None): None`
+
+Keep every saved mark valid and prevent changing its marking type.
+
+### `validate_number(group: Group, spec: QuestionSpec): None`
+
+Reject a duplicate question number when creating a question.
 
 ### `validate_question(snapshot: Snapshot, group: Group, spec: QuestionSpec): Item | None`
 
@@ -312,6 +444,10 @@ Shared manual-entry and roster-file student validation (NFR10).
 
 Validate and normalize a single entry for both manual entry and file import.
 
+### `validate_student_values(values: tuple[str, str, str], line: int): None`
+
+Keep bounded text identifiers/names and the existing enrollment status vocabulary.
+
 ## `domain/rules.py`
 
 Stable public entry point for domain authorization and workflow rules.
@@ -324,6 +460,18 @@ Submission diagnostics with actionable section and student locations.
 
 A validation message and the location where it can be addressed.
 
+
+### `assessment_issues(group: Group): list[SubmissionIssue]`
+
+Check required examinations and whether every examination has questions.
+
+### `question_issues(group: Group): list[SubmissionIssue]`
+
+Locate questions without any learning-outcome link.
+
+### `learner_issues(group: Group): list[SubmissionIssue]`
+
+Locate incomplete included marks and active students without final grades.
 
 ### `section_issues(group: Group): list[SubmissionIssue]`
 
@@ -340,6 +488,26 @@ Identify every course submission issue and its destination.
 ### `submission_blockers(snapshot: Snapshot, require_submitted: bool): list[str]`
 
 Return course validation messages for workflow callers.
+
+### `outcome_section_issues(snapshot: Snapshot, result: Any): list[SubmissionIssue]`
+
+Attach outcome identity and an edit destination to measurement failures.
+
+### `outcome_course_issues(result: Any): list[SubmissionIssue]`
+
+Require a course level and an explanatory comment for an unmet target.
+
+### `course_setup_issues(snapshot: Snapshot, require_submitted: bool): list[SubmissionIssue]`
+
+Check course setup and section sign-off before outcome-specific evidence.
+
+### `student_issues(learner: Any, group: Group, required: set[int]): list[SubmissionIssue]`
+
+Check one enrollment's included marks and final active grade.
+
+### `reason_destination(reason: str): str`
+
+Route missing marks and empty included populations to their existing editors.
 
 ## `repository/__init__.py`
 
@@ -375,6 +543,22 @@ Store accounts without exposing ORM operations to presentation.
 - `update(actor_id: int, user_id: int, values: dict): Any` — Lock identity and affected offerings before changing account roles.
 - `delete(actor_id: int, user_id: int, confirmation: str): None` — Delete only after administrator continuity and exact confirmation checks.
 
+### `lock_staff_offerings(user_id: int): list[int]`
+
+Acquire affected unapproved offering locks after the already-held staff lock.
+
+### `validate_assignment_loss(target: Any, values: dict, offering_ids: list[int]): None`
+
+Reject role removal or deactivation that would strand current course staffing.
+
+### `store_identity(target: Any, values: dict): None`
+
+Apply ordinary fields and validate an optional password before saving.
+
+### `store_roles(target: Any, roles: Any): None`
+
+Synchronize selected roles inside the existing account transaction.
+
 ## `repository/audit.py`
 
 Append-only change history and bounded reopening summaries.
@@ -385,6 +569,14 @@ Append-only change history and bounded reopening summaries.
 
 - `audit(actor_id: int, offering_id: int, change: dict): None` — Append user/time/old/new and optional reopen reason, NFR8.
 - `reopened_changes(offering_id: int): dict` — Return a bounded, readable summary after the latest audited reopening.
+
+### `audit_labels(rows: list): dict`
+
+Resolve stable human-readable labels in four bounded entity queries.
+
+### `audit_entity_ids(rows: list): dict[str, set[int]]`
+
+Deduplicate each entity's referenced identities before the bounded label queries.
 
 ## `repository/catalog.py`
 
@@ -398,6 +590,22 @@ Authorized course listings, dashboards and prior offerings.
 - `instructor_dashboard(user_id: int): list[dict]` — Fetch assigned, non-trashed section summaries in four bounded queries.
 - `previous_setup_id(snapshot: Any, actor: Any): Any` — Find the latest earlier approved setup the caller may access.
 - `previous(identity: dict): dict[str, Any]` — FR24 nearest earlier approved offering, matched by course and outcome code.
+
+### `scoped_offerings(rows: Any, actor: dict, roles: set): tuple`
+
+Apply staff scope to both the visible offering and its section-count annotation.
+
+### `filtered_offerings(rows: Any, filters: dict | None): Any`
+
+Apply course, instructor and academic-period filters without changing count scope.
+
+### `scoped_students(actor: dict, roles: set): Any`
+
+Count distinct students within the same whole-course or assigned-section scope.
+
+### `dashboard_counts(ids: list[int]): tuple[dict, dict, dict]`
+
+Aggregate students, configured questions and saved included marks in three queries.
 
 ## `repository/contracts.py`
 
@@ -625,6 +833,38 @@ Bootstrap infrastructure for FR2, FR5, FR8, and NFR1-2 validation.
 - `offering(values: dict, section_assignments: dict[str, str]): int` — Create an offering and explicitly assigned sections, never choose counts.
 - `seed(sections: int, students: int, password: str): int` — Bulk deterministic demo with audited targets, links, marks, and grades.
 
+### `seed_narratives(report: m.Report): None`
+
+Populate the same four report narratives for deterministic fixture output.
+
+### `seed_outcomes(offering: m.CourseOffering, users: dict, audits: list): list`
+
+Create the three shared outcomes and their initial target audit records.
+
+### `seed_questions(section: m.Section, objectives: list, audits: list): list`
+
+Create the two required examinations and their audited many-to-many links.
+
+### `seed_enrollments(section: m.Section, count: int, counter: int): list`
+
+Bulk-create sequential fictional identities and their active enrollments.
+
+### `seed_marks(enrollments: list, questions: list, counter: int): list`
+
+Bulk-create reproducible marks without changing numeric or creation order.
+
+### `seed_grade_audits(section: m.Section, enrollments: list): list`
+
+Record the initial letter grade for every fictional enrollment.
+
+### `seed_mark_audits(section: m.Section, marks: list): list`
+
+Record every fictional numeric mark for the existing retention/audit tests.
+
+### `validate_staff(users: dict, coordinator: str, section_assignments: dict): None`
+
+Require active, correctly assigned roles after staff locks have been acquired.
+
 ## `repository/reports.py`
 
 Course report state, sign-offs and submission dates.
@@ -661,6 +901,22 @@ Bounded course graph reads detached from ORM instances.
 
 - `snapshot(offering_id: int): dict` — Read one committed graph, or join the caller's protected write transaction.
 - `_load(offering_id: int): dict` — Materialize the entire detached graph with nine bounded data queries.
+
+### `learner_record(enrollment: m.Enrollment): dict`
+
+Serialize one prefetched enrollment with its per-question values and responses.
+
+### `section_record(section: m.Section): dict`
+
+Serialize an assigned section without adding queries to the prefetched graph.
+
+### `outcome_record(o: m.Outcome): dict`
+
+Serialize only the shared outcome fields consumed by the pure domain snapshot.
+
+### `question_record(q: m.Question, assessment_id: int): dict`
+
+Preserve each question's marking configuration and full prefetched link set.
 
 ## `repository/staffing.py`
 
@@ -701,6 +957,19 @@ Serialize each user's Undo and lock affected offerings before changing visibilit
 - `change(actor: Any): Any` — Validate the full set under lock before moving any course or replacing Undo.
 - `_validate_undo(previous: TrashAction, locked: list[CourseOffering]): None` — Reject a stale Undo across the entire reviewed set.
 - `_record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None): None` — Update visibility, audit entries and the last action in the caller's transaction.
+- `_validate_move(actor: Any, locked: list[CourseOffering], operation: tuple): None` — Validate states and current visibility for the entire locked set.
+
+### `validated_move_ids(locked: list[CourseOffering], expected_ids: Any): list[int]`
+
+Require the complete reviewed, nonempty course set before changing visibility.
+
+### `prune_trash_actions(offering_id: int): None`
+
+Remove a purged identity from recoverable actions without leaving empty Undo records.
+
+### `validate_visibility(locked: list[CourseOffering], trash: bool): None`
+
+Require every locked course to be on the reviewed side of the trash boundary.
 
 ## `services/__init__.py`
 
@@ -735,6 +1004,15 @@ Validate and audit staffing changes inside the offering transaction.
 
 - `details(user_id: int, offering_id: int): dict` — Authorize before exposing course details and eligible staff choices.
 - `save(user_id: int, offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Validate current staff roles under locks and audit changed assignments.
+- `_audit_staffing(actor: Any, snapshot: Any, selection: tuple): None` — Record changed coordinator and instructor assignments in the caller's transaction.
+
+### `validate_staffing(snapshot: Any, choices: dict, selection: tuple): None`
+
+Reject invalid coordinator, changed section identities or ineligible instructors.
+
+### `validate_instructor_assignments(snapshot: Any, choices: dict, sections: dict[int, int]): None`
+
+Require every current section exactly once with an active eligible instructor.
 
 ## `services/base.py`
 
@@ -754,6 +1032,26 @@ Every mutation locks one offering before permission/state validation.
 - `changed(offering_id: int, section_id: int | None): None` — Invalidate stale sign-offs and refresh results after any data mutation.
 - `group(snapshot: Snapshot, section_id: int): Group` — Resolve a section within the offering, preventing cross-course ID writes.
 
+### `audit_payload(change: AuditChange): dict | None`
+
+Normalize exact numeric values and omit equivalent no-reason audit events.
+
+### `outcome_notices(snapshot: Snapshot, results: tuple): list[dict]`
+
+Generate section-specific notices for current unmet outcome evidence.
+
+### `section_notices(snapshot: Snapshot, section: Group, result: Any): list[dict]`
+
+Address each notice once to the section instructor and course coordinator.
+
+### `domain_group(group: dict): Group`
+
+Map a detached repository section record into its typed domain graph.
+
+### `audit_value(value: Any): Any`
+
+Keep JSON-compatible values unchanged and encode Decimal values as exact strings.
+
 ## `services/blackboard.py`
 
 Column-mapped Blackboard exports using existing mark and grade commands.
@@ -768,6 +1066,7 @@ Preview question marks and explicit letter grades without estimating CLO marks.
 
 - `preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any): Any` — Authorize, validate the mapped preview and bind it to current section data.
 - `confirm_columns(user_id: Any, offering_id: Any, section_id: Any, preview: Any): Any` — Inherited framework hook.
+- `_apply_import_marks(actor: Any, scope: tuple[int, int], marks: list[dict]): None` — Apply the fingerprint-bound marks before updating imported explicit grades.
 
 ## `services/course.py`
 
@@ -780,6 +1079,14 @@ All coordinator edits invalidate section sign-off and recompute results.
 - `add_domain(user_id: int, offering_id: int, names: dict[str, str]): str` — Coordinator can add a domain while editing an unlocked assigned offering.
 - `save_outcome(user_id: int, offering_id: int, outcome: Objective, expected_revision: str | None): int` — Save a shared outcome, audit target, and reject foreign outcome IDs.
 - `save_narratives(user_id: int, offering_id: int, narratives: dict[str, str], expected_revision: str | None): None` — Store the SRS narrative parts and faculty report details.
+
+### `validate_domain_names(names: dict[str, str]): None`
+
+Require the existing Arabic/English labels and their bounded nonblank values.
+
+### `reject_duplicate_domain(names: dict[str, str], domains: list): None`
+
+Reject either translated label when it duplicates an existing domain ignoring case.
 
 ## `services/diagram_workspace.py`
 
@@ -820,6 +1127,19 @@ Convert the populated Word document using a private office profile.
 Enforce access before retrieving printable staff names or rendering.
 
 - `export(user_id: int, offering_id: int, format: str): bytes` — Export the completed faculty layout as editable Word or PDF.
+- `_export_context(user_id: int, offering_id: int, format: str): dict` — Authorize the format before loading printable staff names.
+
+### `cached_word(data: dict, revision: str): bytes`
+
+Reuse the exact Word body for either direct download or PDF conversion.
+
+### `render_export(data: dict, format: str, revision: str): bytes`
+
+Select the native Excel renderer or the shared Word/PDF body.
+
+### `converted_pdf(word: bytes): bytes`
+
+Use the existing fallback only when Office conversion fails.
 
 ## `services/faculty_cover.py`
 
@@ -873,6 +1193,22 @@ Clone the faculty's domain and outcome rows for actual course outcomes.
 
 Fill count and percentage rows in the faculty's column order.
 
+### `outcome_row(example: Any, result: Any, methods: dict): Any`
+
+Clone one native row and populate its seven outcome cells in faculty order.
+
+### `outcome_groups(data: dict): Any`
+
+Retain faculty domain order and numbering while omitting domains without outcomes.
+
+### `domain_header(template: Any, number: int, name: str): Any`
+
+Clone the correct native domain style and populate its ordinal and heading.
+
+### `collect_methods(group: Any, kinds: dict): None`
+
+Accumulate all linked assessment kinds without counting a question's links fractionally.
+
 ## `services/faculty_section_context.py`
 
 Immutable worksheet inputs and row geometry for the native faculty template.
@@ -889,6 +1225,10 @@ Immutable worksheet projection; calculate shared inputs only once.
 
 - `__post_init__(): None` — Resolve one ordered question index and one geometry for every block.
 
+### `assessment_ordered_items(group: Group): tuple[Item, ...]`
+
+Retain source assessment order and within-assessment question order exactly.
+
 ## `services/faculty_section_grades.py`
 
 Native faculty worksheet grades blocks.
@@ -900,6 +1240,14 @@ Write grade/status counts, percentages, and chart.
 ### `write_mean(layout: SectionLayout): None`
 
 Write the template overall mark average and letter grade.
+
+### `grade_rows(layout: SectionLayout, columns: tuple, rows: dict): None`
+
+Populate original grade/status columns and their vertically merged count cells.
+
+### `grade_values(layout: SectionLayout, grade: Any, key: str): tuple`
+
+Preserve the native attendance column's population and percentage denominator.
 
 ## `services/faculty_section_marks.py`
 
@@ -917,6 +1265,26 @@ Write exactly the enrolled students and assessed questions.
 
 Show each assessment name once beside its contiguous question block.
 
+### `cover_geometry(layout: SectionLayout): None`
+
+Retain native cover widths, row styles, merged ranges and fixed labels.
+
+### `cover_values(layout: SectionLayout): None`
+
+Populate only the original faculty metadata and student-status slots.
+
+### `cover_images(layout: SectionLayout): None`
+
+Copy each source image and its native drawing anchor.
+
+### `mark_rows(layout: SectionLayout): None`
+
+Copy question-row styles and actual marks for the enrolled population.
+
+### `mark_totals(layout: SectionLayout): None`
+
+Write totals and final letter grades after all question rows.
+
 ## `services/faculty_section_outcomes.py`
 
 Native faculty worksheet outcomes blocks.
@@ -932,6 +1300,26 @@ Write the native faculty question-balance formulas.
 ### `write_attainment(layout: SectionLayout): None`
 
 Write template attainment formulas and their chart.
+
+### `attainment_rows(layout: SectionLayout): None`
+
+Populate each question's linked outcome contribution using included-student columns.
+
+### `attainment_average(layout: SectionLayout): None`
+
+Write the faculty template's final outcome average row without changing its formula.
+
+### `balance_expression(col: str, mark_row: int): str`
+
+Build the supplied faculty five-point nested formula in its original boundary order.
+
+### `included_columns(students: tuple): list[str]`
+
+Select native worksheet columns for included students while retaining roster order.
+
+### `attainment_row(layout: SectionLayout, offset: int, included: list[str]): None`
+
+Write one question contribution and its outcome-link formulas without unused cells.
 
 ## `services/faculty_template_export.py`
 
@@ -1052,6 +1440,26 @@ Reject text, formulas and booleans with a precise source cell reference.
 
 Map native faculty entries into the ordinary atomic marks preview pipeline.
 
+### `question_header(rows: list[tuple], tab: str): int`
+
+Locate the faculty question-table header or report its absence.
+
+### `student_columns(header: tuple): list[int]`
+
+Recognize only native student-mark column headings after the metadata columns.
+
+### `question_rows(rows: list[tuple], position: tuple, tab: str): list[FacultyMarkRow]`
+
+Carry merged assessment labels through populated rows until the required total row.
+
+### `populated_entries(row: tuple, columns: list[int]): tuple[tuple[int, object], ...]`
+
+Retain populated mark cells, including an explicit numeric zero.
+
+### `read_matrix(content: bytes, tab: str): list[tuple]`
+
+Bound decompressed data and always close the selected faculty workbook.
+
 ## `services/improvement.py`
 
 Outcome follow-up using the normal report access and locking rules.
@@ -1062,6 +1470,10 @@ Record actions before approval and show earlier approved actions beside results.
 
 - `follow_up(user_id: Any, offering_id: Any, outcome_id: Any): Any` — Return the current result, action and authorized prior action.
 - `save(user_id: Any, offering_id: Any, outcome_id: Any, values: Any): Any` — Require a below-target outcome and a complete action.
+
+### `validate_action(values: dict): None`
+
+Require the existing action, accountable owner and follow-up date.
 
 ## `services/marks_import.py`
 
@@ -1079,6 +1491,14 @@ Apply the reviewed batch through the normal marks and audit rules.
 - `preview_faculty(user_id: int, offering_id: int, section_id: int, content: bytes, tab: str, student_numbers: str): list[dict]` — Preview faculty marks using the standard validation and confirmation path.
 - `confirm(user_id: int, offering_id: int, section_id: int, changes: list[dict]): None` — Reject stale previews and save all marks in one transaction.
 
+### `excel_mark_rows(content: bytes): Any`
+
+Read four bounded columns while guaranteeing workbook closure on parser failure.
+
+### `mark_cell_values(row: Any, number: int): tuple`
+
+Reject formula/error cells before trimming only the unused fourth column.
+
 ## `services/outcome_explanation.py`
 
 Explain an outcome using the same calculation and access rules as the report.
@@ -1092,6 +1512,18 @@ Expose linked questions and scores for included students in this section.
 Reuse report access and computed results, including instructor section scope.
 
 - `explain(user_id: int, offering_id: int, outcome_id: int): dict` — Return section contributions for one authorized outcome.
+
+### `explain_student(learner: Learner, linked: tuple[Item, ...], maximum: Decimal): dict`
+
+Expose one included student's evidence without substituting missing marks with zero.
+
+### `explained_outcome(outcome_rows: list, outcome_id: int): OutcomeResult`
+
+Resolve only outcomes present in the caller's authorized report model.
+
+### `section_contribution(level: Any, students: list[dict]): tuple`
+
+Show the unrounded student mean and the rounded section's weighted contribution.
 
 ## `services/pdf_layout.py`
 
@@ -1120,6 +1552,18 @@ Render one RTL row with its physical column spans and source cell colors.
 ### `pdf_table(node: Any, available: Any): Any`
 
 Compose a source-styled table while keeping leading header rows repeatable.
+
+### `wrapped_lines(text: str, size: int, width: Any): list[str]`
+
+Wrap logical source lines before Arabic shaping so explicit blank lines survive.
+
+### `wrapped_line(source_line: str, size: int, width: Any): list[str]`
+
+Measure shaped candidate words while retaining logical text for final rendering.
+
+### `cell_span(cell: Any): int`
+
+Read the physical Word grid span, defaulting an unmerged cell to one column.
 
 ## `services/pilot.py`
 
@@ -1152,6 +1596,14 @@ Shared summaries for Excel evidence exports.
 
 Average comparable percentages for finished students with complete marks.
 
+### `finished_scores(group: Any): list[Decimal]`
+
+Collect complete finished-student percentages for one comparable section.
+
+### `finished_percentage(learner: Any, items: tuple, maximum: Decimal): Decimal | None`
+
+Include only active graded students whose configured question marks are complete.
+
 ## `services/report_pdf.py`
 
 Render a readable Arabic PDF when an Office renderer is unavailable.
@@ -1159,6 +1611,30 @@ Render a readable Arabic PDF when an Office renderer is unavailable.
 ### `render_pdf_fallback(word: Any): Any`
 
 Render the faculty cover and body artwork behind the populated report.
+
+### `append_table(node: Any, document: Any, flow: list): None`
+
+Append a Word table and its trailing spacing.
+
+### `append_contents(node: Any, document: Any, flow: list): None`
+
+Render the cached contents labels without stale source page numbers.
+
+### `append_paragraph(node: Any, document: Any, flow: list): None`
+
+Keep headings with following content and preserve explicit page breaks.
+
+### `append_body(body: Any, document: Any, flow: list): None`
+
+Dispatch supported Word body elements, ignoring section-property metadata.
+
+### `contents_label(entry: Any): str`
+
+Strip only a final cached page-number run from a native contents entry.
+
+### `append_text(text: str, document: Any, flow: list): None`
+
+Apply the original heading size, following-content affinity and paragraph spacing.
 
 ## `services/reports.py`
 
@@ -1173,6 +1649,34 @@ Read models contain only the caller's permitted student information.
 - `report(user_id: int, offering_id: int): dict` — Build a bounded-query report model; reviewer reads approved reports only.
 - `section(user_id: int, offering_id: int, section_id: int): dict` — Read assigned section marks and once-only examination totals.
 - `changes_since_reopen(user_id: int, offering_id: int): dict` — Only whole-course readers can inspect the post-reopen summary.
+
+### `prepare_dashboard_row(row: dict): None`
+
+Attach coordinator identity, workflow state and the instructor's next step.
+
+### `authorized_report(actor: Actor, snapshot: Any): Any`
+
+Resolve the effective teaching role and filter before computing any student data.
+
+### `course_content(snapshot: Any, results: tuple, previous: dict): dict`
+
+Build outcome comparisons and grade populations from an authorized snapshot.
+
+### `next_dashboard_step(row: dict): str`
+
+Choose the first incomplete step in the existing instructor setup workflow.
+
+### `dashboard_status(row: dict): str`
+
+Describe approval, submission lock, section submission or draft in priority order.
+
+### `effective_report_actor(actor: Actor, snapshot: Any): Actor`
+
+Use teaching access when a dual-role coordinator is assigned only as an instructor.
+
+### `course_outcome_rows(snapshot: Any, results: tuple, previous: dict): list[dict]`
+
+Join each computed outcome with prior course evidence and ordered section contributions.
 
 ## `services/roster.py`
 
@@ -1190,6 +1694,22 @@ Imports are upserts; rejected files restore the entire pre-import database state
 - `add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None` — Add one student without overwriting an existing enrollment or status.
 - `change_status(user_id: int, offering_id: int, section_id: int, enrollment_id: int, status: str, expected_revision: str): None` — Keep marks and audit a status change under the offering write lock.
 
+### `roster_changes(group: Group, rows: list[dict]): list[dict]`
+
+Compare only status changes; shared identity conflicts are checked by the repository.
+
+### `roster_status_audits(group: Group, changed: list[dict]): list[AuditChange]`
+
+Preserve prior statuses only for updated existing enrollments.
+
+### `roster_change(row: dict, old: Any): dict`
+
+Describe one add, unchanged enrollment or status update using the original preview shape.
+
+### `roster_records(changes: list[dict]): list[dict]`
+
+Strip preview metadata before passing the exact roster record contract to storage.
+
 ## `services/roster_parser.py`
 
 Validate every roster row before exposing an import preview (NFR10).
@@ -1197,6 +1717,10 @@ Validate every roster row before exposing an import preview (NFR10).
 ### `parse_roster(filename: str, content: bytes): list[RosterRow]`
 
 Validate the complete UTF-8 CSV or first XLSX worksheet before returning students.
+
+### `roster_students(rows: Any): list[RosterRow]`
+
+Normalize nonblank students and reject repeated identities with source line numbers.
 
 ## `services/roster_reader.py`
 
@@ -1222,6 +1746,14 @@ Group examination questions once, then build each student's marks and totals.
 
 Describe the existing roster-to-submission checklist without querying storage.
 
+### `student_row(learner: Any, group: Group, assessment_items: dict): dict`
+
+Build one student's marks, suggested grade and once-per-question assessment totals.
+
+### `marks_complete(group: Group, rows: list[dict]): bool`
+
+Complete marks require configured questions and students, excluding withdrawn/denied rows.
+
 ## `services/setup_reuse.py`
 
 Reuse an approved offering's setup in an empty draft of the same course.
@@ -1233,6 +1765,16 @@ Copy only setup records under the destination offering's write lock.
 - `plan(actor: Any, target: Any): Any` — Resolve eligible source and section pairs for preview and confirmation.
 - `preview(user_id: Any, offering_id: Any): Any` — Return a summary without student data or answer keys.
 - `copy(user_id: Any, offering_id: Any, source_id: Any): Any` — Copy outcomes, targets, assessments and mappings without importing student records.
+- `_copy_outcomes(actor: Any, target: Any, prior: Any): dict` — Copy source outcomes without comments or student evidence and audit their targets.
+- `_copy_sections(actor: Any, target_sections: tuple, outcomes: dict): None` — Copy matched assessment/question structures with remapped outcome links.
+
+### `validate_reuse_target(target: Any): None`
+
+Require an empty draft before offering an earlier setup for reuse.
+
+### `matching_sections(prior: Any, target: Any): list[tuple]`
+
+Pair only identically numbered source/destination sections in destination order.
 
 ## `services/subjects.py`
 
@@ -1244,6 +1786,14 @@ Administrators and coordinators can create explicitly assigned offerings.
 
 - `choices(user_id: int): dict` — Return assignment candidates only to authorized subject creators.
 - `create(user_id: int, values: dict, sections: list[dict]): int` — Validate assignment scope, reject duplicate sections and create atomically.
+
+### `validate_subject_scope(values: dict, sections: list[dict], choices: dict): None`
+
+Validate period, nonempty staffing and the authorized coordinator choice in order.
+
+### `subject_assignments(sections: list[dict], choices: dict): dict`
+
+Normalize explicit section numbers and reject duplicates or ineligible instructors.
 
 ## `services/tabular_reader.py`
 
@@ -1290,6 +1840,7 @@ FR3, FR10-15: all IDs are resolved within the authorized section.
 - `_save_mark(actor: Actor, offering_id: int, spec: MarkSpec): None` — Persist one validated mark with previous numeric value in audit.
 - `save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...], expected_revision: str | None): None` — Validate the whole submitted mark batch, then write atomically (FR13-14).
 - `save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str], expected_revision: str | None): None` — Save overrides or restore automatic calculation for selected students.
+- `_apply_grade(actor: Actor, offering_id: int, change: GradeUpdate): None` — Persist one reviewed grade and audit its numeric-letter and override decisions.
 
 ## `services/trash.py`
 
@@ -1318,6 +1869,14 @@ Return physical cells, including merged cells only once.
 ### `has_text(element: etree._Element): bool`
 
 Check visible text across Word runs without counting blank formatting.
+
+### `clear_placeholder(cell: etree._Element): None`
+
+Make populated content-control text visible in Word.
+
+### `write_lines(target: etree._Element, value: str): None`
+
+Encode multiline cell text with explicit Word breaks and preserved spaces.
 
 ## `services/workflow.py`
 
@@ -1373,6 +1932,30 @@ Create and browse staff accounts through the service boundary.
 
 Edit or explicitly delete an account through the service boundary.
 
+### `delete_account(request: Any, user_id: int, form: AccountEditForm): Any`
+
+Apply confirmed deletion or attach its existing recoverable form error.
+
+### `update_account(request: Any, user_id: int, form: AccountEditForm): Any`
+
+Save staff edits and preserve the editor's session after a self-password change.
+
+### `create_account(request: Any, form: AccountForm): Any`
+
+Create an account or attach its existing field/domain errors to the submitted form.
+
+### `account_initial(target: Any): dict`
+
+Populate only the existing editable identity, status and role fields.
+
+### `editable_account(service: AccountService, actor_id: int, user_id: int): Any`
+
+Translate an authorized missing staff identity into the existing HTTP 404 response.
+
+### `account_command(request: Any, user_id: int, form: AccountEditForm): Any`
+
+Dispatch deletion before form validation, otherwise save only a valid staff edit.
+
 ## `presentation/assessment_forms.py`
 
 Outcome, assessment and linked-question form validation (FR7, FR10–13).
@@ -1408,6 +1991,10 @@ Validate a coordinator and instructor choice for every current section.
 
 Review every existing section before atomically saving staffing.
 
+### `save_assignments(request: Any, form: forms.Form, formset: Any, offering_id: int): Any`
+
+Reject duplicated section identities before adapting the validated staffing command.
+
 ## `presentation/blackboard.py`
 
 Upload, explicitly map columns, review and confirm Blackboard exports.
@@ -1424,6 +2011,22 @@ Build the existing student-column and manual-question mapping fields.
 
 Confirm only a user-bound preview and expire temporary source rows.
 
+### `confirm_mapping(request: Any, scope: list): Any`
+
+Commit a signed preview for its original user, offering and section.
+
+### `preview_mapping(source: tuple, mapping_form: forms.Form, scope: list): tuple`
+
+Build a signable preview only when mapped marks or grades actually change.
+
+### `uploaded_source(request: Any, scope: list): tuple`
+
+Store bounded source rows temporarily and sign their original ownership scope.
+
+### `cached_source(request: Any, scope: list): tuple`
+
+Retrieve the same reviewed source only while both token and cache remain valid.
+
 ## `presentation/conflicts.py`
 
 Preserve proposed edits beside current stored values on HTTP 409.
@@ -1435,6 +2038,14 @@ Preserve proposed entries beside the latest saved values after a conflict.
 ### `editor_conflict(request: HttpRequest, offering_id: int, outcome_id: int | None): HttpResponse`
 
 Retain proposed narrative/outcome text next to the current saved content.
+
+### `student_conflicts(learner: Any, items: tuple, post: Any): list[dict]`
+
+Compare one student's submitted question fields and grade with current stored values.
+
+### `editor_rows(form: Any, current: dict, post: Any): list[dict]`
+
+Retain the original translated field labels and omit the hidden identity field.
 
 ## `presentation/context_processors.py`
 
@@ -1460,6 +2071,18 @@ FR19 coordinator narrative editor.
 
 Review an earlier action or record a new one for a missed target.
 
+### `outcome_initial(snapshot: Any, outcome_id: int): dict`
+
+Resolve the initial outcome strictly within the authorized offering.
+
+### `apply_domain(request: HttpRequest, data: dict, post: Any): tuple`
+
+Create a requested domain and refresh choices without submitting the outcome.
+
+### `save_outcome_form(request: HttpRequest, form: OutcomeForm, identity: tuple): None`
+
+Adapt the validated outcome and its revision to the existing atomic service.
+
 ## `presentation/diagrams.py`
 
 Authenticated interactive diagram viewer and private file responses.
@@ -1481,6 +2104,10 @@ Shared Arabic/English labels and Bootstrap form widgets.
 Consistent accessible Bootstrap styling for all inputs.
 
 - `__init__(): None` — Inherited framework hook.
+
+### `prepare_field(field: forms.Field): None`
+
+Translate one field's display labels and apply the existing accessible widget classes.
 
 ## `presentation/forms.py`
 
@@ -1506,6 +2133,10 @@ Translate interface literals without translating stored user-entered content.
 
 Translate domain diagnostics in presentation, retaining the pure domain layer.
 
+### `translated_error_line(line: str): str`
+
+Translate only known diagnostic structures and exact tails, preserving user content.
+
 ## `presentation/marks_import.py`
 
 Upload, preview, and confirm marks on a single section page.
@@ -1513,6 +2144,30 @@ Upload, preview, and confirm marks on a single section page.
 ### `marks_import(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
 
 Use a signed, user-bound preview to confirm exactly what was reviewed.
+
+### `template_response(group: Any): HttpResponse`
+
+Return an editable marks workbook for this already-authorized section.
+
+### `confirm_preview(request: HttpRequest, scope: list): HttpResponse`
+
+Verify preview ownership and expiry, then reauthorize through the service.
+
+### `preview_upload(request: HttpRequest, form: RosterForm, scope: list): tuple`
+
+Adapt an ordinary or faculty upload into the existing preview pipeline.
+
+### `template_marks(workbook: Workbook, group: Any): Any`
+
+Keep student identifiers as text and leave manual entry cells blank.
+
+### `template_questions(workbook: Workbook, group: Any): Any`
+
+List question identifiers, maxima and marking types alongside the input sheet.
+
+### `template_student_marks(sheet: Any, student: Any, items: tuple): None`
+
+Append editable blank cells while preserving textual IDs and explicit question identities.
 
 ## `presentation/report_forms.py`
 
@@ -1637,6 +2292,38 @@ Manually enroll a student through the same transactional roster rules.
 
 Review a student's current status and save through the roster service.
 
+### `command_assessment(request: HttpRequest, offering_id: int, section_id: int): Any`
+
+Adapt the assessment command; the application service enforces scope and locks.
+
+### `command_import(request: HttpRequest, offering_id: int, section_id: int): Any`
+
+Adapt the import command; the application service enforces scope and locks.
+
+### `command_marks(request: HttpRequest, offering_id: int, section_id: int): Any`
+
+Adapt the marks command; the application service enforces scope and locks.
+
+### `command_grades(request: HttpRequest, offering_id: int, section_id: int): Any`
+
+Adapt the grades command; the application service enforces scope and locks.
+
+### `command_submit(request: HttpRequest, offering_id: int, section_id: int): Any`
+
+Adapt the submit command; the application service enforces scope and locks.
+
+### `parsed_marks(post: Any): list[MarkSpec]`
+
+Preserve blank manual marks and explicit unanswered MCQ responses.
+
+## `presentation/signed_previews.py`
+
+Shared ownership and expiry checks for existing signed import previews.
+
+### `verified_preview(token: str, scope: list, salt: str): dict`
+
+Read a thirty-minute preview only for its original user, course and section.
+
 ## `presentation/subject_views.py`
 
 New subject and approved setup reuse adapters.
@@ -1649,6 +2336,10 @@ Create a subject and assigned sections in one validated transaction.
 
 Preview and confirm reuse of an approved course setup.
 
+### `retained_sections(sections: Any): list[dict]`
+
+Exclude blank extra forms and explicitly removed rows from the subject command.
+
 ## `presentation/submission_links.py`
 
 Presentation links for domain submission issues.
@@ -1660,6 +2351,10 @@ Resolve issue locations within the already authorized report scope.
 ### `destination(issue: SubmissionIssue, offering_id: int, role: str): str`
 
 Route instructors to their editors and other roles to permitted details.
+
+### `section_destination(issue: SubmissionIssue, offering_id: int, role: str): str`
+
+Select the permitted question editor or the exact section anchor.
 
 ## `presentation/trash_views.py`
 
@@ -1688,6 +2383,14 @@ FR16 progress, results, narratives, and state actions on one course page.
 ### `outcome_explanation(request: HttpRequest, offering_id: int, outcome_id: int): HttpResponse`
 
 Show the evidence behind one result without editing course data.
+
+### `filter_dashboard(dashboard: dict, offerings: list, filters: dict): None`
+
+Keep dashboard counts consistent with the already-authorized filtered course list.
+
+### `summarize_dashboard(dashboard: dict): None`
+
+Recompute the visible instructor totals after course filtering.
 
 ## `config/__init__.py`
 

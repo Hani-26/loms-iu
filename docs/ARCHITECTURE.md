@@ -315,3 +315,42 @@ pass does not mechanically split cohesive Django models or historical migrations
 OODM's unchanged MI calculation includes these files and penalizes their size;
 Python docstrings do not receive its line-comment bonus. MI is reported alongside
 the weakest files and behavioral evidence, rather than treated as a correctness score.
+
+## DESIGN DECISION — Cyclomatic complexity below five, 2026-11-21
+
+Large workflows now delegate named stages with distinct inputs and outputs:
+question membership/links/saved-mark validation; ordered submission checklists;
+Word body-node rendering; worksheet headings/data/totals; cached export rendering;
+staffing validation/audit planning; account command handling; and detached ORM
+record serialization. The boundaries describe existing responsibilities. They do
+not add features or change supported actions, format rules, limits or privileges.
+
+`MarkImportPlan` is a one-use pure validation plan containing authorized lookup
+indexes, duplicate-cell tracking and proposed changes. It replaces loose local
+parser state and keeps blank-cell duplicate detection and validation order intact.
+`GradeUpdate` is an immutable internal command containing an existing learner,
+the resolved letter grade and its existing override flag. A complete grade batch
+is validated before the service applies the reviewed commands and audits them.
+Neither object adds database fields, roles, screens or persisted requirements.
+
+Read-only methods on `Learner`, `Group` and `Snapshot` centralize completeness,
+aggregate-local lookups, assessment-kind indexing and empty-draft setup policy.
+These methods inspect only detached values. Services still reload the actor,
+authorize the effective role and section, acquire existing locks, check revisions
+and enforce report state before changing storage. Notification and audit-payload
+planning is separated from the repository writes; exact Decimal JSON strings,
+notice recipients and sign-off invalidation rules remain unchanged.
+
+HTTP adapters share the existing signed-preview ownership/expiry check. The
+section command registry dispatches the same five actions and rejects unknown
+actions. File decoding, form errors, stale-edit responses, renderer fallback and
+cache locking retain their original order. No Blackboard integration feature or
+security-audit scope was added by refactoring the existing upload adapter.
+
+Trade-off: responsibility extraction increases function count and call boundaries.
+The quality evidence therefore reports function count, maximum complexity and the
+number above ten alongside the average. No empty wrappers, generated dummy
+functions, lambda-hidden branches, scoring changes or source exclusions are used
+to meet the target. Both native OODM source discovery and the existing exclusions
+remain unchanged. The full API index and the class/domain diagrams are regenerated
+from current declarations, including private plan fields and new operations.

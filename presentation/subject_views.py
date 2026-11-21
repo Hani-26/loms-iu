@@ -25,11 +25,7 @@ def subject_new(request: HttpRequest) -> HttpResponse:
         key = service.create(
             request.user.pk,
             form.cleaned_data,
-            [
-                f.cleaned_data
-                for f in sections
-                if f.cleaned_data and not f.cleaned_data.get("DELETE")
-            ],
+            retained_sections(sections),
         )
         return redirect("course", offering_id=key)
     return render(request, "subject_new.html", {"form": form, "sections": sections})
@@ -46,3 +42,8 @@ def setup_reuse(request: HttpRequest, offering_id: int) -> HttpResponse:
         return redirect("course", offering_id=offering_id)
     preview = service.preview(request.user.pk, offering_id)
     return render(request, "setup_reuse.html", {"offering_id": offering_id, "preview": preview})
+
+
+def retained_sections(sections) -> list[dict]:
+    """Exclude blank extra forms and explicitly removed rows from the subject command."""
+    return [f.cleaned_data for f in sections if f.cleaned_data and not f.cleaned_data.get("DELETE")]

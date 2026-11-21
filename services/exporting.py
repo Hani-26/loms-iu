@@ -68,16 +68,8 @@ class ExportService(ReportService):
 
     def export(self, user_id: int, offering_id: int, format: str) -> bytes:
         """Export the completed faculty layout as editable Word or PDF."""
-        data = self.report(user_id, offering_id)
-        if format not in ("docx", "pdf", "xlsx"):
-            raise ValueError("صيغة التصدير غير مدعومة")
-        if format != "xlsx":
-            require_role(
-                data["actor"], Role.COORDINATOR, Role.HEAD, Role.REVIEWER, Role.ADMINISTRATOR
-            )
+        data = self._export_context(user_id, offering_id, format)
         snapshot = data["snapshot"]
-        staff = {snapshot.coordinator_id, *(group.instructor_id for group in snapshot.groups)}
-        data["report_names"] = self.repository.identity.report_names(staff)
         # Content-derived revisions also invalidate after marks, links, targets,
         # narratives, student status, or printable staff names change.
         revision = json.dumps(
@@ -98,26 +90,55 @@ class ExportService(ReportService):
             cached = cache.get(key)
             if cached is not None:
                 return cached
-            if format == "xlsx":
-                from .faculty_template_export import render_template
-
-                result = render_template(data)
-            else:
-                word_key = "faculty-export-v2:docx:" + sha256(revision.encode()).hexdigest()
-                word = cache.get(word_key)
-                if word is None:
-                    word = render_faculty_word(data)
-                    if len(word) <= 4 * 1024 * 1024:
-                        cache.set(word_key, word, timeout=300)
-                if format == "docx":
-                    result = word
-                else:
-                    try:
-                        result = render_faculty_pdf(word)
-                    except ReportConversionError:
-                        result = render_pdf_fallback(word)
+            result = render_export(data, format, revision)
             if len(result) <= 4 * 1024 * 1024:
                 cache.set(key, result, timeout=300)
             return result
         finally:
             _render_slot.release()
+
+    def _export_context(self, user_id: int, offering_id: int, format: str) -> dict:
+        """Authorize the format before loading printable staff names."""
+        data = self.report(user_id, offering_id)
+        if format not in ("docx", "pdf", "xlsx"):
+            raise ValueError("صيغة التصدير غير مدعومة")
+        if format != "xlsx":
+            require_role(
+                data["actor"], Role.COORDINATOR, Role.HEAD, Role.REVIEWER, Role.ADMINISTRATOR
+            )
+        snapshot = data["snapshot"]
+        staff = {snapshot.coordinator_id, *(group.instructor_id for group in snapshot.groups)}
+        data["report_names"] = self.repository.identity.report_names(staff)
+        return data
+
+
+def cached_word(data: dict, revision: str) -> bytes:
+    """Reuse the exact Word body for either direct download or PDF conversion."""
+    cache = caches["reports"]
+    key = "faculty-export-v2:docx:" + sha256(revision.encode()).hexdigest()
+    word = cache.get(key)
+    if word is None:
+        word = render_faculty_word(data)
+        if len(word) <= 4 * 1024 * 1024:
+            cache.set(key, word, timeout=300)
+    return word
+
+
+def render_export(data: dict, format: str, revision: str) -> bytes:
+    """Select the native Excel renderer or the shared Word/PDF body."""
+    if format == "xlsx":
+        from .faculty_template_export import render_template
+
+        return render_template(data)
+    word = cached_word(data, revision)
+    if format == "docx":
+        return word
+    return converted_pdf(word)
+
+
+def converted_pdf(word: bytes) -> bytes:
+    """Use the existing fallback only when Office conversion fails."""
+    try:
+        return render_faculty_pdf(word)
+    except ReportConversionError:
+        return render_pdf_fallback(word)

@@ -48,19 +48,23 @@ class SectionLayout:
 
     def __post_init__(self) -> None:
         """Resolve one ordered question index and one geometry for every block."""
-        by_assessment = {}
-        for item in self.group.items:
-            by_assessment.setdefault(item.assessment_id, []).append(item)
-        items = tuple(
-            item for exam in self.group.assessments for item in by_assessment.get(exam["id"], ())
-        )
+        items = assessment_ordered_items(self.group)
         values = {
             "students": self.group.learners,
             "outcomes": self.snapshot.objectives,
             "items": items,
-            "kinds": {exam["id"]: exam["kind"] for exam in self.group.assessments},
+            "kinds": self.group.assessment_kinds(),
             "rows": SectionRows.for_questions(len(items)),
             "width": max(19, len(self.group.learners) + 3, len(self.snapshot.objectives) + 3),
         }
         for name, value in values.items():
             object.__setattr__(self, name, value)
+
+
+def assessment_ordered_items(group: Group) -> tuple[Item, ...]:
+    """Retain source assessment order and within-assessment question order exactly."""
+    by_assessment = {}
+    for item in group.items:
+        by_assessment.setdefault(item.assessment_id, []).append(item)
+    items = tuple(item for exam in group.assessments for item in by_assessment.get(exam["id"], ()))
+    return items

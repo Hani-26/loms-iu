@@ -59,14 +59,7 @@ class TrashRepository:
         )
         offering.delete()
 
-        for action in TrashAction.objects.select_for_update().order_by("pk"):
-            if offering_id not in action.offering_ids:
-                continue
-            action.offering_ids.remove(offering_id)
-            if action.offering_ids:
-                action.save(update_fields=["offering_ids"])
-            else:
-                action.delete()
+        prune_trash_actions(offering_id)
 
     @transaction.atomic
     def change(
@@ -97,20 +90,9 @@ class TrashRepository:
             .order_by("pk")
             .select_for_update()
         )
-        ids = [row.pk for row in locked]
-        if expected_ids is not None and set(ids) != set(expected_ids):
-            raise ValueError("تغيرت المقررات بعد العملية الأخيرة")
-        if not ids:
-            raise ValueError("لا توجد مقررات متاحة لهذه العملية")
+        ids = validated_move_ids(locked, expected_ids)
 
-        allowed = {"draft"}
-        if actor.role == "administrator" and period is None:
-            allowed.add("section_submitted")
-        states = Report.objects.filter(offering_id__in=ids).values_list("state", flat=True)
-        if len(states) != len(ids) or not set(states) <= allowed:
-            raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")
-        if any((row.trashed_at is None) != trash for row in locked):
-            raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")
+        self._validate_move(actor, locked, (period, trash))
         if previous:
             self._validate_undo(previous, locked)
         self._record_move(actor.id, ids, trash, previous)
@@ -161,3 +143,45 @@ class TrashRepository:
                     "occurred_at": now if trash else timezone.now(),
                 },
             )
+
+    @staticmethod
+    def _validate_move(actor, locked: list[CourseOffering], operation: tuple) -> None:
+        """Validate states and current visibility for the entire locked set."""
+        period, trash = operation
+        ids = [row.pk for row in locked]
+        allowed = {"draft"}
+        if actor.role == "administrator" and period is None:
+            allowed.add("section_submitted")
+        states = Report.objects.filter(offering_id__in=ids).values_list("state", flat=True)
+        if len(states) != len(ids) or not set(states) <= allowed:
+            raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")
+        validate_visibility(locked, trash)
+
+
+def validated_move_ids(locked: list[CourseOffering], expected_ids) -> list[int]:
+    """Require the complete reviewed, nonempty course set before changing visibility."""
+    ids = [row.pk for row in locked]
+    if expected_ids is not None and set(ids) != set(expected_ids):
+        raise ValueError("تغيرت المقررات بعد العملية الأخيرة")
+    if not ids:
+        raise ValueError("لا توجد مقررات متاحة لهذه العملية")
+
+    return ids
+
+
+def prune_trash_actions(offering_id: int) -> None:
+    """Remove a purged identity from recoverable actions without leaving empty Undo records."""
+    for action in TrashAction.objects.select_for_update().order_by("pk"):
+        if offering_id not in action.offering_ids:
+            continue
+        action.offering_ids.remove(offering_id)
+        if action.offering_ids:
+            action.save(update_fields=["offering_ids"])
+        else:
+            action.delete()
+
+
+def validate_visibility(locked: list[CourseOffering], trash: bool) -> None:
+    """Require every locked course to be on the reviewed side of the trash boundary."""
+    if any((row.trashed_at is None) != trash for row in locked):
+        raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")

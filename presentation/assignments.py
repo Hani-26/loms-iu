@@ -61,18 +61,9 @@ def assignments(request, offering_id):
         form_kwargs={"choices": choices(data["instructors"])},
     )
     if request.method == "POST" and form.is_valid() and formset.is_valid():
-        rows = [row.cleaned_data for row in formset]
-        if len({row["section_id"] for row in rows}) != len(rows):
-            form.add_error(None, ui_text("تكررت الشعبة في الطلب. أعد تحميل الصفحة."))
-        else:
-            service.save(
-                request.user.pk,
-                offering_id,
-                form.cleaned_data["coordinator"],
-                {row["section_id"]: row["instructor"] for row in rows},
-            )
-            messages.success(request, ui_text("تم حفظ تعيينات المقرر."))
-            return redirect("course", offering_id=offering_id)
+        response = save_assignments(request, form, formset, offering_id)
+        if response is not None:
+            return response
     return render(
         request,
         "assignments.html",
@@ -83,3 +74,19 @@ def assignments(request, offering_id):
             "rows": list(zip(snapshot.groups, formset)),
         },
     )
+
+
+def save_assignments(request, form: forms.Form, formset, offering_id: int):
+    """Reject duplicated section identities before adapting the validated staffing command."""
+    rows = [row.cleaned_data for row in formset]
+    if len({row["section_id"] for row in rows}) != len(rows):
+        form.add_error(None, ui_text("تكررت الشعبة في الطلب. أعد تحميل الصفحة."))
+    else:
+        AssignmentService().save(
+            request.user.pk,
+            offering_id,
+            form.cleaned_data["coordinator"],
+            {row["section_id"]: row["instructor"] for row in rows},
+        )
+        messages.success(request, ui_text("تم حفظ تعيينات المقرر."))
+        return redirect("course", offering_id=offering_id)

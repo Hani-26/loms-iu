@@ -22,37 +22,54 @@ class AssignmentService(BaseService):
         with accounts.locked_staff({coordinator_id, *sections.values()}):
             with self.writing(user_id, offering_id, (Role.ADMINISTRATOR,)) as (actor, snapshot):
                 choices = accounts.assignment_choices()
-                if coordinator_id not in {row["id"] for row in choices["coordinators"]}:
-                    raise ValueError("Select an active coordinator.")
-                if set(sections) != {group.id for group in snapshot.groups}:
-                    raise ValueError("Section assignments changed. Reload and try again.")
-                if not set(sections.values()) <= {row["id"] for row in choices["instructors"]}:
-                    raise ValueError("Select active instructors for every section.")
+                validate_staffing(snapshot, choices, (coordinator_id, sections))
                 accounts.assign(offering_id, coordinator_id, sections)
-                self.audit(
-                    actor,
-                    offering_id,
-                    AuditChange(
-                        "offering",
-                        offering_id,
-                        "coordinator_id",
-                        snapshot.coordinator_id,
-                        coordinator_id,
-                    ),
-                )
-                for group in snapshot.groups:
-                    self.audit(
-                        actor,
-                        offering_id,
-                        AuditChange(
-                            "section",
-                            group.id,
-                            "instructor_id",
-                            group.instructor_id,
-                            sections[group.id],
-                        ),
-                    )
+                self._audit_staffing(actor, snapshot, (coordinator_id, sections))
                 if coordinator_id != snapshot.coordinator_id or any(
                     sections[group.id] != group.instructor_id for group in snapshot.groups
                 ):
                     self.changed(offering_id)
+
+    def _audit_staffing(self, actor, snapshot, selection: tuple) -> None:
+        """Record changed coordinator and instructor assignments in the caller's transaction."""
+        coordinator_id, sections = selection
+        offering_id = snapshot.id
+        self.audit(
+            actor,
+            offering_id,
+            AuditChange(
+                "offering",
+                offering_id,
+                "coordinator_id",
+                snapshot.coordinator_id,
+                coordinator_id,
+            ),
+        )
+        for group in snapshot.groups:
+            self.audit(
+                actor,
+                offering_id,
+                AuditChange(
+                    "section",
+                    group.id,
+                    "instructor_id",
+                    group.instructor_id,
+                    sections[group.id],
+                ),
+            )
+
+
+def validate_staffing(snapshot, choices: dict, selection: tuple) -> None:
+    """Reject invalid coordinator, changed section identities or ineligible instructors."""
+    coordinator_id, sections = selection
+    if coordinator_id not in {row["id"] for row in choices["coordinators"]}:
+        raise ValueError("Select an active coordinator.")
+    validate_instructor_assignments(snapshot, choices, sections)
+
+
+def validate_instructor_assignments(snapshot, choices: dict, sections: dict[int, int]) -> None:
+    """Require every current section exactly once with an active eligible instructor."""
+    if set(sections) != {group.id for group in snapshot.groups}:
+        raise ValueError("Section assignments changed. Reload and try again.")
+    if not set(sections.values()) <= {row["id"] for row in choices["instructors"]}:
+        raise ValueError("Select active instructors for every section.")

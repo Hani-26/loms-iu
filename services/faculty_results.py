@@ -20,10 +20,7 @@ def assessment_methods(snapshot: Snapshot) -> dict[int, str]:
     """List only assessment types that have questions linked to each outcome."""
     kinds = {}
     for group in snapshot.groups:
-        exams = {a["id"]: a["kind"] for a in group.assessments}
-        for item in group.items:
-            for objective_id in item.outcome_ids:
-                kinds.setdefault(objective_id, set()).add(exams[item.assessment_id])
+        collect_methods(group, kinds)
     return {
         key: "\n".join(label for kind, label in METHODS.items() if kind in linked)
         for key, linked in kinds.items()
@@ -39,35 +36,11 @@ def populate_outcomes(table: etree._Element, data: dict) -> None:
     for row in rows[2:]:
         table.remove(row)
     methods = assessment_methods(data["snapshot"])
-    for number, (domain, name) in enumerate(data["domain_names_ar"].items(), 1):
-        entries = [
-            entry["result"]
-            for entry in data["outcome_rows"]
-            if entry["result"].objective.domain == domain
-        ]
-        if not entries:
-            continue
-        # User-added domains reuse the third style; they do not introduce a new report format.
+    for number, name, entries in outcome_groups(data):
         sample = min(number - 1, 2)
-        header = deepcopy(headers[sample])
-        for cell, value in zip(cells(header), (str(number), name)):
-            set_text(cell, value)
-        table.append(header)
+        table.append(domain_header(headers[sample], number, name))
         for result in entries:
-            outcome = result.objective
-            row = deepcopy(examples[sample])
-            values = (
-                outcome.code,
-                outcome.statement,
-                outcome.program_code,
-                methods.get(outcome.id, ""),
-                f"{outcome.target.normalize():f}%",
-                "" if result.actual is None else f"{result.actual:f}%",
-                outcome.measurement_comment,
-            )
-            for cell, value in zip(cells(row), values):
-                set_text(cell, value)
-            table.append(row)
+            table.append(outcome_row(examples[sample], result, methods))
 
 
 def populate_grades(table: etree._Element, grades: tuple[GradeRow, ...]) -> None:
@@ -81,3 +54,51 @@ def populate_grades(table: etree._Element, grades: tuple[GradeRow, ...]) -> None
         set_text(counts[index], str(row.count))
         percentage = "" if row.percentage is None else f"{row.percentage:f}%"
         set_text(percentages[index], percentage)
+
+
+def outcome_row(example, result, methods: dict):
+    """Clone one native row and populate its seven outcome cells in faculty order."""
+    outcome = result.objective
+    row = deepcopy(example)
+    values = (
+        outcome.code,
+        outcome.statement,
+        outcome.program_code,
+        methods.get(outcome.id, ""),
+        f"{outcome.target.normalize():f}%",
+        "" if result.actual is None else f"{result.actual:f}%",
+        outcome.measurement_comment,
+    )
+    for cell, value in zip(cells(row), values):
+        set_text(cell, value)
+    return row
+
+
+def outcome_groups(data: dict):
+    """Retain faculty domain order and numbering while omitting domains without outcomes."""
+    for number, (domain, name) in enumerate(data["domain_names_ar"].items(), 1):
+        entries = [
+            entry["result"]
+            for entry in data["outcome_rows"]
+            if entry["result"].objective.domain == domain
+        ]
+        if not entries:
+            continue
+        # User-added domains reuse the third style; they do not introduce a new report format.
+        yield number, name, entries
+
+
+def domain_header(template, number: int, name: str):
+    """Clone the correct native domain style and populate its ordinal and heading."""
+    header = deepcopy(template)
+    for cell, value in zip(cells(header), (str(number), name)):
+        set_text(cell, value)
+    return header
+
+
+def collect_methods(group, kinds: dict) -> None:
+    """Accumulate all linked assessment kinds without counting a question's links fractionally."""
+    exams = group.assessment_kinds()
+    for item in group.items:
+        for objective_id in item.outcome_ids:
+            kinds.setdefault(objective_id, set()).add(exams[item.assessment_id])

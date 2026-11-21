@@ -1,0 +1,30 @@
+{
+  "baseline": "f9a93a221b250c5e1c27f50f22e841c04326f60c",
+  "seed": 20261121,
+  "scenarios": 1000,
+  "comparisons": 20062,
+  "source_sha256": {
+    "outcome_levels": "f053b78536d8e81f802b13e1abee51cc52a8729c33351b657e90d6b3b83f198f",
+    "grading": "7f8183639916a6e19581ce402a1d3fd63934bb26f6a0567429a56e4f701d09b1",
+    "marking": "622cae5f38005e94d5d9c8e6b9a55290e7e281362df9d69b4716c38fc625390c",
+    "submission": "32419422bcf8e52c79142e51ad87bf8f0b9ebdc01aee4774e3389f01407da722",
+    "mark_import": "9a6701af0ff1a5cab02ffc269a96774e450e6d8298391bc878987e22120d905d",
+    "questions": "bf97dbdf4c1dc62583fbc66ef703054d82f5b81e07641924e70d8d1e9cf343a6",
+    "permissions": "ab9072ec8e5a33702d4cfb0a3aaed17750e56fce5a7cd6e89d439b6af679bbd2"
+  },
+  "decimal_precisions": [
+    6,
+    28,
+    50
+  ],
+  "result": "identical",
+  "scope": [
+    "outcome levels/reasons",
+    "grade distributions",
+    "automatic grades",
+    "ordered submission diagnostics",
+    "role/section authorization",
+    "mark import previews/errors",
+    "question validation/errors"
+  ]
+}

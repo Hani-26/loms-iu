@@ -39,35 +39,7 @@ def connection_environment(database: str | None = None) -> dict[str, str]:
         if "POSTGRES_" + suffix in environment:
             environment[key] = environment["POSTGRES_" + suffix]
     if environment.get("DATABASE_URL"):
-        parsed = urlparse(environment["DATABASE_URL"])
-        if parsed.scheme not in {"postgres", "postgresql"}:
-            raise ValueError("DATABASE_URL must be a PostgreSQL URL.")
-        environment.update(
-            PGHOST=parsed.hostname or "",
-            PGPORT=str(parsed.port or 5432),
-            PGDATABASE=unquote(parsed.path.lstrip("/")),
-            PGUSER=unquote(parsed.username or ""),
-            PGPASSWORD=unquote(parsed.password or ""),
-        )
-        options = parse_qs(parsed.query)
-        for option in (
-            "sslmode",
-            "sslrootcert",
-            "sslcert",
-            "sslkey",
-            "sslpassword",
-            "channel_binding",
-            "options",
-            "connect_timeout",
-        ):
-            if option in options:
-                key = (
-                    "PGCONNECT_TIMEOUT"
-                    if option == "connect_timeout"
-                    else "PG" + option.upper().replace("_", "")
-                )
-                environment[key] = options[option][-1]
-        environment.setdefault("PGSSLMODE", "require")
+        apply_database_url(environment)
     if database is not None:
         environment["PGDATABASE"] = database
     if not environment.get("PGDATABASE"):
@@ -80,10 +52,7 @@ def run(
     program: str, arguments: list[str], environment: dict[str, str], pg_bin: Path | None
 ) -> str:
     """Run a native client and surface a bounded operator diagnostic on failure."""
-    name = program + (".exe" if os.name == "nt" else "")
-    executable = str(pg_bin / name) if pg_bin else shutil.which(name)
-    if not executable:
-        raise ValueError("Install PostgreSQL client tools or supply --pg-bin.")
+    executable = native_client(program, pg_bin)
     command = [executable, *arguments]
     if arguments != ["--version"]:
         command.insert(1, "--no-password")
@@ -197,6 +166,54 @@ def main() -> None:
     except (ValueError, OSError, BadZipFile, subprocess.TimeoutExpired) as exc:
         parser.exit(1, str(exc) + "\n")
     print(f'{args.action.capitalize()} completed. SHA-256 {metadata["sha256"]}')
+
+
+def apply_database_url(environment: dict[str, str]) -> None:
+    """Apply URL credentials and libpq options after explicit POSTGRES aliases."""
+    parsed = urlparse(environment["DATABASE_URL"])
+    if parsed.scheme not in {"postgres", "postgresql"}:
+        raise ValueError("DATABASE_URL must be a PostgreSQL URL.")
+    environment.update(
+        PGHOST=parsed.hostname or "",
+        PGPORT=str(parsed.port or 5432),
+        PGDATABASE=unquote(parsed.path.lstrip("/")),
+        PGUSER=unquote(parsed.username or ""),
+        PGPASSWORD=unquote(parsed.password or ""),
+    )
+    apply_libpq_options(environment, parsed.query)
+    environment.setdefault("PGSSLMODE", "require")
+
+
+def apply_libpq_options(environment: dict[str, str], query: str) -> None:
+    """Forward only the existing supported URL options using their libpq variable names."""
+    options = parse_qs(query)
+    for option in (
+        "sslmode",
+        "sslrootcert",
+        "sslcert",
+        "sslkey",
+        "sslpassword",
+        "channel_binding",
+        "options",
+        "connect_timeout",
+    ):
+        if option in options:
+            key = (
+                "PGCONNECT_TIMEOUT"
+                if option == "connect_timeout"
+                else "PG" + option.upper().replace("_", "")
+            )
+            environment[key] = options[option][-1]
+
+
+def native_client(program: str, pg_bin: Path | None) -> str:
+    """Resolve the selected PostgreSQL client directory or existing PATH installation."""
+    name = program + (".exe" if os.name == "nt" else "")
+    executable = str(pg_bin / name) if pg_bin else shutil.which(name)
+    if not executable:
+        raise ValueError("Install PostgreSQL client tools or supply --pg-bin.")
+
+    return executable
 
 
 if __name__ == "__main__":

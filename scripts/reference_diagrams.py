@@ -77,6 +77,9 @@ DOMAIN_RELATIONS = (
     "Group *-- Item",
     "OutcomeResult *-- Level",
     "OutcomeResult --> Objective",
+    "GradeUpdate --> Learner",
+    "MarkImportPlan o-- Learner",
+    "MarkImportPlan o-- Item",
 )
 
 
@@ -155,6 +158,11 @@ def class_diagram(domain_classes: list[ast.ClassDef]) -> Iterator[str]:
     yield "}"
     yield from SERVICE_RELATIONS
     yield from repository_relations()
+    yield 'package "Pure validation and grade commands" {'
+    for node in domain_classes:
+        if node.name in {"MarkImportPlan", "SubmissionIssue", "GradeUpdate"}:
+            yield from class_lines(node)
+    yield "}"
     yield 'package "Enumerations (domain.objects)" {'
     for node in domain_classes:
         if is_enum(node):

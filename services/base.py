@@ -26,9 +26,7 @@ class BaseService:
         data = self.repository.snapshots.snapshot(offering_id)
         groups = []
         for group in data.pop("groups"):
-            group["learners"] = tuple(Learner(**s) for s in group["learners"])
-            group["items"] = tuple(Item(**q) for q in group["items"])
-            groups.append(Group(**group))
+            groups.append(domain_group(group))
         data["groups"] = tuple(groups)
         data["objectives"] = tuple(Objective(**o) for o in data["objectives"])
         return Snapshot(**data)
@@ -49,48 +47,15 @@ class BaseService:
 
     def audit(self, actor: Actor, offering_id: int, change: AuditChange) -> None:
         """Normalize Decimal values to exact strings before appending audit JSON."""
-        old, new, reason = change.previous, change.current, change.reason
-        if old == new and not reason:
-            return
-        if isinstance(old, Decimal):
-            old = str(old)
-        if isinstance(new, Decimal):
-            new = str(new)
-        if old != new or reason:
-            self.repository.audit.audit(
-                actor.id,
-                offering_id,
-                {
-                    "entity": change.entity,
-                    "entity_id": change.entity_id,
-                    "field": change.field,
-                    "previous": old,
-                    "current": new,
-                    "reason": reason,
-                },
-            )
+        payload = audit_payload(change)
+        if payload is not None:
+            self.repository.audit.audit(actor.id, offering_id, payload)
 
     def refresh(self, offering_id: int) -> None:
         """Persist actual levels and current notices in the caller's transaction."""
         snapshot = self.snapshot(offering_id)
         results = compute(snapshot)
-        notices = []
-        for result in results:
-            for section in snapshot.groups:
-                level = result.sections[section.id]
-                if level.actual is not None and (
-                    level.actual < result.objective.target or result.achieved is False
-                ):
-                    for recipient in {section.instructor_id, snapshot.coordinator_id}:
-                        notices.append(
-                            {
-                                "recipient_id": recipient,
-                                "outcome_id": result.objective.id,
-                                "section_id": section.id,
-                                "actual": level.actual,
-                                "target": result.objective.target,
-                            }
-                        )
+        notices = outcome_notices(snapshot, results)
         self.repository.outcomes.save_results(
             offering_id,
             [{"id": r.objective.id, "actual": r.actual, "achieved": r.achieved} for r in results],
@@ -124,3 +89,62 @@ class BaseService:
             if group.id == section_id:
                 return group
         raise ValueError("الشعبة لا تنتمي إلى هذا المقرر")
+
+
+def audit_payload(change: AuditChange) -> dict | None:
+    """Normalize exact numeric values and omit equivalent no-reason audit events."""
+    old, new, reason = change.previous, change.current, change.reason
+    if old == new and not reason:
+        return None
+    old, new = audit_value(old), audit_value(new)
+    if old == new and not reason:
+        return None
+    return {
+        "entity": change.entity,
+        "entity_id": change.entity_id,
+        "field": change.field,
+        "previous": old,
+        "current": new,
+        "reason": reason,
+    }
+
+
+def outcome_notices(snapshot: Snapshot, results: tuple) -> list[dict]:
+    """Generate section-specific notices for current unmet outcome evidence."""
+    notices = []
+    for result in results:
+        for section in snapshot.groups:
+            notices.extend(section_notices(snapshot, section, result))
+    return notices
+
+
+def section_notices(snapshot: Snapshot, section: Group, result) -> list[dict]:
+    """Address each notice once to the section instructor and course coordinator."""
+    notices = []
+    level = result.sections[section.id]
+    if level.actual is not None and (
+        level.actual < result.objective.target or result.achieved is False
+    ):
+        for recipient in {section.instructor_id, snapshot.coordinator_id}:
+            notices.append(
+                {
+                    "recipient_id": recipient,
+                    "outcome_id": result.objective.id,
+                    "section_id": section.id,
+                    "actual": level.actual,
+                    "target": result.objective.target,
+                }
+            )
+    return notices
+
+
+def domain_group(group: dict) -> Group:
+    """Map a detached repository section record into its typed domain graph."""
+    group["learners"] = tuple(Learner(**s) for s in group["learners"])
+    group["items"] = tuple(Item(**q) for q in group["items"])
+    return Group(**group)
+
+
+def audit_value(value):
+    """Keep JSON-compatible values unchanged and encode Decimal values as exact strings."""
+    return str(value) if isinstance(value, Decimal) else value

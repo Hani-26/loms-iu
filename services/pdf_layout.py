@@ -25,18 +25,7 @@ def text_of(node):
 
 def paragraph(text, size=11, alignment=TA_RIGHT, width=460, foreground=colors.black):
     """Wrap logical words before shaping each Arabic line."""
-    lines = []
-    for source_line in text.split("\n"):
-        line = ""
-        for word in source_line.split():
-            candidate = f"{line} {word}".strip()
-            shaped = get_display(arabic_reshaper.reshape(candidate))
-            if line and pdfmetrics.stringWidth(shaped, "LOMSAmiri", size) > width:
-                lines.append(line)
-                line = word
-            else:
-                line = candidate
-        lines.append(line)
+    lines = wrapped_lines(text, size, width)
     markup = "<br/>".join(escape(get_display(arabic_reshaper.reshape(line))) for line in lines)
     style = ParagraphStyle(
         "Arabic",
@@ -75,8 +64,7 @@ def table_row(row, row_number: int, widths: list, style: list):
     entries = [""] * len(widths)
     position = len(widths)
     for cell in row.findall(W + "tc"):
-        span = cell.find(f"{W}tcPr/{W}gridSpan")
-        span = int(span.get(W + "val")) if span is not None else 1
+        span = cell_span(cell)
         end = position - 1
         position -= span
         if position < 0:
@@ -117,3 +105,33 @@ def pdf_table(node, available):
     result = Table(content, colWidths=widths, repeatRows=header_count, splitInRow=1)
     result.setStyle(TableStyle(style))
     return result
+
+
+def wrapped_lines(text: str, size: int, width) -> list[str]:
+    """Wrap logical source lines before Arabic shaping so explicit blank lines survive."""
+    lines = []
+    for source_line in text.split("\n"):
+        lines.extend(wrapped_line(source_line, size, width))
+    return lines
+
+
+def wrapped_line(source_line: str, size: int, width) -> list[str]:
+    """Measure shaped candidate words while retaining logical text for final rendering."""
+    lines = []
+    line = ""
+    for word in source_line.split():
+        candidate = f"{line} {word}".strip()
+        shaped = get_display(arabic_reshaper.reshape(candidate))
+        if line and pdfmetrics.stringWidth(shaped, "LOMSAmiri", size) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = candidate
+    lines.append(line)
+    return lines
+
+
+def cell_span(cell) -> int:
+    """Read the physical Word grid span, defaulting an unmerged cell to one column."""
+    span = cell.find(f"{W}tcPr/{W}gridSpan")
+    return int(span.get(W + "val")) if span is not None else 1

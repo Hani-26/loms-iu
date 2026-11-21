@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
+from .signed_previews import verified_preview
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from services.roster import ImportService
@@ -30,11 +31,7 @@ def roster_import(request, offering_id: int, section_id: int):
     if request.method == "POST":
         try:
             if request.POST.get("action") == "confirm":
-                payload = signing.loads(
-                    request.POST.get("preview", ""), salt="loms-roster", max_age=1800
-                )
-                if payload["scope"] != scope:
-                    raise signing.BadSignature()
+                payload = verified_preview(request.POST.get("preview", ""), scope, "loms-roster")
                 service.confirm(uid, offering_id, section_id, payload["preview"])
                 messages.success(request, ui_text("تم الحفظ بنجاح"))
                 return redirect("section", offering_id=offering_id, section_id=section_id)
