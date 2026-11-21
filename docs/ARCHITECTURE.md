@@ -181,3 +181,7 @@ FOR NO KEY UPDATE protects role edits while allowing audit and enrollment foreig
 checks to acquire KEY SHARE locks. This avoids an account edit waiting on an offering
 from preventing the current mark writer's audit transaction from committing.
 These decisions support the existing role, assignment and reliable grading behavior.
+
+## DESIGN DECISION — Native PostgreSQL recovery CLI
+
+The operator script scripts/postgres_backup.py wraps native pg_dump/pg_restore to preserve schema, data, sequences and audit triggers. Checksummed archives and explicit empty recovery targets support the user-requested reliability improvements without introducing application screens. Database ownership/grants and backup scheduling remain operator responsibilities. See BACKUPS.md for the tested procedure.

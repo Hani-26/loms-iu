@@ -99,3 +99,7 @@ sign-off. Serialize staff assignment and role edits with a consistent user/cours
 lock order, compatible with audit foreign-key checks. Recheck active roles during
 subject creation. Added real PostgreSQL regressions and an eight-client workload
 at 30 sections and 2,000 students.
+
+## 2026-11-21 — Native PostgreSQL recovery drill
+
+Added an operator backup/restore CLI, exclusive backup filenames, archive checksum validation and transactional restoration into an explicit empty database. Two native PostgreSQL integration tests verify complete row recovery, password hashes, report reads, sequences, audit triggers and rejection without target-data changes. Live scheduled/offsite backup setup remains pending.

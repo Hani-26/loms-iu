@@ -183,3 +183,7 @@ OODM remains 81/100, with line coverage 94.6%, readability 8.06 and architecture
 Fresh analysis is in the original workspace outputs/LOMS-concurrency-2026-11-21.
 Deployment and live role/export verification follow this checkpoint.
 Next open work remains backup restoration, then remaining maintainability and UX findings.
+
+## 2026-11-21 — PostgreSQL recovery checkpoint
+
+Native backup and isolated empty-database restoration passed full row comparisons, account password verification, report reads, sequence continuation and audit-trigger checks. Corrupt metadata/dumps, existing archive destinations and nonempty targets were rejected. Full PostgreSQL regression: 195 passed (professor workspace excluded). Scheduled/offsite retention and live Neon recovery remain pending; no live database was replaced. Operator commands are in BACKUPS.md.

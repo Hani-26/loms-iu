@@ -104,7 +104,7 @@ Supporting code for these amendments is justified by DESIGN DECISION D8; it is n
 
 ## 2026-11-13 — Roster and operational checks
 | Roster preview (user enhancement; NFR10) | ImportService.preview/confirm; roster_import.py | test_preview_confirm_stale_and_permissions; test_preview_http_confirm_and_tampering | Implemented |
-| Operational backup enhancement | scripts/sqlite_backup.py | Local snapshot and isolated restore drill | SQLite verified; PostgreSQL/scheduling pending |
+| Operational backup enhancement | scripts/sqlite_backup.py; scripts/postgres_backup.py | Local SQLite drill; tests/test_postgres_backup.py | SQLite and isolated PostgreSQL verified; live scheduling/offsite retention pending |
 
 
 ## 2026-11-18 user-authorized audit improvements
@@ -189,3 +189,7 @@ USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the curr
 | NFR10 atomic roster import | ImportService.preview/confirm and offering lock | test_two_sections_cannot_commit_the_same_new_student | PostgreSQL verified |
 | FR20–23 validated submission | WorkflowService and offering lock | test_course_submission_waits_for_last_section_signoff | PostgreSQL verified |
 | NFR1, concurrent instructor usability requested by user | ReportService, roster/teaching/workflow services | test_four_instructors_write_while_four_readers_render_2000_student_report; docs/CONCURRENT_PERFORMANCE.json | Verified at stated local PostgreSQL test-client scope |
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| User-requested quality/recovery improvement; operational DESIGN DECISION | scripts/postgres_backup.py | tests/test_postgres_backup.py | Isolated native PostgreSQL recovery verified; live scheduling/offsite retention pending |
