@@ -23,6 +23,7 @@ def test_quality_traceability_keeps_all_baseline_cases_and_excluded_scope():
     private = [row for row in cases if row["status"] == "excluded"]
     assert len(private) == 1 and private[0]["oodm_symbol"] is None
     assert (QUALITY / "usecases-mapped.txt").read_text(encoding="utf-8") == mapped_input(cases)
+    assert (ROOT / "usecases.txt").read_text(encoding="utf-8") == mapped_input(cases)
     assert (ROOT / "docs/USE_CASE_TRACEABILITY.md").read_text(encoding="utf-8") == references(cases)
 
 

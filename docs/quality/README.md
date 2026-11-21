@@ -35,3 +35,26 @@ Latest verified checkpoint: 90/100 mapped; 85/100 name-only; 210 PostgreSQL test
 passed; 200 SQLite tests passed with 10 PostgreSQL-only skips; 94.9% line coverage.
 Exact metric values are retained in RESULTS.json. Maintainability index is still
 40.7, so the composite score does not mean every metric is excellent.
+
+## Use case evidence and default discovery
+
+The root usecases.txt is generated from the checked mapped input, so OODM's normal
+use-case-file discovery uses the reviewed references. The original 44-label name-only
+input remains available for comparison. This changes the default input, not the
+matching algorithm, thresholds or implementation scope. Framework-owned routes stay
+unmapped because their handlers are supplied by Django rather than declared here.
+
+The source checker now verifies each framework route's name, handler and import
+provider. Runtime tests separately resolve the URL and exercise actual HTTP behavior.
+To verify that all referenced tests actually ran successfully:
+
+```powershell
+python -m pytest -q --ignore=tests/test_diagrams.py --junitxml=tests.xml
+python scripts/use_case_evidence.py --junit tests.xml --output use-case-evidence
+```
+
+This produces a supplemental HTML/JSON matrix and fails for any non-excluded case
+with failed, skipped or missing referenced results. All parameterized variants must
+pass. The measure is passing referenced regressions, not proof that every branch or
+browser interaction in each use case was exercised. The private professor workspace
+remains visible as excluded and is not removed from the 44-label denominator.

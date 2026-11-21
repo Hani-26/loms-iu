@@ -5,13 +5,23 @@
       {
         "path": "config/urls.py",
         "symbol": "auth.LoginView",
-        "kind": "external-route"
+        "kind": "external-route",
+        "route_name": "login",
+        "provider": "django.contrib.auth.views.LoginView"
       }
     ],
     "tests": [
       {
         "path": "tests/test_permissions.py",
         "symbol": "test_login_required_and_private_cache"
+      },
+      {
+        "path": "tests/test_framework_use_cases.py",
+        "symbol": "test_authenticate_through_login_form_and_resume_assigned_section"
+      },
+      {
+        "path": "tests/test_framework_use_cases.py",
+        "symbol": "test_framework_use_case_routes_resolve_to_expected_handlers"
       }
     ],
     "status": "tested",
@@ -23,13 +33,23 @@
       {
         "path": "config/urls.py",
         "symbol": "set_language",
-        "kind": "external-route"
+        "kind": "external-route",
+        "route_name": "set_language",
+        "provider": "django.views.i18n.set_language"
       }
     ],
     "tests": [
       {
         "path": "tests/test_requested_features.py",
         "symbol": "test_language_toggle_persists_and_switches_direction"
+      },
+      {
+        "path": "tests/test_framework_use_cases.py",
+        "symbol": "test_switch_language_returns_to_the_same_authenticated_section"
+      },
+      {
+        "path": "tests/test_framework_use_cases.py",
+        "symbol": "test_framework_use_case_routes_resolve_to_expected_handlers"
       }
     ],
     "status": "tested",
@@ -41,13 +61,23 @@
       {
         "path": "config/urls.py",
         "symbol": "auth.PasswordChangeView",
-        "kind": "external-route"
+        "kind": "external-route",
+        "route_name": "password_change",
+        "provider": "django.contrib.auth.views.PasswordChangeView"
       }
     ],
     "tests": [
       {
         "path": "tests/test_requested_features.py",
         "symbol": "test_password_change_validates_old_password_and_preserves_session"
+      },
+      {
+        "path": "tests/test_framework_use_cases.py",
+        "symbol": "test_password_change_mismatch_then_success_and_new_login"
+      },
+      {
+        "path": "tests/test_framework_use_cases.py",
+        "symbol": "test_framework_use_case_routes_resolve_to_expected_handlers"
       }
     ],
     "status": "tested",

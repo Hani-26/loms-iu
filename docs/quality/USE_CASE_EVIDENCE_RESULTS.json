@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-21",
+  "native_oodm_use_case_coverage": {
+    "matched": 40,
+    "total": 44,
+    "percentage": 90.9090909090909
+  },
+  "native_overall_score": 90,
+  "passing_linked_regressions": 43,
+  "excluded": 1,
+  "incomplete": 0,
+  "scope": "Passing named regression references, not proof of all branches or browser interactions.",
+  "sqlite_run": {
+    "passed": 212,
+    "postgresql_only_skipped": 10,
+    "line_coverage": "94.8%"
+  }
+}

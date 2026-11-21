@@ -237,3 +237,30 @@ SQLite compatibility regression also passed: 200 tests passed and 10 PostgreSQL-
 cases skipped. Fresh PostgreSQL single-report render maximum was 0.478 seconds
 (19 queries); coverage-instrumented concurrent readers reached 6.350 seconds
 (22 queries). These local measurements exclude network and browser paint.
+
+## 2026-11-21 — Use case execution evidence
+
+OODM default discovery now reads the generated root usecases.txt, using the same
+checked mapping as the explicit mapped report. Fresh native OODM 2.0.1 output:
+40/44 use cases matched (90.9%); overall 90/100. The original name-only input is
+unchanged. This is an explicit default-input improvement, not newly implemented
+features or a change to OODM matching thresholds.
+
+Added nine tests for actual Django route resolution, form login and rejected login,
+returning to the same authenticated section after a language change, password
+mismatch handling and successful login after a password change. The source checker
+now requires the named URL's actual handler and its correct framework import.
+Unused references cannot satisfy framework-route evidence.
+
+Added a JUnit evidence gate requiring every referenced parameterized test result to
+pass. Failure, skip and missing execution are not treated as passes. The excluded
+professor workspace stays in the 44-case denominator. Full SQLite regression:
+212 passed, 10 PostgreSQL-only skips. All 43 non-excluded cases have passing linked
+regressions; one case is excluded and none have incomplete linked-test evidence.
+This is evidence of passing references, not full branch or browser-interaction
+coverage. No professor account was accessed and no application behavior changed.
+
+Fresh SQLite line coverage is 94.8%; the prior PostgreSQL run was 94.9%. The SQLite
+run skips PostgreSQL-specific cases, so those percentages have different execution
+scope. Native and supplemental reports are saved in the original workspace
+outputs/LOMS-use-case-evidence-2026-11-21. No new full PostgreSQL run is claimed.

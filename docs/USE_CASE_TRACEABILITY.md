@@ -11,9 +11,9 @@ unmapped. A higher mapped score reflects corrected traceability as well as code 
 
 | Use case | Implementation | Regression evidence | Scope |
 | --- | --- | --- | --- |
-| Authenticate | `config/urls.py#auth.LoginView` | `tests/test_permissions.py#test_login_required_and_private_cache` | Regression referenced |
-| Switch language | `config/urls.py#set_language` | `tests/test_requested_features.py#test_language_toggle_persists_and_switches_direction` | Regression referenced |
-| Change own password | `config/urls.py#auth.PasswordChangeView` | `tests/test_requested_features.py#test_password_change_validates_old_password_and_preserves_session` | Regression referenced |
+| Authenticate | `config/urls.py#auth.LoginView` | `tests/test_permissions.py#test_login_required_and_private_cache`; `tests/test_framework_use_cases.py#test_authenticate_through_login_form_and_resume_assigned_section`; `tests/test_framework_use_cases.py#test_framework_use_case_routes_resolve_to_expected_handlers` | Regression referenced |
+| Switch language | `config/urls.py#set_language` | `tests/test_requested_features.py#test_language_toggle_persists_and_switches_direction`; `tests/test_framework_use_cases.py#test_switch_language_returns_to_the_same_authenticated_section`; `tests/test_framework_use_cases.py#test_framework_use_case_routes_resolve_to_expected_handlers` | Regression referenced |
+| Change own password | `config/urls.py#auth.PasswordChangeView` | `tests/test_requested_features.py#test_password_change_validates_old_password_and_preserves_session`; `tests/test_framework_use_cases.py#test_password_change_mismatch_then_success_and_new_login`; `tests/test_framework_use_cases.py#test_framework_use_case_routes_resolve_to_expected_handlers` | Regression referenced |
 | Add subject | `services/subjects.py#SubjectService.create` | `tests/test_requested_features.py#test_subject_creation_with_assignments` | Regression referenced |
 | Remove unsaved section assignment | `presentation/static/forms.js#removeSectionAssignment` | `tests/test_requested_features.py#test_subject_form_skips_removed_row_and_validates_semester` | Regression referenced |
 | Define outcomes | `services/course.py#CourseService.save_outcome` | `tests/test_teaching.py#test_targets_shared_and_domain_validation` | Regression referenced |

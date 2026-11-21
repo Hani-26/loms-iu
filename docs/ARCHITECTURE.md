@@ -228,3 +228,14 @@ symbols or arbitrary scoring aliases. Two OODM reports must be kept: original na
 matching and explicit mapped matching. Framework-owned auth/language/password routes
 and the excluded professor workspace are left unmapped. Mapping changes are reported
 separately from code improvements; neither report is a security or acceptance audit.
+
+## DESIGN DECISION — Executed use case evidence
+
+The operator-only use_case_evidence.py joins exact test references to pytest JUnit
+results, requiring every parameterized variant to pass. It reports missing, failed,
+skipped and excluded evidence separately. The native OODM matching metric remains
+separate. Generated root usecases.txt gives OODM's default discovery the same reviewed
+mapping as the explicit mapped report. The original name-only baseline remains intact.
+Framework references validate the actual named route, handler and Django import,
+with independent HTTP behavior tests. These checks support traceability and do not
+add product features or extend the professor-account review scope.

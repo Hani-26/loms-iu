@@ -115,3 +115,13 @@ in JSON resources. Formatted Python and JavaScript without adding product featur
 original name-only matching and 90/100 with checked explicit use-case mappings.
 Both inputs/reproduction instructions are retained; maintainability index remains
 40.7. Professor workspace tests remain excluded; security review remains deferred.
+
+## 2026-11-21 — Use case evidence gate
+
+Made the validated mapping OODM's default discovered use-case input while retaining
+the original name-only comparison. Strengthened framework-route binding validation,
+added nine real HTTP/route regression cases, and added a JUnit gate for missing,
+failed and skipped linked tests. All 43 non-excluded cases have passing referenced
+tests; the professor workspace remains excluded. 212 SQLite tests pass with ten
+PostgreSQL-only skips. Native OODM use-case coverage remains 90.9%, overall 90/100.
+No application features or OODM scoring thresholds changed.

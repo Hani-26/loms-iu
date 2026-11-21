@@ -43,6 +43,42 @@ def source_path(reference: dict) -> Path:
     return path
 
 
+def validate_framework_route(tree: ast.Module, reference: dict) -> None:
+    """Require the named route to use the declared imported framework handler."""
+    routes = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "path"
+        and any(
+            item.arg == "name"
+            and isinstance(item.value, ast.Constant)
+            and item.value.value == reference["route_name"]
+            for item in node.keywords
+        )
+    ]
+    if len(routes) != 1 or len(routes[0].args) < 2:
+        raise ValueError(f"Missing or ambiguous framework route: {reference['route_name']}")
+    handler = routes[0].args[1]
+    if isinstance(handler, ast.Call) and isinstance(handler.func, ast.Attribute):
+        if handler.func.attr != "as_view":
+            raise ValueError("Expected the framework class view factory.")
+        handler = handler.func.value
+    if ast.unparse(handler) != reference["symbol"]:
+        raise ValueError(f"Framework route handler changed: {reference['route_name']}")
+    root, *members = reference["symbol"].split(".")
+    providers = [
+        ".".join([node.module, alias.name, *members])
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom) and node.module
+        for alias in node.names
+        if (alias.asname or alias.name) == root
+    ]
+    if providers != [reference["provider"]]:
+        raise ValueError(f"Framework import changed: {reference['symbol']}")
+
+
 def validate_source(reference: dict) -> None:
     """Check declared Python/JavaScript functions and externally supplied route bindings."""
     path = source_path(reference)
@@ -57,11 +93,7 @@ def validate_source(reference: dict) -> None:
             raise ValueError(f"Missing JavaScript function: {symbol}")
     elif kind == "external-route":
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        if not any(
-            isinstance(node, (ast.Name, ast.Attribute)) and ast.unparse(node) == symbol
-            for node in ast.walk(tree)
-        ):
-            raise ValueError(f"Missing framework route binding: {symbol}")
+        validate_framework_route(tree, reference)
     else:
         raise ValueError(f"Unsupported reference kind: {kind}")
 
@@ -151,6 +183,7 @@ def main() -> None:
     args = parser.parse_args()
     cases = validated_cases()
     artifacts = {
+        ROOT / "usecases.txt": mapped_input(cases),
         QUALITY / "usecases-mapped.txt": mapped_input(cases),
         ROOT / "docs/USE_CASE_TRACEABILITY.md": references(cases),
     }

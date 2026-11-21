@@ -201,3 +201,8 @@ USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the curr
 | User-requested account/assignment consistency | AccountRepository; StaffingRepository | account-management and PostgreSQL concurrent-consistency suites | Existing locking preserved |
 | Internal DESIGN DECISION supporting four-layer architecture | repository/contracts.py; BaseService constructor injection | tests/test_storage_contracts.py | Explicit storage contracts and non-ORM injection verified |
 | User-requested maintainability/score improvement | focused presentation adapters, JSON translation catalogs, scripts/check_quality_traceability.py, docs/quality/* | test_layer_import_rules; tests/test_quality_traceability.py; existing role/workflow HTTP suites | Code and traceability changes reported separately |
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| Existing Authenticate, Switch language and Change own password use cases | Configured Django built-in handlers in config/urls.py | tests/test_framework_use_cases.py, nine cases | Actual route resolution and HTTP behavior verified |
+| User-requested use-case coverage improvement; internal DESIGN DECISION | Root usecases.txt, scripts/check_quality_traceability.py, scripts/use_case_evidence.py | tests/test_use_case_evidence.py, tests/test_quality_traceability.py, full-suite JUnit output | 40/44 native matches; 43/44 passing linked regressions; professor workspace excluded |
