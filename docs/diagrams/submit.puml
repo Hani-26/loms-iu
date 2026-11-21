@@ -1,45 +1,56 @@
 @startuml
-title Submit and approve course report
+title Submit course report — application and persistence calls
 autonumber
-actor "Instructor / Coordinator" as User
-boundary "Django views" as UI
-control WorkflowService as Service
-entity "Domain rules / calculation" as Domain
-database "Repository components" as Repo
-User -> UI : Submit section
-UI -> Service : submit_section(user, offering, section)
-Service -> Repo : Lock offering; load identity and snapshot
-Service -> Domain : Require instructor role and assigned section
-Service -> Domain : Validate marks, links, grades, actual levels
-alt Invalid section
-Domain --> UI : Blocking reasons; no changes saved
-else Valid
-Service -> Repo : Save results, notices and section sign-off
-end
-User -> UI : Submit course report
-UI -> Service : submit_course(user, offering)
-Service -> Repo : Lock offering; reload active roles and snapshot
-Service -> Domain : Require assigned coordinator; check editable state
-Service -> Domain : All sections submitted; actual levels; required comments
-alt Blocked
-Domain --> UI : Section / outcome / missing-comment details
-else Valid submission
-Service -> Domain : Decimal calculations and state transition
-Service -> Repo : Save results and notifications
-Service -> Service : Riyadh local date -> Hijri
-Service -> Repo : Stamp date; Course submitted; commit
-Service --> UI : Success
-end
-actor "Department head" as Head
-Head -> UI : Approve
-UI -> Service : approve(user, offering)
-Service -> Repo : Lock and load
-Service -> Domain : Authorize, revalidate and transition
-Service -> Repo : Approved / Locked
-actor Administrator as Admin
-Admin -> UI : Reopen with reason
-UI -> Service : reopen(user, offering, reason)
-Service -> Domain : Require administrator and reason
-Service -> Repo : Audit event; clear date; reset sections; Draft
-@enduml
+actor Coordinator
+control WorkflowService as Workflow
+control BaseService as Base
+database DjangoRepository as Unit
+database IdentityRepository as Identity
+database SnapshotRepository as Snapshots
+database OutcomeRepository as Outcomes
+database ReportRepository as Reports
 
+Coordinator -> Workflow : submit_course(user_id, offering_id)
+Workflow -> Base : writing(user_id, offering_id, roles)
+Base -> Unit : locked(offering_id)
+note over Base, Unit
+  transaction.atomic enters and locks CourseOffering.
+  All following reads and writes share this transaction.
+end note
+Base -> Base : actor(user_id)
+Base -> Identity : identity(user_id)
+Identity --> Base : active persisted roles
+Base -> Base : snapshot(offering_id)
+Base -> Snapshots : snapshot(offering_id)
+Snapshots --> Base : detached offering records
+note over Base
+  Construct domain Snapshot.
+  require_role, authorize and editable run before yielding.
+end note
+Base --> Workflow : actor, snapshot
+note over Workflow
+  submission_blockers checks all section sign-offs,
+  required exams, links, included marks, grades,
+  actual levels and required below-target comments.
+end note
+alt Blocking reasons exist
+  Workflow --> Coordinator : RuleViolation with section/outcome details
+  note over Unit : Transaction rolls back.
+else Submission valid
+  note over Workflow : transition validates current state and coordinator role.
+  Workflow -> Base : refresh(offering_id)
+  Base -> Base : snapshot(offering_id)
+  Base -> Snapshots : snapshot(offering_id)
+  Snapshots --> Base : current graph
+  note over Base
+    domain.calculation.compute uses Decimal and half-up rounding.
+    Build below-target notices for instructor and coordinator.
+  end note
+  Base -> Outcomes : save_results(offering_id, results, notices)
+  Workflow -> Reports : set_report_date(offering_id, hijri_date)
+  Workflow -> Reports : set_state(offering_id, state)
+  note over Workflow : Date comes from Riyadh local date converted to Hijri.
+  note over Unit : Context exits and commits all changes atomically.
+  Workflow --> Coordinator : success
+end
+@enduml

@@ -1,4 +1,5 @@
 """Immutable calculation inputs and outputs; no persistence dependencies."""
+
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
@@ -6,6 +7,7 @@ from enum import StrEnum
 
 class Role(StrEnum):
     """The five system roles in FR2; students have no role."""
+
     ADMINISTRATOR = "administrator"
     COORDINATOR = "coordinator"
     INSTRUCTOR = "instructor"
@@ -15,6 +17,7 @@ class Role(StrEnum):
 
 class Status(StrEnum):
     """Roster status, FR9."""
+
     ACTIVE = "active"
     WITHDRAWN = "withdrawn"
     DENIED = "denied"
@@ -24,6 +27,7 @@ class Status(StrEnum):
 
 class OutcomeDomain(StrEnum):
     """Exactly the three DR1 domains."""
+
     KNOWLEDGE = "knowledge"
     SKILLS = "skills"
     VALUES = "values"
@@ -31,6 +35,7 @@ class OutcomeDomain(StrEnum):
 
 class AssessmentKind(StrEnum):
     """FR10 assessment kinds."""
+
     MIDTERM = "midterm"
     FINAL = "final"
     QUIZ = "quiz"
@@ -40,6 +45,7 @@ class AssessmentKind(StrEnum):
 
 class ReportState(StrEnum):
     """FR21-23 report workflow states."""
+
     DRAFT = "draft"
     SECTION_SUBMITTED = "section_submitted"
     COURSE_SUBMITTED = "course_submitted"
@@ -49,6 +55,7 @@ class ReportState(StrEnum):
 @dataclass(frozen=True)
 class Actor:
     """Authenticated service caller identity."""
+
     id: int
     role: str
     additional_roles: tuple[str, ...] = ()
@@ -61,6 +68,7 @@ class Actor:
 @dataclass(frozen=True)
 class Learner:
     """One enrollment, including its per-question marks."""
+
     id: int
     number: str
     name: str
@@ -74,6 +82,7 @@ class Learner:
 @dataclass(frozen=True)
 class Item:
     """One question; a shared mark contributes fully to each linked outcome."""
+
     id: int
     assessment_id: int
     number: str
@@ -85,6 +94,7 @@ class Item:
 @dataclass(frozen=True)
 class Group:
     """Section snapshot, detached from Django."""
+
     id: int
     number: str
     instructor_id: int
@@ -97,6 +107,7 @@ class Group:
 @dataclass(frozen=True)
 class Objective:
     """Shared offering-level outcome and measurement comment."""
+
     id: int
     code: str
     statement: str
@@ -109,6 +120,7 @@ class Objective:
 @dataclass(frozen=True)
 class Snapshot:
     """Entire offering graph loaded in bounded database queries."""
+
     id: int
     course_code: str
     hijri_year: int
@@ -124,6 +136,7 @@ class Snapshot:
 @dataclass(frozen=True)
 class Level:
     """Nullable actual level with included count and actionable diagnostics."""
+
     actual: Decimal | None
     count: int
     reasons: tuple[str, ...] = ()
@@ -132,6 +145,7 @@ class Level:
 @dataclass(frozen=True)
 class OutcomeResult:
     """Section values and the weighted, rounded course outcome."""
+
     objective: Objective
     sections: dict[int, Level]
     actual: Decimal | None
@@ -141,6 +155,7 @@ class OutcomeResult:
 @dataclass(frozen=True)
 class GradeRow:
     """DR3 denominator and precision remain explicit for exports."""
+
     label: str
     count: int
     denominator: int
@@ -150,6 +165,7 @@ class GradeRow:
 @dataclass(frozen=True)
 class RosterRow:
     """Validated atomic roster-import record."""
+
     number: str
     name: str
     status: str
@@ -158,6 +174,7 @@ class RosterRow:
 @dataclass(frozen=True)
 class QuestionSpec:
     """Question creation/update command without a long argument list."""
+
     assessment_id: int
     number: str
     max_mark: Decimal
@@ -169,6 +186,7 @@ class QuestionSpec:
 @dataclass(frozen=True)
 class MarkSpec:
     """Manual mark or stored MCQ response."""
+
     enrollment_id: int
     question_id: int
     value: Decimal | None = None
@@ -178,6 +196,7 @@ class MarkSpec:
 @dataclass(frozen=True)
 class AuditChange:
     """One immutable audit command, keeping persistence calls cohesive."""
+
     entity: str
     entity_id: int
     field: str
@@ -188,13 +207,13 @@ class AuditChange:
 
 # Optional fields printed in the faculty report.
 FACULTY_FIELDS = {
-    'course_title': ('اسم المقرر', 'Course title', 160),
-    'academic_department': ('القسم العلمي', 'Academic department', 160),
-    'academic_program': ('البرنامج الأكاديمي', 'Academic program', 160),
-    'delivery_location': ('مكان تقديم المقرر', 'Course location', 100),
-    'topics_reason': ('أسباب الاختلاف أو عدم التغطية', 'Reason for uncovered topics', 2000),
-    'topics_impact': ('مدى التأثير على مخرجات التعلم', 'Impact on learning outcomes', 2000),
-    'topics_action': ('الإجراءات التعويضية', 'Compensatory actions', 2000),
-    'plan_actions': ('الإجراءات', 'Development actions', 2000),
-    'plan_support': ('الدعم المطلوب', 'Support required', 2000),
+    "course_title": ("اسم المقرر", "Course title", 160),
+    "academic_department": ("القسم العلمي", "Academic department", 160),
+    "academic_program": ("البرنامج الأكاديمي", "Academic program", 160),
+    "delivery_location": ("مكان تقديم المقرر", "Course location", 100),
+    "topics_reason": ("أسباب الاختلاف أو عدم التغطية", "Reason for uncovered topics", 2000),
+    "topics_impact": ("مدى التأثير على مخرجات التعلم", "Impact on learning outcomes", 2000),
+    "topics_action": ("الإجراءات التعويضية", "Compensatory actions", 2000),
+    "plan_actions": ("الإجراءات", "Development actions", 2000),
+    "plan_support": ("الدعم المطلوب", "Support required", 2000),
 }

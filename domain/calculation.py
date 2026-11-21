@@ -1,4 +1,5 @@
 """Deterministic Decimal calculations for FR13-18, DR3-4, SRS 5.2."""
+
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from .objects import GradeRow, Group, Item, Learner, Level, OutcomeResult, Snapshot
 
@@ -70,7 +71,9 @@ def section_level(group: Group, outcome_id: int) -> Level:
     with localcontext() as context:
         context.prec = 50
         maximum = sum((q.max_mark for q in items), D(0))
-        ratios = [student_percent(sum((s.marks[q.id] for q in items), D(0)), maximum) for s in students]
+        ratios = [
+            student_percent(sum((s.marks[q.id] for q in items), D(0)), maximum) for s in students
+        ]
         return Level(half_up(sum(ratios, D(0)) / D(len(students))), len(students))
 
 
@@ -86,7 +89,11 @@ def compute(snapshot: Snapshot) -> tuple[OutcomeResult, ...]:
     for outcome in snapshot.objectives:
         levels = {g.id: section_level(g, outcome.id) for g in snapshot.groups}
         actual = weighted_level(tuple(levels.values()))
-        results.append(OutcomeResult(outcome, levels, actual, None if actual is None else actual >= outcome.target))
+        results.append(
+            OutcomeResult(
+                outcome, levels, actual, None if actual is None else actual >= outcome.target
+            )
+        )
     return tuple(results)
 
 
@@ -105,7 +112,9 @@ def grade_table(learners: tuple[Learner, ...]) -> tuple[GradeRow, ...]:
                 count = sum((s.letter_grade == "F") == (label == "fail") for s in finished)
             else:
                 count = sum(s.letter_grade == label for s in finished)
-            percentage = half_up(D(count) / D(denominator) * D(100), int(is_status)) if denominator else None
+            percentage = (
+                half_up(D(count) / D(denominator) * D(100), int(is_status)) if denominator else None
+            )
             rows.append(GradeRow(label, count, denominator, percentage))
     return tuple(rows)
 
@@ -115,7 +124,11 @@ GRADE_CUTOFFS = tuple(zip((95, 90, 85, 80, 75, 70, 65, 60), GRADES[:-1]))
 
 def automatic_grade(learner: Learner, items: tuple[Item, ...]) -> tuple[Decimal | None, str]:
     """Suggest a grade for active students once all configured questions have marks."""
-    if learner.status != "active" or not items or any(item.id not in learner.marks for item in items):
+    if (
+        learner.status != "active"
+        or not items
+        or any(item.id not in learner.marks for item in items)
+    ):
         return None, ""
     with localcontext() as context:
         context.prec = 50

@@ -74,3 +74,11 @@ Roster imports read actual worksheet rows, preserve sign-off on unchanged data a
 status changes. Refactored native Word population, reference generation and recoverable
 trash operations. Added regression cases and refreshed API/class documentation.
 179 tests pass with the professor workspace excluded from this review.
+
+
+## 2026-11-21 — Downward dependency enforcement and PostgreSQL races
+
+Moved operator command adapters into presentation. Extracted pure question validation,
+added method-level submission sequence and explicit use-case references. Verified
+183 tests on isolated PostgreSQL including competing mark saves and approval races.
+OODM overall score is 81/100, with architecture at 10/10.

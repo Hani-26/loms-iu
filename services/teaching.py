@@ -3,6 +3,7 @@
 from dataclasses import replace
 from decimal import Decimal
 from domain.revisions import require_revision
+from domain.questions import validate_question
 from domain.calculation import GRADES, auto_mark, automatic_grade, validate_mark
 from domain.objects import Actor, AuditChange, AssessmentKind, Item, MarkSpec, QuestionSpec, Role
 from .base import BaseService
@@ -36,31 +37,12 @@ class TeachingService(BaseService):
             snapshot,
         ):
             group = self.group(snapshot, section_id)
-            if spec.assessment_id not in {a["id"] for a in group.assessments}:
-                raise ValueError("الاختبار لا ينتمي إلى الشعبة")
-            if not spec.outcome_ids or not set(spec.outcome_ids) <= {
-                o.id for o in snapshot.objectives
-            }:
-                raise ValueError("يجب ربط السؤال بمخرج واحد على الأقل من المقرر")
-            validate_mark(Decimal(0), spec.max_mark)
-            old = next((q for q in group.items if q.id == spec.id), None)
-            if spec.id and (not old or old.assessment_id != spec.assessment_id):
-                raise ValueError("السؤال لا ينتمي إلى الاختبار")
-            for student in group.learners:
-                if spec.id in student.marks:
-                    validate_mark(student.marks[spec.id], spec.max_mark)
-                    if old and bool(old.answer_key) != bool(spec.answer_key):
-                        raise ValueError("لا يمكن تغيير نوع سؤال له درجات محفوظة")
+            old = validate_question(snapshot, group, spec)
             identity = (
                 {"id": spec.id}
                 if spec.id
                 else {"assessment_id": spec.assessment_id, "number": spec.number}
             )
-            if not spec.id and any(
-                q.assessment_id == spec.assessment_id and q.number == spec.number
-                for q in group.items
-            ):
-                raise ValueError("رقم السؤال مكرر")
             key, _ = self.repository.teaching.put(
                 "question",
                 {

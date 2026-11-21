@@ -1,4 +1,5 @@
 """Thin HTTP adapters: services own all permissions, calculations, and mutations."""
+
 from dataclasses import asdict
 from decimal import Decimal, InvalidOperation
 from functools import wraps
@@ -8,14 +9,12 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.clickjacking import xframe_options_sameorigin
 from domain.objects import RosterRow, MarkSpec, Objective, QuestionSpec, Role
 from domain.revisions import StaleEdit, content_revision
 from domain.rules import require_role
 from services.course import CourseService
 from services.trash import TrashService
 from domain.objects import Role
-from domain.rules import require_role
 from services.exporting import ExportService, ReportConversionError
 from services.reports import ReportService
 from services.pilot import PilotService
@@ -23,10 +22,18 @@ from services.improvement import ImprovementService
 from services.outcome_explanation import OutcomeExplanationService
 from services.roster import ImportService
 from services.teaching import TeachingService
-from services.trash import TrashService
 from services.setup_reuse import SetupReuseService
 from services.workflow import WorkflowService
-from .forms import StudentStatusForm, StudentForm, AssessmentForm, NarrativeForm, OutcomeForm, QuestionForm, ReopenForm, RosterForm
+from .forms import (
+    StudentStatusForm,
+    StudentForm,
+    AssessmentForm,
+    NarrativeForm,
+    OutcomeForm,
+    QuestionForm,
+    ReopenForm,
+    RosterForm,
+)
 from .forms import ImprovementForm, SubjectForm, SectionFormSet
 from .i18n import ui_text, error_text
 from .submission_links import issue_links
@@ -35,6 +42,7 @@ from services.subjects import SubjectService
 
 def handled(view: object) -> object:
     """Render actionable Arabic errors without leaking tracebacks or private data."""
+
     @wraps(view)
     def wrapped(request: HttpRequest, *args: object, **kwargs: object) -> HttpResponse:
         try:
@@ -49,6 +57,7 @@ def handled(view: object) -> object:
             response = render(request, "error.html", {"error": error_text(exc)}, status=400)
         response["Cache-Control"] = "no-store, private"
         return response
+
     return wrapped
 
 
@@ -64,20 +73,31 @@ def index(request: HttpRequest) -> HttpResponse:
     dashboard = service.dashboard(request.user.pk) if actor.has_role("instructor") else {}
     if dashboard and any(filters.values()):
         allowed = {row["id"] for row in offerings}
-        dashboard["dashboard_sections"] = [row for row in dashboard["dashboard_sections"] if row["offering_id"] in allowed]
-        dashboard["dashboard_students"] = sum(row["students"] for row in dashboard["dashboard_sections"])
-        dashboard["dashboard_missing"] = sum(row["missing_marks"] for row in dashboard["dashboard_sections"])
-    return render(request, "index.html", {
-        "is_reviewer": actor.role == Role.REVIEWER,
-        "can_manage_accounts": actor.has_role("administrator"),
-        "is_instructor": role == "instructor",
-        "has_instructor_dashboard": actor.has_role("instructor"),
-        "offerings": offerings, "filters": filters,
-        **dashboard,
-        "can_create_subject": role in ("administrator", "coordinator"),
-        "can_review": role == "department_head",
-        "can_map": role in ("department_head", "quality_reviewer", "administrator"),
-    })
+        dashboard["dashboard_sections"] = [
+            row for row in dashboard["dashboard_sections"] if row["offering_id"] in allowed
+        ]
+        dashboard["dashboard_students"] = sum(
+            row["students"] for row in dashboard["dashboard_sections"]
+        )
+        dashboard["dashboard_missing"] = sum(
+            row["missing_marks"] for row in dashboard["dashboard_sections"]
+        )
+    return render(
+        request,
+        "index.html",
+        {
+            "is_reviewer": actor.role == Role.REVIEWER,
+            "can_manage_accounts": actor.has_role("administrator"),
+            "is_instructor": role == "instructor",
+            "has_instructor_dashboard": actor.has_role("instructor"),
+            "offerings": offerings,
+            "filters": filters,
+            **dashboard,
+            "can_create_subject": role in ("administrator", "coordinator"),
+            "can_review": role == "department_head",
+            "can_map": role in ("department_head", "quality_reviewer", "administrator"),
+        },
+    )
 
 
 @login_required
@@ -88,9 +108,12 @@ def course(request: HttpRequest, offering_id: int) -> HttpResponse:
     data["issue_links"] = issue_links(data)
     data["reopen_form"] = ReopenForm()
     snapshot = data["snapshot"]
-    data["can_reuse_setup"] = (data["actor"].role in {"coordinator", "administrator"}
-                               and snapshot.state == "draft" and not snapshot.objectives
-                               and not any(group.assessments for group in snapshot.groups))
+    data["can_reuse_setup"] = (
+        data["actor"].role in {"coordinator", "administrator"}
+        and snapshot.state == "draft"
+        and not snapshot.objectives
+        and not any(group.assessments for group in snapshot.groups)
+    )
     return render(request, "course.html", data)
 
 
@@ -114,7 +137,11 @@ def outcome(request: HttpRequest, offering_id: int, outcome_id: int = 0) -> Http
     domain_error = ""
     if post is not None and post.get("action") == "add_domain":
         try:
-            post["domain"] = CourseService().add_domain(request.user.pk, offering_id, {"name_ar": post.get("name_ar", ""), "name_en": post.get("name_en", "")})
+            post["domain"] = CourseService().add_domain(
+                request.user.pk,
+                offering_id,
+                {"name_ar": post.get("name_ar", ""), "name_en": post.get("name_en", "")},
+            )
             data = ReportService().report(request.user.pk, offering_id)
         except ValueError as exc:
             domain_error = error_text(exc)
@@ -122,9 +149,29 @@ def outcome(request: HttpRequest, offering_id: int, outcome_id: int = 0) -> Http
     if request.method == "POST" and post.get("action") != "add_domain" and form.is_valid():
         values = dict(form.cleaned_data)
         values["id"] = outcome_id
-        CourseService().save_outcome(request.user.pk, offering_id, Objective(**values), expected_revision=request.POST.get("revision", "") if outcome_id else None)
+        CourseService().save_outcome(
+            request.user.pk,
+            offering_id,
+            Objective(**values),
+            expected_revision=request.POST.get("revision", "") if outcome_id else None,
+        )
         return redirect("course", offering_id=offering_id)
-    return render(request, "form.html", {**data, "form": form, "allow_domain": data["actor"].role == "coordinator" and data["editable"], "domain_error": domain_error, "edit_revision": request.POST.get("revision", content_revision(initial)) if request.method == "POST" else content_revision(initial), "title": "تعريف مخرجات التعلم"})
+    return render(
+        request,
+        "form.html",
+        {
+            **data,
+            "form": form,
+            "allow_domain": data["actor"].role == "coordinator" and data["editable"],
+            "domain_error": domain_error,
+            "edit_revision": (
+                request.POST.get("revision", content_revision(initial))
+                if request.method == "POST"
+                else content_revision(initial)
+            ),
+            "title": "تعريف مخرجات التعلم",
+        },
+    )
 
 
 @login_required
@@ -135,9 +182,24 @@ def narratives(request: HttpRequest, offering_id: int) -> HttpResponse:
     form = NarrativeForm(request.POST or None, initial=data["snapshot"].narratives)
     if request.method == "POST" and form.is_valid():
         values = dict(form.cleaned_data)
-        CourseService().save_narratives(request.user.pk, offering_id, values, expected_revision=request.POST.get("revision", ""))
+        CourseService().save_narratives(
+            request.user.pk, offering_id, values, expected_revision=request.POST.get("revision", "")
+        )
         return redirect("course", offering_id=offering_id)
-    return render(request, "form.html", {**data, "form": form, "edit_revision": request.POST.get("revision", content_revision(data["snapshot"].narratives)) if request.method == "POST" else content_revision(data["snapshot"].narratives), "title": "أقسام التقرير"})
+    return render(
+        request,
+        "form.html",
+        {
+            **data,
+            "form": form,
+            "edit_revision": (
+                request.POST.get("revision", content_revision(data["snapshot"].narratives))
+                if request.method == "POST"
+                else content_revision(data["snapshot"].narratives)
+            ),
+            "title": "أقسام التقرير",
+        },
+    )
 
 
 @login_required
@@ -146,24 +208,38 @@ def section(request: HttpRequest, offering_id: int, section_id: int) -> HttpResp
     """Assigned section's roster, marks, assessments, and grade entry."""
     data = ReportService().section(request.user.pk, offering_id, section_id)
     data["issue_links"] = issue_links(data)
-    data.update(student_form=StudentForm(), assessment_form=AssessmentForm(), roster_form=RosterForm(), grade_choices=("A+", "A", "B+", "B", "C+", "C", "D+", "D", "F"))
+    data.update(
+        student_form=StudentForm(),
+        assessment_form=AssessmentForm(),
+        roster_form=RosterForm(),
+        grade_choices=("A+", "A", "B+", "B", "C+", "C", "D+", "D", "F"),
+    )
     return render(request, "section.html", data)
 
 
 @login_required
 @handled
-def question(request: HttpRequest, offering_id: int, section_id: int, question_id: int = 0) -> HttpResponse:
+def question(
+    request: HttpRequest, offering_id: int, section_id: int, question_id: int = 0
+) -> HttpResponse:
     """FR11-12 create or replace links with a single atomic form."""
     data = ReportService().section(request.user.pk, offering_id, section_id)
     initial = next((asdict(q) for q in data["group"].items if q.id == question_id), {})
     if question_id and not initial:
         raise ValueError("السؤال لا ينتمي إلى الشعبة")
-    form = QuestionForm(request.POST or None, initial=initial, assessments=data["group"].assessments, outcomes=data["snapshot"].objectives)
+    form = QuestionForm(
+        request.POST or None,
+        initial=initial,
+        assessments=data["group"].assessments,
+        outcomes=data["snapshot"].objectives,
+    )
     if request.method == "POST" and form.is_valid():
         values = dict(form.cleaned_data)
         values["id"] = question_id or None
         values["outcome_ids"] = tuple(values["outcome_ids"])
-        TeachingService().save_question(request.user.pk, offering_id, section_id, QuestionSpec(**values))
+        TeachingService().save_question(
+            request.user.pk, offering_id, section_id, QuestionSpec(**values)
+        )
         return redirect("section", offering_id=offering_id, section_id=section_id)
     return render(request, "form.html", {**data, "form": form, "title": "السؤال وروابط المخرجات"})
 
@@ -171,7 +247,9 @@ def question(request: HttpRequest, offering_id: int, section_id: int, question_i
 @login_required
 @require_POST
 @handled
-def section_action(request: HttpRequest, offering_id: int, section_id: int, action: str) -> HttpResponse:
+def section_action(
+    request: HttpRequest, offering_id: int, section_id: int, action: str
+) -> HttpResponse:
     """Adapt POST commands; direct or forged requests still pass service authorization."""
     uid = request.user.pk
     if action == "assessment":
@@ -184,7 +262,9 @@ def section_action(request: HttpRequest, offering_id: int, section_id: int, acti
         if not form.is_valid():
             raise ValueError(form.errors.as_text())
         upload = form.cleaned_data["file"]
-        ImportService().import_file(uid, offering_id, section_id, upload.name, upload.read(8 * 1024 * 1024 + 1))
+        ImportService().import_file(
+            uid, offering_id, section_id, upload.name, upload.read(8 * 1024 * 1024 + 1)
+        )
     elif action == "marks":
         marks = []
         for key, value in request.POST.items():
@@ -196,13 +276,29 @@ def section_action(request: HttpRequest, offering_id: int, section_id: int, acti
                 # Blank means unanswered; explicit zero is saved for MCQ.
                 marks.append(MarkSpec(int(enrollment_id), int(question_id), response=value))
         try:
-            TeachingService().save_marks(uid, offering_id, section_id, tuple(marks), expected_revision=request.POST.get("revision", ""))
+            TeachingService().save_marks(
+                uid,
+                offering_id,
+                section_id,
+                tuple(marks),
+                expected_revision=request.POST.get("revision", ""),
+            )
         except StaleEdit:
             return section_conflict(request, offering_id, section_id)
     elif action == "grades":
-        grades = {int(key.removeprefix("grade_")): value for key, value in request.POST.items() if key.startswith("grade_")}
+        grades = {
+            int(key.removeprefix("grade_")): value
+            for key, value in request.POST.items()
+            if key.startswith("grade_")
+        }
         try:
-            TeachingService().save_grades(uid, offering_id, section_id, grades, expected_revision=request.POST.get("revision", ""))
+            TeachingService().save_grades(
+                uid,
+                offering_id,
+                section_id,
+                grades,
+                expected_revision=request.POST.get("revision", ""),
+            )
         except StaleEdit:
             return section_conflict(request, offering_id, section_id)
     elif action == "submit":
@@ -255,12 +351,21 @@ def subject_new(request: HttpRequest) -> HttpResponse:
     service = SubjectService()
     choices = service.choices(request.user.pk)
     form = SubjectForm(request.POST or None, coordinators=choices["coordinators"])
-    sections = SectionFormSet(request.POST or None, prefix="sections", form_kwargs={"instructors": choices["instructors"]})
+    sections = SectionFormSet(
+        request.POST or None, prefix="sections", form_kwargs={"instructors": choices["instructors"]}
+    )
     if request.method == "POST" and form.is_valid() and sections.is_valid():
-        key = service.create(request.user.pk, form.cleaned_data, [f.cleaned_data for f in sections if f.cleaned_data and not f.cleaned_data.get("DELETE")])
+        key = service.create(
+            request.user.pk,
+            form.cleaned_data,
+            [
+                f.cleaned_data
+                for f in sections
+                if f.cleaned_data and not f.cleaned_data.get("DELETE")
+            ],
+        )
         return redirect("course", offering_id=key)
     return render(request, "subject_new.html", {"form": form, "sections": sections})
-
 
 
 @login_required
@@ -274,7 +379,6 @@ def setup_reuse(request: HttpRequest, offering_id: int) -> HttpResponse:
         return redirect("course", offering_id=offering_id)
     preview = service.preview(request.user.pk, offering_id)
     return render(request, "setup_reuse.html", {"offering_id": offering_id, "preview": preview})
-
 
 
 @login_required
@@ -292,8 +396,9 @@ def review_queue(request: HttpRequest) -> HttpResponse:
 @handled
 def program_map(request: HttpRequest) -> HttpResponse:
     """Show approved outcome coverage."""
-    return render(request, "program_map.html", {"groups": PilotService().program_map(request.user.pk)})
-
+    return render(
+        request, "program_map.html", {"groups": PilotService().program_map(request.user.pk)}
+    )
 
 
 @login_required
@@ -353,11 +458,18 @@ def trash_action(request):
     """Move, restore, permanently delete, or undo a course trash operation."""
     action = request.POST.get("action")
     offering = request.POST.get("offering_id")
-    period = (int(request.POST["year"]), int(request.POST["semester"])) if action == "semester" else None
+    period = (
+        (int(request.POST["year"]), int(request.POST["semester"])) if action == "semester" else None
+    )
     expected = [int(pk) for pk in request.POST.getlist("course_ids")] if period else None
-    TrashService().change(request.user.pk, action, int(offering) if offering else None, period, expected)
-    messages.success(request, ui_text("تم حذف المقرر نهائياً." if action == "purge" else "تم الحفظ بنجاح"))
+    TrashService().change(
+        request.user.pk, action, int(offering) if offering else None, period, expected
+    )
+    messages.success(
+        request, ui_text("تم حذف المقرر نهائياً." if action == "purge" else "تم الحفظ بنجاح")
+    )
     return redirect("trash_bin")
+
 
 @login_required
 @handled
@@ -367,16 +479,26 @@ def submission_review(request, offering_id):
     require_role(data["actor"], Role.COORDINATOR)
     data["issue_links"] = issue_links(data)
     data["summary_sections"] = [
-        {"group": group, "students": len(group.learners),
-         "overrides": sum(learner.grade_override for learner in group.learners)}
-        for group in data["snapshot"].groups]
+        {
+            "group": group,
+            "students": len(group.learners),
+            "overrides": sum(learner.grade_override for learner in group.learners),
+        }
+        for group in data["snapshot"].groups
+    ]
     return render(request, "submission_review.html", data)
+
 
 @login_required
 @handled
 def report_changes(request, offering_id):
     """Read the latest reopening reason and subsequent audited changes."""
-    return render(request, "report_changes.html", ReportService().changes_since_reopen(request.user.pk, offering_id))
+    return render(
+        request,
+        "report_changes.html",
+        ReportService().changes_since_reopen(request.user.pk, offering_id),
+    )
+
 
 @login_required
 @require_POST
@@ -386,20 +508,28 @@ def student_add(request: HttpRequest, offering_id: int, section_id: int) -> Http
     data = ReportService().section(request.user.pk, offering_id, section_id)
     require_role(data["actor"], Role.INSTRUCTOR, Role.ADMINISTRATOR)
     from domain.rules import editable
+
     editable(data["snapshot"])
     form = StudentForm(request.POST)
     if form.is_valid():
         try:
-            ImportService().add_student(request.user.pk, offering_id, section_id, RosterRow(**form.cleaned_data))
+            ImportService().add_student(
+                request.user.pk, offering_id, section_id, RosterRow(**form.cleaned_data)
+            )
         except ValueError as exc:
             form.add_error(None, error_text(exc))
         else:
             messages.success(request, ui_text("تمت إضافة الطالب إلى الشعبة."))
             return redirect("section", offering_id=offering_id, section_id=section_id)
     data["issue_links"] = issue_links(data)
-    data.update(student_form=form, assessment_form=AssessmentForm(), roster_form=RosterForm(),
-                grade_choices=("A+", "A", "B+", "B", "C+", "C", "D+", "D", "F"))
+    data.update(
+        student_form=form,
+        assessment_form=AssessmentForm(),
+        roster_form=RosterForm(),
+        grade_choices=("A+", "A", "B+", "B", "C+", "C", "D+", "D", "F"),
+    )
     return render(request, "section.html", data, status=400)
+
 
 def section_conflict(request: HttpRequest, offering_id: int, section_id: int) -> HttpResponse:
     """Preserve proposed entries beside the latest saved values after a conflict."""
@@ -410,46 +540,97 @@ def section_conflict(request: HttpRequest, offering_id: int, section_id: int) ->
             prefix = "response" if question.answer_key else "mark"
             name = f"{prefix}_{learner.id}_{question.id}"
             if name in request.POST:
-                current = learner.responses.get(question.id, "") if question.answer_key else learner.marks.get(question.id)
-                rows.append({"student": learner.number, "field": f"{question.assessment_id} · {question.number}", "saved": current, "proposed": request.POST[name]})
+                current = (
+                    learner.responses.get(question.id, "")
+                    if question.answer_key
+                    else learner.marks.get(question.id)
+                )
+                rows.append(
+                    {
+                        "student": learner.number,
+                        "field": f"{question.assessment_id} · {question.number}",
+                        "saved": current,
+                        "proposed": request.POST[name],
+                    }
+                )
         name = f"grade_{learner.id}"
         if name in request.POST:
-            rows.append({"student": learner.number, "field": ui_text("التقدير"), "saved": learner.letter_grade, "proposed": request.POST[name]})
+            rows.append(
+                {
+                    "student": learner.number,
+                    "field": ui_text("التقدير"),
+                    "saved": learner.letter_grade,
+                    "proposed": request.POST[name],
+                }
+            )
     return render(request, "section_conflict.html", {**data, "conflict_rows": rows}, status=409)
+
 
 @login_required
 @handled
-def student_status(request: HttpRequest, offering_id: int, section_id: int, enrollment_id: int) -> HttpResponse:
+def student_status(
+    request: HttpRequest, offering_id: int, section_id: int, enrollment_id: int
+) -> HttpResponse:
     """Review a student's current status and save through the roster service."""
     data = ReportService().section(request.user.pk, offering_id, section_id)
     require_role(data["actor"], Role.INSTRUCTOR, Role.ADMINISTRATOR)
     from domain.rules import editable
+
     editable(data["snapshot"])
     student = next((row for row in data["group"].learners if row.id == enrollment_id), None)
     if student is None:
         raise ValueError("الطالب لا ينتمي إلى هذه الشعبة.")
-    form = StudentStatusForm(request.POST or None, initial={"status": student.status, "revision": data["section_revision"]})
+    form = StudentStatusForm(
+        request.POST or None,
+        initial={"status": student.status, "revision": data["section_revision"]},
+    )
     status_code = 200
     if request.method == "POST" and form.is_valid():
         try:
-            ImportService().change_status(request.user.pk, offering_id, section_id, enrollment_id, status=form.cleaned_data["status"], expected_revision=form.cleaned_data["revision"])
+            ImportService().change_status(
+                request.user.pk,
+                offering_id,
+                section_id,
+                enrollment_id,
+                status=form.cleaned_data["status"],
+                expected_revision=form.cleaned_data["revision"],
+            )
         except StaleEdit:
-            form.add_error(None, ui_text("تغيرت بيانات الشعبة. أعد فتح صفحة الحالة وراجع البيانات قبل الحفظ."))
+            form.add_error(
+                None, ui_text("تغيرت بيانات الشعبة. أعد فتح صفحة الحالة وراجع البيانات قبل الحفظ.")
+            )
             status_code = 409
         else:
             messages.success(request, ui_text("تم تحديث حالة الطالب وحفظ سجل التغيير."))
             return redirect("section", offering_id=offering_id, section_id=section_id)
-    return render(request, "student_status.html", {**data, "student": student, "form": form}, status=status_code)
+    return render(
+        request,
+        "student_status.html",
+        {**data, "student": student, "form": form},
+        status=status_code,
+    )
+
 
 def editor_conflict(request: HttpRequest, offering_id: int, outcome_id: int | None) -> HttpResponse:
     """Retain proposed narrative/outcome text next to the current saved content."""
     data = ReportService().report(request.user.pk, offering_id)
     if outcome_id:
-        current = next((asdict(row) for row in data["snapshot"].objectives if row.id == outcome_id), {})
+        current = next(
+            (asdict(row) for row in data["snapshot"].objectives if row.id == outcome_id), {}
+        )
         form = OutcomeForm(domains=data["domains"])
     else:
         current = data["snapshot"].narratives
         form = NarrativeForm()
-    rows = [{"label": str(field.label), "saved": current.get(name, ""), "proposed": request.POST.get(name, "")}
-            for name, field in form.fields.items() if name != "id"]
-    return render(request, "editor_conflict.html", {"rows": rows, "reload_url": request.path}, status=409)
+    rows = [
+        {
+            "label": str(field.label),
+            "saved": current.get(name, ""),
+            "proposed": request.POST.get(name, ""),
+        }
+        for name, field in form.fields.items()
+        if name != "id"
+    ]
+    return render(
+        request, "editor_conflict.html", {"rows": rows, "reload_url": request.path}, status=409
+    )

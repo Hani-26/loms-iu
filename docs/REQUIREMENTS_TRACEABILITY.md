@@ -161,3 +161,15 @@ New code implements the user's audit-follow-up request and the original supporti
 | Audit of imported status changes, user-requested consistency | ImportService._apply_changes and BaseService.audit | tests/test_roster_consistency.py | Verified |
 | Native faculty report formatting, user request | faculty_report.populate_document/render_faculty_word | test_word_retains_secondary_narratives_without_primary_text, tests/test_exports.py | Verified |
 | Internal refactor supporting module reference and diagrams | scripts/generate_reference.py | Isolated artifact equivalence comparison | Verified |
+
+
+| Requirement / requested improvement | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| Downward architecture dependencies, user architecture instruction | presentation.management command adapters | test_layer_import_rules; tests/test_operator_commands.py | Verified |
+| Question mark/link validation, FR14–15 | domain.questions.validate_question; TeachingService.save_question | tests/test_teaching.py; tests/test_workflow.py | Verified |
+| Preserve competing edits, user-requested reliability | DjangoRepository.locked; TeachingService.save_marks revisions | test_competing_mark_save_waits_then_rejects_stale_revision on PostgreSQL | Verified |
+| Approval freeze, FR23 | WorkflowService.approve and BaseService.writing | test_approval_commits_before_waiting_mark_save_rechecks_state on PostgreSQL | Verified |
+| Course report performance, NFR1 | SnapshotRepository and report service | test_report_30_sections_2000_students on PostgreSQL | Verified at stated test-client scope |
+
+All 44 diagram use cases have explicit source and regression-suite references in
+USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the current run.

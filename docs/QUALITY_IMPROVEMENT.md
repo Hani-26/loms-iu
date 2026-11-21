@@ -97,3 +97,37 @@ runtime was found. The portable PostgreSQL download request was not executed bec
 automatic approval review hit a usage limit. This was an approval review failure.
 No live deployment was performed. Resume with PostgreSQL provisioning and concurrency,
 implementation sequence/use-case traceability, and remaining maintainability hotspots.
+
+
+## 2026-11-21 — Architecture and PostgreSQL verification
+
+Moved provisioning/seed command adapters into presentation/management, preserving their
+Django command names and arguments. The layer import test now includes management
+commands. Pure question validation lives in domain/questions.py and remains covered
+through the teaching service. Formatting clarified long declarations and control flow
+in domain, forms, views, configuration and account persistence.
+
+Added a detailed submission sequence with actual service/repository method calls and
+notes showing the domain checks and transaction boundaries. The original whole-lifecycle
+sequence is retained in report_lifecycle.puml. OODM verifies all 13 method messages in
+the detailed submission sequence. That metric checks this selected scenario and method
+existence. The baseline conceptual sequence had 24 messages, so the 16.7% to 100%
+change also reflects the move to an implementation-level scenario.
+
+Current OODM score is 81/100. Architecture is 10/10, readability 8.01, maintainability
+42.1, average complexity 7.85, maximum 48. Line coverage is 94.5%. The original
+44-label use-case scoring input remains unchanged and scores 25%. Added explicit
+implementation/test references for all labels in USE_CASE_TRACEABILITY.md.
+
+The portable PostgreSQL 16.16 test runtime was approved and downloaded with its Maven
+Central SHA-1 digest verified. It was initialized on localhost port 55432 with isolated
+cluster and database files under the original workspace work/tools/pg16-test directory.
+No live service data was involved. The full regression suite passed on PostgreSQL,
+183 tests, excluding the professor workspace test file. Independent-thread race cases
+confirm waiting stale mark writes reject their old revisions after the first writer
+commits, and waiting mark writes reject the locked state after approval commits.
+
+The PostgreSQL 30-section/2,000-student report took 0.896–1.172 seconds with 19 queries.
+See PERFORMANCE.json. These measurements exclude network, browser painting and
+concurrent report readers. Backup/restore, staff reassignment races, concurrency load
+and real faculty acceptance remain open. Changes are saved locally, deployment pending.

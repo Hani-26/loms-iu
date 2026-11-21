@@ -1,4 +1,5 @@
 """Deterministic edit revisions without framework dependencies."""
+
 from dataclasses import asdict, is_dataclass
 from hashlib import sha256
 import json
@@ -17,7 +18,10 @@ def section_revision(group: Group) -> str:
 def require_revision(group: Group, expected: str | None) -> None:
     """Check an optional revision for non-HTTP service callers."""
     if expected is not None and expected != section_revision(group):
-        raise StaleEdit("تغيرت بيانات الشعبة بعد فتح الصفحة. راجع القيم المحفوظة قبل إعادة المحاولة.")
+        raise StaleEdit(
+            "تغيرت بيانات الشعبة بعد فتح الصفحة. راجع القيم المحفوظة قبل إعادة المحاولة."
+        )
+
 
 def content_revision(value: object) -> str:
     """Hash a stored object or mapping for a focused editor."""

@@ -123,3 +123,14 @@ reports, roster and audit repositories. Services call the relevant component exp
 All use the same Django connection and offering transaction; rollback remains atomic
 across components. This reduces unrelated persistence responsibilities in one class
 without adding features or changing database schema.
+
+
+## DESIGN DECISION — Command adapters and question validation
+
+Django operator commands belong to presentation/management because they translate
+trusted operator input into service calls. Their names and arguments remain available
+through manage.py. Repository modules now depend entirely downward, including the
+management-command boundary enforced by test_layer_import_rules.
+Question command invariants belong to domain/questions.validate_question. The service
+provides an authorized snapshot inside the offering transaction, then persists validated
+changes and their audit records.

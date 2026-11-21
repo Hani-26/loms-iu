@@ -149,6 +149,14 @@ Manual mark or stored MCQ response.
 One immutable audit command, keeping persistence calls cohesive.
 
 
+## `domain/questions.py`
+
+Question-command invariants independent of storage and HTTP.
+
+### `validate_question(snapshot: Snapshot, group: Group, spec: QuestionSpec): Item | None`
+
+Validate section membership, links, uniqueness and existing saved marks.
+
 ## `domain/revisions.py`
 
 Deterministic edit revisions without framework dependencies.

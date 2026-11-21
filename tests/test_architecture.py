@@ -7,8 +7,8 @@ def test_layer_import_rules():
     forbidden = {"domain": ("django", "repository", "services", "presentation"), "repository": ("domain", "services", "presentation"), "services": ("presentation",), "presentation": ("repository",)}
     for layer, imports in forbidden.items():
         for path in Path(layer).rglob("*.py"):
-            if "migrations" in path.parts or "management" in path.parts:
-                continue  # Django CLI registration is a composition-root adapter.
+            if "migrations" in path.parts:
+                continue  # Historical schema migrations use Django APIs.
             tree = ast.parse(path.read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 names = [node.module or ""] if isinstance(node, ast.ImportFrom) else ([a.name for a in node.names] if isinstance(node, ast.Import) else [])
