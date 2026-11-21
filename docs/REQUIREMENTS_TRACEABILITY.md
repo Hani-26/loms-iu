@@ -153,3 +153,11 @@ New code implements the user's audit-follow-up request and the original supporti
 | Internal obsolete code removal | services/report_workbook.py removed; no production callers | Repository-wide caller search; full regression suite | Complete |
 
 | Native faculty marks import (user-requested); FR14 mark validation and atomic preview/confirm | faculty_workbook.faculty_marks and helpers; MarksImportService | tests/test_faculty_import.py (14 cases) | Preserved and additionally verified |
+
+
+| Requirement or user request | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| Atomic roster import / NFR10, enrollment status / FR9 | roster.parse_roster, ImportService._apply_changes | tests/test_roster_consistency.py | Verified |
+| Audit of imported status changes, user-requested consistency | ImportService._apply_changes and BaseService.audit | tests/test_roster_consistency.py | Verified |
+| Native faculty report formatting, user request | faculty_report.populate_document/render_faculty_word | test_word_retains_secondary_narratives_without_primary_text, tests/test_exports.py | Verified |
+| Internal refactor supporting module reference and diagrams | scripts/generate_reference.py | Isolated artifact equivalence comparison | Verified |

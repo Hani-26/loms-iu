@@ -1,58 +1,89 @@
 """NFR10 strict file parsing before a single transactional roster import."""
 
 import csv
+from collections.abc import Iterator, Sequence
+from contextlib import closing
 from dataclasses import asdict
 from io import BytesIO, StringIO
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
+from lxml.etree import XMLSyntaxError
 from openpyxl import load_workbook
-from domain.objects import AuditChange, Role, RosterRow, Status
+from openpyxl.utils.exceptions import InvalidFileException
+from domain.objects import Actor, AuditChange, Group, Role, RosterRow, Status
 from domain.revisions import require_revision
 from .base import BaseService
 
 
-def parse_roster(filename: str, content: bytes) -> list[RosterRow]:
-    """Accept UTF-8 CSV or first-sheet XLSX: number,name,status, without partial writes."""
-    if not content or len(content) > 8 * 1024 * 1024:
-        raise ValueError("الملف فارغ أو يتجاوز ٨ ميغابايت")
+HEADERS = ("number", "name", "status")
+
+
+def _worksheet_rows(content: bytes) -> Iterator[Sequence[object]]:
+    """Read actual worksheet cells even when a spreadsheet editor saved stale dimensions."""
+    with ZipFile(BytesIO(content)) as archive:
+        if sum(entry.file_size for entry in archive.infolist()) > 40 * 1024 * 1024:
+            raise ValueError("ملف Excel كبير جداً بعد فك الضغط")
+    book = load_workbook(BytesIO(content), read_only=True, data_only=False)
+    try:
+        sheet = book.worksheets[0]
+        sheet.reset_dimensions()
+        yield from sheet.iter_rows(values_only=True)
+    finally:
+        book.close()
+
+
+def _file_rows(filename: str, content: bytes) -> Iterator[Sequence[object]]:
+    """Decode the supported file types and translate file-reader errors for the import form."""
     suffix = Path(filename).suffix.lower()
     try:
         if suffix == ".csv":
-            rows = list(csv.reader(StringIO(content.decode("utf-8-sig")), strict=True))
+            yield from csv.reader(StringIO(content.decode("utf-8-sig")), strict=True)
         elif suffix == ".xlsx":
-            with ZipFile(BytesIO(content)) as archive:
-                if sum(i.file_size for i in archive.infolist()) > 40 * 1024 * 1024:
-                    raise ValueError("ملف Excel كبير جداً بعد فك الضغط")
-            book = load_workbook(BytesIO(content), read_only=True, data_only=False)
-            try:
-                rows = list(book.worksheets[0].iter_rows(values_only=True))
-            finally:
-                book.close()
+            yield from _worksheet_rows(content)
         else:
             raise ValueError("اختر ملف CSV أو XLSX")
-    except (UnicodeError, csv.Error, BadZipFile, KeyError, IndexError) as exc:
+    except (
+        UnicodeError,
+        csv.Error,
+        BadZipFile,
+        KeyError,
+        IndexError,
+        XMLSyntaxError,
+        InvalidFileException,
+        OSError,
+    ) as exc:
         raise ValueError("تعذر قراءة ملف الطلاب") from exc
-    if not rows or tuple(str(x).strip() for x in rows[0]) != ("number", "name", "status"):
-        raise ValueError("رأس الملف المطلوب: number,name,status")
-    result, seen = [], set()
-    for index, values in enumerate(rows[1:], 2):
-        if all(v is None or str(v).strip() == "" for v in values):
-            continue
-        if len(values) != 3 or any(v is None for v in values):
-            raise ValueError(f"السطر {index}: ثلاثة حقول مطلوبة")
-        number, name, status = (str(v).strip() for v in values)
-        if (
-            not number
-            or not name
-            or len(number) > 40
-            or len(name) > 200
-            or status not in Status
-            or number in seen
-            or any(x.startswith("=") for x in (number, name, status))
-        ):
-            raise ValueError(f"السطر {index}: طالب مكرر أو قيمة غير صالحة")
-        seen.add(number)
-        result.append(RosterRow(number, name, status))
+
+
+def _student_row(values: Sequence[object], line: int) -> RosterRow:
+    """Validate and normalize a single entry for both manual entry and file import."""
+    if len(values) != len(HEADERS) or any(value is None for value in values):
+        raise ValueError(f"السطر {line}: ثلاثة حقول مطلوبة")
+    number, name, status = (str(value).strip() for value in values)
+    valid_number = 0 < len(number) <= 40 and not number.startswith("=")
+    valid_name = 0 < len(name) <= 200 and not name.startswith("=")
+    if not valid_number or not valid_name or status not in Status:
+        raise ValueError(f"السطر {line}: طالب مكرر أو قيمة غير صالحة")
+    return RosterRow(number, name, status)
+
+
+def parse_roster(filename: str, content: bytes) -> list[RosterRow]:
+    """Validate the complete UTF-8 CSV or first XLSX worksheet before returning students."""
+    if not content or len(content) > 8 * 1024 * 1024:
+        raise ValueError("الملف فارغ أو يتجاوز ٨ ميغابايت")
+    result = []
+    seen = set()
+    with closing(_file_rows(filename, content)) as rows:
+        if tuple(str(value).strip() for value in next(rows, ())) != HEADERS:
+            raise ValueError("رأس الملف المطلوب: number,name,status")
+        for line, values in enumerate(rows, 2):
+            if all(value is None or not str(value).strip() for value in values):
+                continue
+            student = _student_row(values, line)
+            if student.number in seen:
+                raise ValueError(f"السطر {line}: طالب مكرر أو قيمة غير صالحة")
+            seen.add(student.number)
+            result.append(student)
     if not result:
         raise ValueError("لا يحتوي الملف على طلاب")
     return result
@@ -108,22 +139,41 @@ class ImportService(BaseService):
             actor,
             snapshot,
         ):
-            current = self._preview(self.group(snapshot, section_id), preview["rows"])
+            group = self.group(snapshot, section_id)
+            current = self._preview(group, preview["rows"])
             # JSON signing converts tuples into lists.
             import json
 
             if json.loads(json.dumps(current)) != json.loads(json.dumps(preview)):
                 raise ValueError("تغيرت البيانات بعد المعاينة. أعد رفع الملف ومعاينته")
-            changed = [
-                row
-                for row, delta in zip(current["rows"], current["changes"])
-                if delta["action"] != "unchanged"
-            ]
-            if changed:
-                self.repository.roster.import_roster(section_id, changed)
-                self.update_automatic_grades(actor, offering_id, section_id)
-                self.changed(offering_id, section_id)
-            return len(changed)
+            return self._apply_changes(actor, offering_id, group, current["changes"])
+
+    def _apply_changes(
+        self, actor: Actor, offering_id: int, group: Group, changes: list[dict]
+    ) -> int:
+        """Apply reviewed differences, auditing status changes before invalidating sign-off."""
+        changed = [entry for entry in changes if entry["action"] != "unchanged"]
+        if not changed:
+            return 0
+        rows = [{key: entry[key] for key in HEADERS} for entry in changed]
+        self.repository.roster.import_roster(group.id, rows)
+        enrollments = {learner.number: learner.id for learner in group.learners}
+        for entry in changed:
+            if entry["action"] == "update":
+                self.audit(
+                    actor,
+                    offering_id,
+                    AuditChange(
+                        "enrollment",
+                        enrollments[entry["number"]],
+                        "status",
+                        entry["previous"],
+                        entry["status"],
+                    ),
+                )
+        self.update_automatic_grades(actor, offering_id, group.id)
+        self.changed(offering_id, group.id)
+        return len(changed)
 
     def import_file(
         self, user_id: int, offering_id: int, section_id: int, filename: str, content: bytes
@@ -133,36 +183,24 @@ class ImportService(BaseService):
             actor,
             snapshot,
         ):
-            self.group(snapshot, section_id)
-            rows = parse_roster(filename, content)
-            count = self.repository.roster.import_roster(section_id, [asdict(r) for r in rows])
-            self.update_automatic_grades(actor, offering_id, section_id)
-            self.changed(offering_id, section_id)
-            return count
+            group = self.group(snapshot, section_id)
+            rows = [asdict(row) for row in parse_roster(filename, content)]
+            self._apply_changes(actor, offering_id, group, self._preview(group, rows)["changes"])
+            return len(rows)
 
     def add_student(
         self, user_id: int, offering_id: int, section_id: int, student: RosterRow
     ) -> None:
         """Add one student without overwriting an existing enrollment or status."""
-        import csv
-
-        stream = StringIO()
-        writer = csv.writer(stream)
-        writer.writerow(("number", "name", "status"))
-        writer.writerow((student.number, student.name, student.status))
-        rows = [
-            asdict(row) for row in parse_roster("student.csv", stream.getvalue().encode("utf-8"))
-        ]
+        row = _student_row((student.number, student.name, student.status), 2)
+        rows = [asdict(row)]
         with self.writing(
             user_id, offering_id, (Role.INSTRUCTOR, Role.ADMINISTRATOR), section_id
         ) as (actor, snapshot):
             group = self.group(snapshot, section_id)
-            if any(learner.number == rows[0]["number"] for learner in group.learners):
+            if any(learner.number == row.number for learner in group.learners):
                 raise ValueError("الطالب مسجل بالفعل في هذه الشعبة.")
-            self._preview(group, rows)
-            self.repository.roster.import_roster(section_id, rows)
-            self.update_automatic_grades(actor, offering_id, section_id)
-            self.changed(offering_id, section_id)
+            self._apply_changes(actor, offering_id, group, self._preview(group, rows)["changes"])
 
     def change_status(
         self,

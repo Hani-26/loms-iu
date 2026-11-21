@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
-from .models import AuditEntry, CourseOffering, TrashAction
+from .models import AuditEntry, CourseOffering, Report, TrashAction
 
 
 class TrashRepository:
@@ -55,50 +55,72 @@ class TrashRepository:
 
     @transaction.atomic
     def change(self, actor, *, offering_id=None, period=None, trash=True, undo=False, expected_ids=None):
+        """Validate the full set under lock before moving any course or replacing Undo."""
         get_user_model().objects.select_for_update().get(pk=actor.id)
         rows = self.courses(actor)
-        action = TrashAction.objects.filter(user_id=actor.id).first()
+        previous = None
         if undo:
-            if action is None:
+            previous = TrashAction.objects.filter(user_id=actor.id).first()
+            if previous is None:
                 raise ValueError("لا توجد عملية سلة قابلة للتراجع")
-            rows = rows.filter(pk__in=action.offering_ids)
-            trash = not action.moved_to_trash
+            rows = rows.filter(pk__in=previous.offering_ids)
+            expected_ids = previous.offering_ids
+            trash = not previous.moved_to_trash
         elif offering_id is not None:
             rows = rows.filter(pk=offering_id)
         else:
-            rows = rows.filter(hijri_year=period[0], semester=period[1], report__state="draft", trashed_at__isnull=True)
-        # Avoid locking nullable joins on PostgreSQL.
-        locked = list(CourseOffering.objects.filter(pk__in=rows.values("pk")).order_by("pk").select_for_update())
-        if expected_ids is not None and {row.id for row in locked} != set(expected_ids):
+            year, semester = period
+            rows = rows.filter(hijri_year=year, semester=semester, report__state="draft",
+                               trashed_at__isnull=True)
+
+        # Lock only offering rows. Read report states in one query after acquiring the locks.
+        locked = list(CourseOffering.objects.filter(pk__in=rows.values("pk"))
+                      .order_by("pk").select_for_update())
+        ids = [row.pk for row in locked]
+        if expected_ids is not None and set(ids) != set(expected_ids):
             raise ValueError("تغيرت المقررات بعد العملية الأخيرة")
-        if not locked:
+        if not ids:
             raise ValueError("لا توجد مقررات متاحة لهذه العملية")
-        expected = None if trash else (action.occurred_at if undo else None)
-        for row in locked:
-            allowed_state = row.report.state == "draft" or (
-                actor.role == "administrator" and row.report.state == "section_submitted")
-            if not allowed_state or (row.trashed_at is None) != trash:
-                raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")
-            if undo and expected is not None and row.trashed_at != expected:
-                raise ValueError("تغيرت المقررات بعد العملية الأخيرة")
-            if undo and not action.moved_to_trash and AuditEntry.objects.filter(offering=row, time__gt=action.occurred_at).exists():
-                raise ValueError("تغيرت المقررات بعد العملية الأخيرة")
-        if undo and len(locked) != len(action.offering_ids):
-            raise ValueError("تغيرت المقررات بعد العملية الأخيرة")
-        now = timezone.now()
-        ids = [row.id for row in locked]
-        CourseOffering.objects.filter(pk__in=ids).update(trashed_at=now if trash else None)
-        AuditEntry.objects.bulk_create([
-            AuditEntry(user_id=actor.id, offering=row, entity="offering", entity_id=row.id,
-                       field="trashed", previous=not trash, current=trash, reason="undo" if undo else "")
-            for row in locked
-        ])
-        if undo:
-            action.delete()
-        else:
-            # Record after the audit rows so they do not invalidate their own undo.
-            TrashAction.objects.update_or_create(user_id=actor.id, defaults={
-                "offering_ids": ids, "moved_to_trash": trash, "occurred_at": now if trash else timezone.now(),
-            })
+
+        allowed = {"draft"}
+        if actor.role == "administrator" and period is None:
+            allowed.add("section_submitted")
+        states = Report.objects.filter(offering_id__in=ids).values_list("state", flat=True)
+        if len(states) != len(ids) or not set(states) <= allowed:
+            raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")
+        if any((row.trashed_at is None) != trash for row in locked):
+            raise ValueError("يمكن نقل المسودات فقط. تحقق من الحالة الحالية للمقررات")
+        if previous:
+            self._validate_undo(previous, locked)
+        self._record_move(actor.id, ids, trash, previous)
         return len(ids)
 
+    @staticmethod
+    def _validate_undo(previous: TrashAction, locked: list[CourseOffering]) -> None:
+        """Reject a stale Undo across the entire reviewed set."""
+        if previous.moved_to_trash:
+            changed = any(row.trashed_at != previous.occurred_at for row in locked)
+        else:
+            changed = AuditEntry.objects.filter(
+                offering_id__in=previous.offering_ids, time__gt=previous.occurred_at
+            ).exists()
+        if changed:
+            raise ValueError("تغيرت المقررات بعد العملية الأخيرة")
+
+    @staticmethod
+    def _record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None) -> None:
+        """Update visibility, audit entries and the last action in the caller's transaction."""
+        now = timezone.now()
+        CourseOffering.objects.filter(pk__in=ids).update(trashed_at=now if trash else None)
+        AuditEntry.objects.bulk_create([
+            AuditEntry(user_id=user_id, offering_id=pk, entity="offering", entity_id=pk,
+                       field="trashed", previous=not trash, current=trash,
+                       reason="undo" if previous else "") for pk in ids
+        ])
+        if previous:
+            previous.delete()
+        else:
+            TrashAction.objects.update_or_create(user_id=user_id, defaults={
+                "offering_ids": ids, "moved_to_trash": trash,
+                "occurred_at": now if trash else timezone.now(),
+            })

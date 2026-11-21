@@ -483,7 +483,9 @@ Serialize each user's Undo and lock affected offerings before changing visibilit
 - `courses(actor: Any): Any` — Inherited framework hook.
 - `listing(actor: Any): Any` — Inherited framework hook.
 - `purge(actor: Any, offering_id: int): None` — Remove a trashed draft while retaining its audit rows and course ID.
-- `change(actor: Any): Any` — Inherited framework hook.
+- `change(actor: Any): Any` — Validate the full set under lock before moving any course or replacing Undo.
+- `_validate_undo(previous: TrashAction, locked: list[CourseOffering]): None` — Reject a stale Undo across the entire reviewed set.
+- `_record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None): None` — Update visibility, audit entries and the last action in the caller's transaction.
 
 ## `services/__init__.py`
 
@@ -614,7 +616,7 @@ Return physical cells, including merged cells only once.
 
 Use course data for known fields and leave unsupported fields blank.
 
-### `assessment_methods(snapshot: object): dict[int, str]`
+### `assessment_methods(snapshot: Snapshot): dict[int, str]`
 
 List only assessment types that have questions linked to each outcome.
 
@@ -622,9 +624,33 @@ List only assessment types that have questions linked to each outcome.
 
 Clone the faculty's domain and outcome rows for actual course outcomes.
 
+### `populate_cover(table: etree._Element, data: dict): None`
+
+Fill labeled cover slots, preserving the template's default delivery location.
+
+### `populate_grades(table: etree._Element, grades: tuple[GradeRow, ...]): None`
+
+Fill count and percentage rows in the faculty's column order.
+
+### `has_text(element: etree._Element): bool`
+
+Check visible text across Word runs without counting blank formatting.
+
+### `populate_optional_table(table: etree._Element, narratives: dict[str, str], keys: tuple[str, ...]): None`
+
+Fill the first data row and remove empty rows from topics or the development plan.
+
+### `remove_evidence_page(body: etree._Element): None`
+
+Omit the empty former evidence page, retaining the final section properties.
+
+### `populate_document(document: etree._Element, data: dict): None`
+
+Fill the template's seven tables and request field updates when opened in Word.
+
 ### `render_faculty_word(data: dict): bytes`
 
-Keep the sanitized template package intact apart from populated document content.
+Return the native Word package with its populated report body.
 
 ## `services/faculty_template_export.py`
 
@@ -912,9 +938,21 @@ Read models contain only the caller's permitted student information.
 
 NFR10 strict file parsing before a single transactional roster import.
 
+### `_worksheet_rows(content: bytes): Iterator[Sequence[object]]`
+
+Read actual worksheet cells even when a spreadsheet editor saved stale dimensions.
+
+### `_file_rows(filename: str, content: bytes): Iterator[Sequence[object]]`
+
+Decode the supported file types and translate file-reader errors for the import form.
+
+### `_student_row(values: Sequence[object], line: int): RosterRow`
+
+Validate and normalize a single entry for both manual entry and file import.
+
 ### `parse_roster(filename: str, content: bytes): list[RosterRow]`
 
-Accept UTF-8 CSV or first-sheet XLSX: number,name,status, without partial writes.
+Validate the complete UTF-8 CSV or first XLSX worksheet before returning students.
 
 ### `ImportService`
 
@@ -923,6 +961,7 @@ Imports are upserts; rejected files restore the entire pre-import database state
 - `preview(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): dict` — Validate the entire upload and prepare changes without writing records.
 - `_preview(group: Any, rows: list[dict]): dict` — Compare uploaded identities with the current section and shared roster.
 - `confirm(user_id: int, offering_id: int, section_id: int, preview: dict): int` — Reauthorize and reject stale previews before the atomic import.
+- `_apply_changes(actor: Actor, offering_id: int, group: Group, changes: list[dict]): int` — Apply reviewed differences, auditing status changes before invalidating sign-off.
 - `import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int` — Parse inside the authorized write boundary, commit all records together.
 - `add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None` — Add one student without overwriting an existing enrollment or status.
 - `change_status(user_id: int, offering_id: int, section_id: int, enrollment_id: int, status: str, expected_revision: str): None` — Keep marks and audit a status change under the offering write lock.

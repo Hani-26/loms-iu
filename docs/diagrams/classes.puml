@@ -296,6 +296,7 @@ class ImportService {
   +preview(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): dict
   -_preview(group: Any, rows: list[dict]): dict
   +confirm(user_id: int, offering_id: int, section_id: int, preview: dict): int
+  -_apply_changes(actor: Actor, offering_id: int, group: Group, changes: list[dict]): int
   +import_file(user_id: int, offering_id: int, section_id: int, filename: str, content: bytes): int
   +add_student(user_id: int, offering_id: int, section_id: int, student: RosterRow): None
   +change_status(user_id: int, offering_id: int, section_id: int, enrollment_id: int, status: str, expected_revision: str): None
@@ -413,6 +414,8 @@ class TrashRepository {
   +listing(actor: Any): Any
   +purge(actor: Any, offering_id: int): None
   +change(actor: Any): Any
+  -_validate_undo(previous: TrashAction, locked: list[CourseOffering]): None
+  -_record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None): None
 }
 }
 BaseService --> DjangoRepository : repository

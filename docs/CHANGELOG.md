@@ -66,3 +66,11 @@ pre-refactor workbook-package regression cases covering mixed statuses, all asse
 kinds, 39 students/18 outcomes, and empty students/questions/outcomes/sections.
 Workbook formulas, styles, drawings, images and print settings are preserved.
 See QUALITY_IMPROVEMENT.md for evidence, scope and outstanding work.
+
+
+## 2026-11-21 — Roster consistency and maintainability
+
+Roster imports read actual worksheet rows, preserve sign-off on unchanged data and audit
+status changes. Refactored native Word population, reference generation and recoverable
+trash operations. Added regression cases and refreshed API/class documentation.
+179 tests pass with the professor workspace excluded from this review.

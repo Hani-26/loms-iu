@@ -7,6 +7,7 @@ from zipfile import ZipFile
 from lxml import etree
 
 from domain.calculation import GRADES
+from domain.objects import GradeRow, Snapshot
 
 TEMPLATE = Path(__file__).with_name("templates") / "faculty-report.docx"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -73,7 +74,7 @@ def cover_values(data: dict) -> dict:
     }
 
 
-def assessment_methods(snapshot: object) -> dict[int, str]:
+def assessment_methods(snapshot: Snapshot) -> dict[int, str]:
     """List only assessment types that have questions linked to each outcome."""
     kinds = {}
     for group in snapshot.groups:
@@ -114,55 +115,83 @@ def populate_outcomes(table: etree._Element, data: dict) -> None:
             table.append(row)
 
 
+def populate_cover(table: etree._Element, data: dict) -> None:
+    """Fill labeled cover slots, preserving the template's default delivery location."""
+    rows = table.findall(W + "tr")
+    for key, value in cover_values(data).items():
+        row, column, index = COVER_SLOTS[key]
+        set_text(cells(rows[row])[column], str(value), index)
+    location = data["snapshot"].narratives.get("delivery_location", "")
+    if location:
+        set_text(cells(rows[6])[0], location, 2)
+
+
+def populate_grades(table: etree._Element, grades: tuple[GradeRow, ...]) -> None:
+    """Fill count and percentage rows in the faculty's column order."""
+    rows = table.findall(W + "tr")
+    counts, percentages = cells(rows[2]), cells(rows[3])
+    by_label = {row.label: row for row in grades}
+    for index, label in enumerate(GRADE_COLUMNS, 1):
+        row = by_label[label]
+        set_text(counts[index], str(row.count))
+        percentage = "" if row.percentage is None else f"{row.percentage:f}%"
+        set_text(percentages[index], percentage)
+
+
+def has_text(element: etree._Element) -> bool:
+    """Check visible text across Word runs without counting blank formatting."""
+    return any((node.text or "").strip() for node in element.iter(W + "t"))
+
+
+def populate_optional_table(
+    table: etree._Element, narratives: dict[str, str], keys: tuple[str, ...]
+) -> None:
+    """Fill the first data row and remove empty rows from topics or the development plan."""
+    rows = table.findall(W + "tr")[1:]
+    for cell, key in zip(cells(rows[0]), keys):
+        set_text(cell, narratives.get(key, ""))
+    for row in rows:
+        if not has_text(row):
+            table.remove(row)
+
+
+def remove_evidence_page(body: etree._Element) -> None:
+    """Omit the empty former evidence page, retaining the final section properties."""
+    placeholder = body.find(W + "sectPr").getprevious()
+    if has_text(placeholder):
+        return
+    page_break = placeholder.getprevious()
+    if any(node.get(W + "type") == "page" for node in page_break.iter(W + "br")):
+        body.remove(placeholder)
+        body.remove(page_break)
+
+
+def populate_document(document: etree._Element, data: dict) -> None:
+    """Fill the template's seven tables and request field updates when opened in Word."""
+    body = document.find(W + "body")
+    cover, grades, results, outcomes, recommendations, topics, plan = body.findall(W + "tbl")
+    populate_cover(cover, data)
+    populate_grades(grades, data["grades"])
+    populate_outcomes(outcomes, data)
+    narratives = data["snapshot"].narratives
+    for table, key in ((results, "results"), (recommendations, "recommendations")):
+        set_text(cells(table.find(W + "tr"))[0], narratives.get(key, ""))
+    populate_optional_table(topics, narratives, ("topics", "topics_reason", "topics_impact", "topics_action"))
+    populate_optional_table(plan, narratives, ("plan", "plan_actions", "plan_support"))
+    remove_evidence_page(body)
+    for field in document.iter(W + "fldChar"):
+        if field.get(W + "fldCharType") == "begin":
+            field.set(W + "dirty", "true")
+
+
 def render_faculty_word(data: dict) -> bytes:
-    """Keep the sanitized template package intact apart from populated document content."""
+    """Return the native Word package with its populated report body."""
     output = BytesIO()
     with ZipFile(TEMPLATE) as source, ZipFile(output, "w") as target:
-        doc = etree.fromstring(source.read("word/document.xml"))
-        cover, grades, results, outcomes, recommendations, topics, plan = doc.find(W + "body").findall(W + "tbl")
-        cover_rows = cover.findall(W + "tr")
-        for key, value in cover_values(data).items():
-            row, col, index = COVER_SLOTS[key]
-            set_text(cells(cover_rows[row])[col], str(value), index)
-        location = data["snapshot"].narratives.get("delivery_location", "")
-        if location:
-            set_text(cells(cover_rows[6])[0], location, 2)
-        grade_rows = grades.findall(W + "tr")
-        counts, percentages = cells(grade_rows[2]), cells(grade_rows[3])
-        by_label = {row.label: row for row in data["grades"]}
-        for index, label in enumerate(GRADE_COLUMNS, 1):
-            row = by_label[label]
-            set_text(counts[index], str(row.count))
-            value = "" if row.percentage is None else f"{row.percentage:f}%"
-            set_text(percentages[index], value)
-        populate_outcomes(outcomes, data)
-        narratives = data["snapshot"].narratives
-        for table, key in ((results, "results"), (recommendations, "recommendations"), (topics, "topics"), (plan, "plan")):
-            row = table.findall(W + "tr")[int(key in ("topics", "plan"))]
-            set_text(cells(row)[0], narratives.get(key, ""))
-        for table, keys in ((topics, ("topics_reason", "topics_impact", "topics_action")),
-                            (plan, ("plan_actions", "plan_support"))):
-            row = table.findall(W + "tr")[1]
-            for cell, key in zip(cells(row)[1:], keys):
-                set_text(cell, narratives.get(key, ""))
-        for table in (topics, plan):
-            for row in table.findall(W + "tr")[1:]:
-                if not any((node.text or "").strip() for node in row.iter(W + "t")):
-                    table.remove(row)
-        # Remove the old screenshot paragraph and its dedicated page break.
-        body = doc.find(W + "body")
-        section = body.find(W + "sectPr")
-        placeholder = section.getprevious()
-        page_break = placeholder.getprevious()
-        if not any((node.text or "").strip() for node in placeholder.iter(W + "t")) and any(
-            node.get(W + "type") == "page" for node in page_break.iter(W + "br")
-        ):
-            body.remove(placeholder)
-            body.remove(page_break)
-        for field in doc.iter(W + "fldChar"):
-            if field.get(W + "fldCharType") == "begin":
-                field.set(W + "dirty", "true")
+        part_name = "word/document.xml"
+        document = etree.fromstring(source.read(part_name))
+        populate_document(document, data)
+        populated = etree.tostring(document, encoding="UTF-8")
         for part in source.infolist():
-            content = etree.tostring(doc, encoding="UTF-8") if part.filename == "word/document.xml" else source.read(part)
-            target.writestr(part, content)
+            target.writestr(part, populated if part.filename == part_name else source.read(part))
     return output.getvalue()

@@ -70,3 +70,30 @@ style 7.67; MI 41.5; average CC 8.50; maximum CC 67 (reference generator).
 These are local changes, not deployed. Resume with simplifying the reference generator
 and remaining workflow/roster/presentation hotspots, then PostgreSQL concurrency,
 traceability, recovery, and role-based UX acceptance. Security and Blackboard remain deferred.
+
+
+## 2026-11-21 checkpoint
+
+Completed the reference generator, Word renderer, roster parser and trash transaction
+refactors started in the previous session. Generator output matched its previous
+class/domain/API artifacts in an isolated comparison. Word package equivalence was
+checked across 12 synthetic cases. Added a regression for secondary-only narratives.
+
+Fixed three roster defects with explicit regression tests. Stale worksheet dimensions
+no longer truncate actual students. Identical direct imports preserve section sign-off.
+Imported enrollment status changes now follow the manual edit audit path.
+Trash operations read report states in one query after acquiring the offering locks.
+Undo validation and recording now have separate responsibilities.
+
+179 tests pass, excluding tests/test_diagrams.py as previously requested.
+Line coverage is 94.5%. OODM remains 77/100, with average complexity 7.87,
+maximum 48, readability 7.78, cohesion measure 1.67, and maintainability 41.2.
+The SQLite 30-section/2,000-student render took 0.721–0.755 seconds with 19 queries.
+The fresh reports are outputs/LOMS-OODM-2026-11-20/workflow-report.{json,html}
+in the original project workspace.
+
+PostgreSQL concurrency and recovery remain unverified. No local PostgreSQL or Docker
+runtime was found. The portable PostgreSQL download request was not executed because
+automatic approval review hit a usage limit. This was an approval review failure.
+No live deployment was performed. Resume with PostgreSQL provisioning and concurrency,
+implementation sequence/use-case traceability, and remaining maintainability hotspots.
