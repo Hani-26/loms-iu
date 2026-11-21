@@ -1,4 +1,5 @@
 """Trusted command-line setup; no self-registration or extra user-facing features."""
+
 from hijridate import Hijri
 from repository.provisioning import ProvisionRepository
 from .base import BaseService
@@ -7,7 +8,9 @@ from .base import BaseService
 class ProvisionService(BaseService):
     """Operator deployment tooling, a design decision supporting FR2/5/8."""
 
-    def create_user(self, username: str, role: str | tuple[str, ...], password: str, *, full_name: str = "") -> int:
+    def create_user(
+        self, username: str, role: str | tuple[str, ...], password: str, *, full_name: str = ""
+    ) -> int:
         """Bootstrap user; invoking process must already possess server access."""
         return ProvisionRepository().user(username, role, password, full_name=full_name)
 

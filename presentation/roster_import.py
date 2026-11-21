@@ -1,4 +1,5 @@
 """Reviewable, signed and expiring roster uploads."""
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -10,7 +11,7 @@ from domain.rules import editable, require_role
 from domain.objects import Role
 from .forms import RosterForm
 from .i18n import ui_text, error_text
-from .views import handled
+from .http_errors import handled
 
 
 @login_required
@@ -29,7 +30,9 @@ def roster_import(request, offering_id: int, section_id: int):
     if request.method == "POST":
         try:
             if request.POST.get("action") == "confirm":
-                payload = signing.loads(request.POST.get("preview", ""), salt="loms-roster", max_age=1800)
+                payload = signing.loads(
+                    request.POST.get("preview", ""), salt="loms-roster", max_age=1800
+                )
                 if payload["scope"] != scope:
                     raise signing.BadSignature()
                 service.confirm(uid, offering_id, section_id, payload["preview"])
@@ -37,11 +40,19 @@ def roster_import(request, offering_id: int, section_id: int):
                 return redirect("section", offering_id=offering_id, section_id=section_id)
             if form.is_valid():
                 upload = form.cleaned_data["file"]
-                preview = service.preview(uid, offering_id, section_id, upload.name, upload.read(8 * 1024 * 1024 + 1))
+                preview = service.preview(
+                    uid, offering_id, section_id, upload.name, upload.read(8 * 1024 * 1024 + 1)
+                )
                 changes = preview["changes"]
-                token = signing.dumps({"scope": scope, "preview": preview}, salt="loms-roster", compress=True)
+                token = signing.dumps(
+                    {"scope": scope, "preview": preview}, salt="loms-roster", compress=True
+                )
         except signing.BadSignature:
             error = error_text("المعاينة منتهية أو غير صالحة. أعد رفع الملف")
         except ValueError as exc:
             error = error_text(exc)
-    return render(request, "roster_import.html", {**data, "form": form, "changes": changes, "token": token, "import_error": error})
+    return render(
+        request,
+        "roster_import.html",
+        {**data, "form": form, "changes": changes, "token": token, "import_error": error},
+    )

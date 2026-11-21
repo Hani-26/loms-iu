@@ -1,4 +1,5 @@
 """User-requested subject creation through the application permission boundary."""
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from domain.objects import Role
@@ -17,7 +18,9 @@ class SubjectService(BaseService):
         require_role(actor, Role.ADMINISTRATOR, Role.COORDINATOR)
         candidates = ProvisionRepository().assignment_choices()
         if actor.role == Role.COORDINATOR:
-            candidates["coordinators"] = [u for u in candidates["coordinators"] if u["id"] == actor.id]
+            candidates["coordinators"] = [
+                u for u in candidates["coordinators"] if u["id"] == actor.id
+            ]
         return candidates
 
     def create(self, user_id: int, values: dict, sections: list[dict]) -> int:
@@ -39,4 +42,6 @@ class SubjectService(BaseService):
         try:
             return ProvisionService().create_offering(values, assignments)
         except (ValidationError, IntegrityError) as exc:
-            raise ValueError("Invalid or duplicate subject: check the course code, Hijri year and semester.") from exc
+            raise ValueError(
+                ("Invalid or duplicate subject: check the course code, Hijri year " "and semester.")
+            ) from exc

@@ -193,3 +193,11 @@ USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the curr
 | Source | Implementation | Verification | Status |
 | --- | --- | --- | --- |
 | User-requested quality/recovery improvement; operational DESIGN DECISION | scripts/postgres_backup.py | tests/test_postgres_backup.py | Isolated native PostgreSQL recovery verified; live scheduling/offsite retention pending |
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| FR13–15, NFR10 | domain/mark_import.py; MarksImportService | tests/test_marks_import.py; tests/test_faculty_import.py | Pure row validation extracted; workflow preserved |
+| NFR4/NFR6, user-requested native Excel export | faculty_section_context/marks/outcomes/grades and faculty_template_section/overview | test_faculty_package_preserved, six pre-refactor package fingerprints | No layout/formula/chart changes |
+| User-requested account/assignment consistency | AccountRepository; StaffingRepository | account-management and PostgreSQL concurrent-consistency suites | Existing locking preserved |
+| Internal DESIGN DECISION supporting four-layer architecture | repository/contracts.py; BaseService constructor injection | tests/test_storage_contracts.py | Explicit storage contracts and non-ORM injection verified |
+| User-requested maintainability/score improvement | focused presentation adapters, JSON translation catalogs, scripts/check_quality_traceability.py, docs/quality/* | test_layer_import_rules; tests/test_quality_traceability.py; existing role/workflow HTTP suites | Code and traceability changes reported separately |

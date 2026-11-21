@@ -1,11 +1,13 @@
 """Outcome categories, persisted results and current notifications."""
 
+from .contracts import OutcomePort
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from . import models as m
 
 
-class OutcomeRepository:
+class OutcomeRepository(OutcomePort):
     """Outcome categories, persisted results and current notifications."""
 
     def domains(self) -> list[dict]:

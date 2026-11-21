@@ -1,4 +1,5 @@
 """Column-mapped Blackboard exports using existing mark and grade commands."""
+
 import csv
 import json
 from dataclasses import asdict
@@ -50,7 +51,11 @@ def read_export(filename: str, content: bytes) -> list[list[str]]:
         raise
     except Exception as exc:
         raise ValueError("تعذر قراءة الملف. صدّره مجدداً من Blackboard.") from exc
-    rows = [[str(value).strip() for value in row] for row in rows if any(str(value).strip() for value in row)]
+    rows = [
+        [str(value).strip() for value in row]
+        for row in rows
+        if any(str(value).strip() for value in row)
+    ]
     if len(rows) < 2 or len(rows[0]) < 2:
         raise ValueError("يلزم صف عناوين وصف طالب واحد على الأقل.")
     width = len(rows[0])
@@ -73,12 +78,21 @@ class BlackboardImportService(MarksImportService):
             targets = [value for value in mapping.values() if value]
             if not targets or len(set(targets)) != len(targets):
                 raise ValueError("اختر أعمدة مختلفة لكل سؤال أو تقدير.")
-            if not 0 <= student_column < len(rows[0]) or student_column in mapping and mapping[student_column]:
+            if (
+                not 0 <= student_column < len(rows[0])
+                or student_column in mapping
+                and mapping[student_column]
+            ):
                 raise ValueError("اختر عمود رقم الطالب مستقلاً عن أعمدة الدرجات.")
             students = {student.number: student for student in group.learners}
             questions = {str(item.id) for item in group.items if not item.answer_key}
             if any(target != "grade" and target not in questions for target in targets):
-                raise ValueError("اختر أسئلة الدرجة اليدوية في هذه الشعبة. أسئلة الاختيار المتعدد تتطلب الإجابات من استيراد درجات الأسئلة.")
+                raise ValueError(
+                    (
+                        "اختر أسئلة الدرجة اليدوية في هذه الشعبة. أسئلة الاختيار المتعدد "
+                        "تتطلب الإجابات من استيراد درجات الأسئلة."
+                    )
+                )
             mark_rows, grades, seen = [], [], set()
             for line, row in enumerate(rows[1:], 2):
                 number = row[student_column]
@@ -94,22 +108,46 @@ class BlackboardImportService(MarksImportService):
                         if value not in GRADES:
                             raise ValueError(f"الصف {line}: التقدير {value} غير صالح.")
                         if value != student.letter_grade or not student.grade_override:
-                            grades.append({"enrollment": student.id, "student": number, "old": student.letter_grade, "value": value})
+                            grades.append(
+                                {
+                                    "enrollment": student.id,
+                                    "student": number,
+                                    "old": student.letter_grade,
+                                    "value": value,
+                                }
+                            )
                     else:
                         mark_rows.append((number, target, value))
             marks = inspect_marks(group, [HEADERS, *mark_rows])
             return {"marks": marks, "grades": grades, "revision": fingerprint(group)}
 
     def confirm_columns(self, user_id, offering_id, section_id, preview):
-        with self.writing(user_id, offering_id, (Role.INSTRUCTOR,), section_id) as (actor, snapshot):
+        with self.writing(user_id, offering_id, (Role.INSTRUCTOR,), section_id) as (
+            actor,
+            snapshot,
+        ):
             group = self.group(snapshot, section_id)
             if fingerprint(group) != preview["revision"]:
                 raise ValueError("تغيرت بيانات الشعبة بعد المعاينة. أعد المعاينة.")
             for change in preview["marks"]:
-                self._save_mark(actor, offering_id, MarkSpec(change["enrollment"], change["item"], Decimal(change["value"]), change["response"]))
+                self._save_mark(
+                    actor,
+                    offering_id,
+                    MarkSpec(
+                        change["enrollment"],
+                        change["item"],
+                        Decimal(change["value"]),
+                        change["response"],
+                    ),
+                )
             if preview["marks"]:
                 self.update_automatic_grades(actor, offering_id, section_id)
             if preview["grades"]:
-                self.save_grades(user_id, offering_id, section_id, {row["enrollment"]: row["value"] for row in preview["grades"]})
+                self.save_grades(
+                    user_id,
+                    offering_id,
+                    section_id,
+                    {row["enrollment"]: row["value"] for row in preview["grades"]},
+                )
             if preview["marks"] or preview["grades"]:
                 self.changed(offering_id, section_id)

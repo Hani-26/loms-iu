@@ -1,9 +1,11 @@
 """Validated teaching records, outcome links and letter grades."""
 
+from .contracts import TeachingPort
+
 from . import models as m
 
 
-class TeachingRepository:
+class TeachingRepository(TeachingPort):
     """Validated teaching records, outcome links and letter grades."""
 
     def put(self, entity: str, values: dict, identity: dict) -> tuple[int, dict | None]:

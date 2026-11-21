@@ -1,9 +1,10 @@
 """Authenticated interactive diagram viewer and private file responses."""
+
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import render
 from services.diagram_workspace import DiagramWorkspaceService, DIAGRAMS
-from .views import handled
+from .http_errors import handled
 
 
 @login_required

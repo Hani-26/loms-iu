@@ -1,5 +1,6 @@
 {
   "database": "postgresql",
+  "tracing_enabled": true,
   "sections": 30,
   "initial_students": 2000,
   "concurrent_readers": 4,
@@ -9,9 +10,9 @@
     {
       "kind": "reader",
       "seconds": [
-        4.808015799993882,
-        5.321077399989008,
-        4.193309999987832
+        1.815500199998496,
+        6.349553599997307,
+        3.4135081999993417
       ],
       "queries": [
         22,
@@ -22,9 +23,9 @@
     {
       "kind": "reader",
       "seconds": [
-        4.283852600012324,
-        4.853534800000489,
-        4.967371000006096
+        1.803140699994401,
+        6.0574391999980435,
+        3.6999777000019094
       ],
       "queries": [
         22,
@@ -35,9 +36,9 @@
     {
       "kind": "reader",
       "seconds": [
-        6.929869900006452,
-        4.769743600001675,
-        3.475733500003116
+        1.4338607999961823,
+        3.013112699991325,
+        4.94487159998971
       ],
       "queries": [
         22,
@@ -48,9 +49,9 @@
     {
       "kind": "reader",
       "seconds": [
-        6.572299199993722,
-        4.7376878000068245,
-        3.8489460999990115
+        1.53148579999106,
+        4.762049700002535,
+        5.107268399995519
       ],
       "queries": [
         22,
@@ -61,26 +62,52 @@
     {
       "kind": "writer",
       "section": 283,
-      "seconds": 24.049322899998515
+      "seconds": 23.727502099995036,
+      "actions_seconds": {
+        "roster_preview": 4.103757899996708,
+        "roster_confirm": 8.9592682000075,
+        "mark_save": 4.655181200010702,
+        "grade_save": 2.424623099999735,
+        "section_submit": 2.580773699999554
+      }
     },
     {
       "kind": "writer",
       "section": 284,
-      "seconds": 24.702660399998422
+      "seconds": 23.088748499998474,
+      "actions_seconds": {
+        "roster_preview": 3.641184100008104,
+        "roster_confirm": 7.954603699996369,
+        "mark_save": 4.706000100006349,
+        "grade_save": 3.0537951000005705,
+        "section_submit": 2.5952188999945065
+      }
     },
     {
       "kind": "writer",
       "section": 285,
-      "seconds": 25.396865500006243
+      "seconds": 22.44435260001046,
+      "actions_seconds": {
+        "roster_preview": 2.462687699997332,
+        "roster_confirm": 7.155449300000328,
+        "mark_save": 5.28185709999525,
+        "grade_save": 3.7347412000090117,
+        "section_submit": 2.598210800002562
+      }
     },
     {
       "kind": "writer",
       "section": 286,
-      "seconds": 23.450021199998446
+      "seconds": 21.790409199995338,
+      "actions_seconds": {
+        "roster_preview": 1.0641128999996,
+        "roster_confirm": 5.654986300010933,
+        "mark_save": 6.928636600001482,
+        "grade_save": 4.458275600001798,
+        "section_submit": 2.5867762999987463
+      }
     }
   ],
-  "maximum_report_seconds": 6.929869900006452,
-  "final_students": 2004,
-  "coverage_collection": true,
-  "run": "193-test PostgreSQL regression"
+  "maximum_report_seconds": 6.349553599997307,
+  "final_students": 2004
 }

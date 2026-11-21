@@ -3,6 +3,7 @@
 Usage: python scripts/sqlite_backup.py SOURCE DESTINATION
 The destination must not exist. Never overwrites the active database.
 """
+
 import argparse
 import sqlite3
 from pathlib import Path

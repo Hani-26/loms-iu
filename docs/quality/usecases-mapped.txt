@@ -1,0 +1,44 @@
+Authenticate
+Switch language
+Change own password
+Add subject | SubjectService.create
+Remove unsaved section assignment | removeSectionAssignment
+Define outcomes | CourseService.save_outcome
+Add domain | CourseService.add_domain
+Reuse approved course setup | SetupReuseService.copy
+View assigned classes and missing marks | ReportService.dashboard
+Import roster Preview and confirm | ImportService.confirm
+Manage assessments and questions Manual and MCQ marking | TeachingService.add_assessment
+Import question marks Preview and confirm | MarksImportService.confirm
+Link questions and enter marks | TeachingService.save_marks
+Automatically suggest grade Instructor override | TeachingService.save_grades
+Follow progress | ReportService.report
+Compute actual level | compute
+Notify below target | BaseService.refresh
+Explain outcome calculation | OutcomeExplanationService.explain
+Compare previous offering | CatalogRepository.previous
+Record improvement follow-up | ImprovementService.follow_up
+Manage report narratives | CourseService.save_narratives
+Submit section | WorkflowService.submit_section
+Submit course report | WorkflowService.submit_course
+Validate submission | submission_blockers
+Stamp submission date automatically | ReportRepository.set_report_date
+Approve report | WorkflowService.approve
+Reopen report | WorkflowService.reopen
+Read report | ReportService.report
+Preview PDF | report_preview_pdf
+Export Arabic Word/PDF | ExportService.export
+Export faculty Excel charts | render_template
+Review queue / program outcome map | PilotService.program_map
+Trash / restore course or semester | TrashService.change
+Undo last trash action | TrashRepository._validate_undo
+Permanently delete trashed draft | TrashRepository.purge
+Explore diagrams Zoom / pan / download
+Manage staff accounts | AccountService.create
+Assign course staff | AssignmentService.save
+Import Blackboard file Map, preview and confirm | BlackboardImportService.preview_columns
+Review submission summary | submission_review
+Review changes since reopening | ReportService.changes_since_reopen
+Add student manually | ImportService.add_student
+Edit enrollment status | ImportService.change_status
+Review conflicting edits | section_conflict

@@ -1,11 +1,13 @@
 """Bounded course graph reads detached from ORM instances."""
 
+from .contracts import SnapshotPort
+
 from django.db import connection, transaction
 from django.db.models import Prefetch
 from . import models as m
 
 
-class SnapshotRepository:
+class SnapshotRepository(SnapshotPort):
     """Bounded course graph reads detached from ORM instances."""
 
     def snapshot(self, offering_id: int) -> dict:

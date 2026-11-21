@@ -1,4 +1,5 @@
 """Presentation links for domain submission issues."""
+
 from django.urls import reverse
 from domain.objects import Role
 from domain.rules import SubmissionIssue
@@ -7,8 +8,10 @@ from domain.rules import SubmissionIssue
 def issue_links(data: dict) -> list[dict]:
     """Resolve issue locations within the already authorized report scope."""
     snapshot, actor = data["snapshot"], data["actor"]
-    return [{"message": issue.message, "href": destination(issue, snapshot.id, actor.role)}
-            for issue in data["issues"]]
+    return [
+        {"message": issue.message, "href": destination(issue, snapshot.id, actor.role)}
+        for issue in data["issues"]
+    ]
 
 
 def destination(issue: SubmissionIssue, offering_id: int, role: str) -> str:

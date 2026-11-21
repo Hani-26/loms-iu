@@ -7,6 +7,12 @@ from django.urls import path
 from django.urls import reverse_lazy
 from django.views.i18n import set_language
 from presentation import views
+from presentation import course_editors
+from presentation import section_views
+from presentation import report_views
+from presentation import subject_views
+from presentation import review_views
+from presentation import trash_views
 from presentation.blackboard import blackboard_import
 from presentation.assignments import assignments
 from presentation.accounts import manage_accounts, edit_account
@@ -16,6 +22,7 @@ from presentation.roster_import import roster_import
 
 
 def healthcheck(request):
+    """Check database connectivity for the hosting health probe."""
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
@@ -27,15 +34,15 @@ def healthcheck(request):
 urlpatterns = [
     path(
         "courses/<int:offering_id>/sections/<int:section_id>/students/<int:enrollment_id>/status/",
-        views.student_status,
+        section_views.student_status,
         name="student_status",
     ),
     path(
         "courses/<int:offering_id>/sections/<int:section_id>/students/add/",
-        views.student_add,
+        section_views.student_add,
         name="student_add",
     ),
-    path("courses/<int:offering_id>/changes/", views.report_changes, name="report_changes"),
+    path("courses/<int:offering_id>/changes/", report_views.report_changes, name="report_changes"),
     path(
         "courses/<int:offering_id>/sections/<int:section_id>/blackboard-import/",
         blackboard_import,
@@ -43,7 +50,7 @@ urlpatterns = [
     ),
     path(
         "courses/<int:offering_id>/submission-review/",
-        views.submission_review,
+        report_views.submission_review,
         name="submission_review",
     ),
     path("courses/<int:offering_id>/assignments/", assignments, name="assignments"),
@@ -66,15 +73,15 @@ urlpatterns = [
         auth.PasswordChangeDoneView.as_view(template_name="registration/password_done.html"),
         name="password_change_done",
     ),
-    path("subjects/new/", views.subject_new, name="subject_new"),
+    path("subjects/new/", subject_views.subject_new, name="subject_new"),
     path(
         "accounts/login/",
         auth.LoginView.as_view(template_name="registration/login.html"),
         name="login",
     ),
     path("accounts/logout/", auth.LogoutView.as_view(), name="logout"),
-    path("review-queue/", views.review_queue, name="review_queue"),
-    path("program-map/", views.program_map, name="program_map"),
+    path("review-queue/", review_views.review_queue, name="review_queue"),
+    path("program-map/", review_views.program_map, name="program_map"),
     path("", views.index, name="index"),
     path("courses/<int:offering_id>/", views.course, name="course"),
     path(
@@ -84,32 +91,42 @@ urlpatterns = [
     ),
     path(
         "courses/<int:offering_id>/outcomes/<int:outcome_id>/improvement/",
-        views.improvement,
+        course_editors.improvement,
         name="improvement",
     ),
-    path("courses/<int:offering_id>/outcomes/new/", views.outcome, name="outcome_new"),
-    path("courses/<int:offering_id>/outcomes/<int:outcome_id>/", views.outcome, name="outcome"),
-    path("courses/<int:offering_id>/reuse-setup/", views.setup_reuse, name="setup_reuse"),
-    path("courses/<int:offering_id>/narratives/", views.narratives, name="narratives"),
-    path("courses/<int:offering_id>/workflow/<str:action>/", views.workflow, name="workflow"),
-    path("trash/", views.trash_bin, name="trash_bin"),
-    path("trash/action/", views.trash_action, name="trash_action"),
-    path("courses/<int:offering_id>/preview/", views.report_preview, name="report_preview"),
+    path("courses/<int:offering_id>/outcomes/new/", course_editors.outcome, name="outcome_new"),
+    path(
+        "courses/<int:offering_id>/outcomes/<int:outcome_id>/",
+        course_editors.outcome,
+        name="outcome",
+    ),
+    path("courses/<int:offering_id>/reuse-setup/", subject_views.setup_reuse, name="setup_reuse"),
+    path("courses/<int:offering_id>/narratives/", course_editors.narratives, name="narratives"),
+    path(
+        "courses/<int:offering_id>/workflow/<str:action>/", report_views.workflow, name="workflow"
+    ),
+    path("trash/", trash_views.trash_bin, name="trash_bin"),
+    path("trash/action/", trash_views.trash_action, name="trash_action"),
+    path("courses/<int:offering_id>/preview/", report_views.report_preview, name="report_preview"),
     path(
         "courses/<int:offering_id>/preview/pdf/",
-        views.report_preview_pdf,
+        report_views.report_preview_pdf,
         name="report_preview_pdf",
     ),
-    path("courses/<int:offering_id>/export/<str:format>/", views.export, name="export"),
-    path("courses/<int:offering_id>/sections/<int:section_id>/", views.section, name="section"),
+    path("courses/<int:offering_id>/export/<str:format>/", report_views.export, name="export"),
+    path(
+        "courses/<int:offering_id>/sections/<int:section_id>/",
+        section_views.section,
+        name="section",
+    ),
     path(
         "courses/<int:offering_id>/sections/<int:section_id>/questions/new/",
-        views.question,
+        section_views.question,
         name="question_new",
     ),
     path(
         "courses/<int:offering_id>/sections/<int:section_id>/questions/<int:question_id>/",
-        views.question,
+        section_views.question,
         name="question",
     ),
     path(
@@ -124,7 +141,7 @@ urlpatterns = [
     ),
     path(
         "courses/<int:offering_id>/sections/<int:section_id>/<str:action>/",
-        views.section_action,
+        section_views.section_action,
         name="section_action",
     ),
 ]

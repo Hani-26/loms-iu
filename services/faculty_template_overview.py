@@ -1,7 +1,7 @@
 """Course overview tables referencing the rendered faculty section sheets."""
 
 from copy import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from openpyxl.utils import get_column_letter as letter
 from openpyxl.worksheet.worksheet import Worksheet
@@ -19,30 +19,27 @@ class OverviewLayout:
     snapshot: Snapshot
     sections: list[tuple[Worksheet, int, int]]
 
-    @property
-    def average_row(self) -> int:
-        """Grade average row after the actual sections."""
-        return len(self.sections) + 3
+    average_row: int = field(init=False)
+    count_row: int = field(init=False)
+    means_header: int = field(init=False)
+    header: int = field(init=False)
+    outcome_mean: int = field(init=False)
 
-    @property
-    def count_row(self) -> int:
-        """Student counts below averages."""
-        return self.average_row + 2
-
-    @property
-    def means_header(self) -> int:
-        """Overall section mark table header."""
-        return self.count_row + 3
-
-    @property
-    def header(self) -> int:
-        """Outcome table position, leaving space for the grade chart."""
-        return max(self.count_row + 21, self.means_header + len(self.sections) + 4)
-
-    @property
-    def outcome_mean(self) -> int:
-        """Outcome average row."""
-        return self.header + len(self.sections) + 1
+    def __post_init__(self) -> None:
+        """Resolve cross-sheet block coordinates once for the actual sections."""
+        average = len(self.sections) + 3
+        count = average + 2
+        means = count + 3
+        header = max(count + 21, means + len(self.sections) + 4)
+        positions = {
+            "average_row": average,
+            "count_row": count,
+            "means_header": means,
+            "header": header,
+            "outcome_mean": header + len(self.sections) + 1,
+        }
+        for name, value in positions.items():
+            object.__setattr__(self, name, value)
 
 
 def write_overview(layout: OverviewLayout) -> None:

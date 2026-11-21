@@ -1,0 +1,44 @@
+Authenticate
+Switch language
+Change own password
+Add subject
+Remove unsaved section assignment
+Define outcomes
+Add domain
+Reuse approved course setup
+View assigned classes and missing marks
+Import roster Preview and confirm
+Manage assessments and questions Manual and MCQ marking
+Import question marks Preview and confirm
+Link questions and enter marks
+Automatically suggest grade Instructor override
+Follow progress
+Compute actual level
+Notify below target
+Explain outcome calculation
+Compare previous offering
+Record improvement follow-up
+Manage report narratives
+Submit section
+Submit course report
+Validate submission
+Stamp submission date automatically
+Approve report
+Reopen report
+Read report
+Preview PDF
+Export Arabic Word/PDF
+Export faculty Excel charts
+Review queue / program outcome map
+Trash / restore course or semester
+Undo last trash action
+Permanently delete trashed draft
+Explore diagrams Zoom / pan / download
+Manage staff accounts
+Assign course staff
+Import Blackboard file Map, preview and confirm
+Review submission summary
+Review changes since reopening
+Add student manually
+Edit enrollment status
+Review conflicting edits

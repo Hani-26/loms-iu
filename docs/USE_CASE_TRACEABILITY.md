@@ -1,52 +1,57 @@
 # Use-case implementation references
 
-Every label is retained from the current use-case diagram. Composite labels can span several operations. The evidence column identifies the relevant regression suite. The professor workspace suite is excluded from this review at the user's request.
+The 44 labels are unchanged. Exact declarations and regression test names are
+checked by scripts/check_quality_traceability.py. Tests must still be executed;
+symbol existence alone does not prove behavior. The professor workspace remains excluded.
 
-OODM's original unmodified name-only input matches 11 of 44 labels. This matrix uses explicit source references for review. It does not alter that scoring input.
+Both OODM inputs are retained: usecases-name-only.txt reproduces the original
+name heuristic; usecases-mapped.txt uses documented, validated implementation symbols.
+Framework authentication/language/password routes and the excluded workspace remain
+unmapped. A higher mapped score reflects corrected traceability as well as code changes.
 
-| Diagram use case | Source entry | Regression evidence | Review scope |
+| Use case | Implementation | Regression evidence | Scope |
 | --- | --- | --- | --- |
-| Authenticate | `config/urls.py` / `LoginView` | `tests/test_views.py` | Implemented, see suite |
-| Switch language | `config/urls.py` / `set_language` | `tests/test_requested_features.py` | Implemented, see suite |
-| Change own password | `config/urls.py` / `PasswordChangeView` | `tests/test_requested_features.py` | Implemented, see suite |
-| Add subject | `services/subjects.py` / `create` | `tests/test_requested_features.py` | Implemented, see suite |
-| Remove unsaved section assignment | `presentation/static/forms.js` / `data-remove-section` | `tests/test_requested_features.py` | Implemented, see suite |
-| Define outcomes | `services/course.py` / `save_outcome` | `tests/test_teaching.py` | Implemented, see suite |
-| Add domain | `services/course.py` / `add_domain` | `tests/test_requested_features.py` | Implemented, see suite |
-| Reuse approved course setup | `services/setup_reuse.py` / `copy` | `tests/test_pilot.py` | Implemented, see suite |
-| View assigned classes and missing marks | `services/reports.py` / `dashboard` | `tests/test_dashboard.py` | Implemented, see suite |
-| Import roster Preview and confirm | `services/roster.py` / `confirm` | `tests/test_roster_preview.py` | Implemented, see suite |
-| Manage assessments and questions Manual and MCQ marking | `services/teaching.py` / `add_assessment` | `tests/test_teaching.py` | Implemented, see suite |
-| Import question marks Preview and confirm | `services/marks_import.py` / `confirm` | `tests/test_marks_import.py` | Implemented, see suite |
-| Link questions and enter marks | `services/teaching.py` / `save_marks` | `tests/test_teaching.py` | Implemented, see suite |
-| Automatically suggest grade Instructor override | `services/teaching.py` / `save_grades` | `tests/test_teaching.py` | Implemented, see suite |
-| Follow progress | `services/reports.py` / `report` | `tests/test_views.py` | Implemented, see suite |
-| Compute actual level | `domain/calculation.py` / `compute` | `tests/test_domain.py` | Implemented, see suite |
-| Notify below target | `services/base.py` / `refresh` | `tests/test_teaching.py` | Implemented, see suite |
-| Explain outcome calculation | `services/outcome_explanation.py` / `explain` | `tests/test_views.py` | Implemented, see suite |
-| Compare previous offering | `repository/catalog.py` / `previous` | `tests/test_teaching.py` | Implemented, see suite |
-| Record improvement follow-up | `services/improvement.py` / `follow_up` | `tests/test_pilot.py` | Implemented, see suite |
-| Manage report narratives | `services/course.py` / `save_narratives` | `tests/test_views.py` | Implemented, see suite |
-| Submit section | `services/workflow.py` / `submit_section` | `tests/test_workflow.py` | Implemented, see suite |
-| Submit course report | `services/workflow.py` / `submit_course` | `tests/test_workflow.py` | Implemented, see suite |
-| Validate submission | `domain/rules.py` / `submission_blockers` | `tests/test_workflow.py` | Implemented, see suite |
-| Stamp submission date automatically | `services/workflow.py` / `set_report_date` | `tests/test_workflow.py` | Implemented, see suite |
-| Approve report | `services/workflow.py` / `approve` | `tests/test_workflow.py` | Implemented, see suite |
-| Reopen report | `services/workflow.py` / `reopen` | `tests/test_workflow.py` | Implemented, see suite |
-| Read report | `services/reports.py` / `report` | `tests/test_permissions.py` | Implemented, see suite |
-| Preview PDF | `presentation/views.py` / `report_preview_pdf` | `tests/test_trash_preview.py` | Implemented, see suite |
-| Export Arabic Word/PDF | `services/exporting.py` / `export` | `tests/test_exports.py` | Implemented, see suite |
-| Export faculty Excel charts | `services/faculty_template_export.py` / `render_template` | `tests/test_faculty_package.py` | Implemented, see suite |
-| Review queue / program outcome map | `services/pilot.py` / `program_map` | `tests/test_pilot.py` | Implemented, see suite |
-| Trash / restore course or semester | `services/trash.py` / `change` | `tests/test_trash_preview.py` | Implemented, see suite |
-| Undo last trash action | `repository/trash.py` / `_validate_undo` | `tests/test_trash_preview.py` | Implemented, see suite |
-| Permanently delete trashed draft | `repository/trash.py` / `purge` | `tests/test_trash_preview.py` | Implemented, see suite |
-| Explore diagrams Zoom / pan / download | `services/diagram_workspace.py` / `asset` | `tests/test_diagrams.py` | Excluded by user request |
-| Manage staff accounts | `services/accounts.py` / `create` | `tests/test_account_management.py` | Implemented, see suite |
-| Assign course staff | `services/assignments.py` / `save` | `tests/test_assignments.py` | Implemented, see suite |
-| Import Blackboard file Map, preview and confirm | `services/blackboard.py` / `preview_columns` | `tests/test_blackboard.py` | Implemented, see suite |
-| Review submission summary | `presentation/views.py` / `submission_review` | `tests/test_dashboard.py` | Implemented, see suite |
-| Review changes since reopening | `services/reports.py` / `reopened_changes` | `tests/test_pilot.py` | Implemented, see suite |
-| Add student manually | `services/roster.py` / `add_student` | `tests/test_manual_students.py` | Implemented, see suite |
-| Edit enrollment status | `services/roster.py` / `change_status` | `tests/test_final_workflows.py` | Implemented, see suite |
-| Review conflicting edits | `presentation/views.py` / `section_conflict` | `tests/test_final_workflows.py` | Implemented, see suite |
+| Authenticate | `config/urls.py#auth.LoginView` | `tests/test_permissions.py#test_login_required_and_private_cache` | Regression referenced |
+| Switch language | `config/urls.py#set_language` | `tests/test_requested_features.py#test_language_toggle_persists_and_switches_direction` | Regression referenced |
+| Change own password | `config/urls.py#auth.PasswordChangeView` | `tests/test_requested_features.py#test_password_change_validates_old_password_and_preserves_session` | Regression referenced |
+| Add subject | `services/subjects.py#SubjectService.create` | `tests/test_requested_features.py#test_subject_creation_with_assignments` | Regression referenced |
+| Remove unsaved section assignment | `presentation/static/forms.js#removeSectionAssignment` | `tests/test_requested_features.py#test_subject_form_skips_removed_row_and_validates_semester` | Regression referenced |
+| Define outcomes | `services/course.py#CourseService.save_outcome` | `tests/test_teaching.py#test_targets_shared_and_domain_validation` | Regression referenced |
+| Add domain | `services/course.py#CourseService.add_domain` | `tests/test_requested_features.py#test_add_domain_save_outcome_and_export` | Regression referenced |
+| Reuse approved course setup | `services/setup_reuse.py#SetupReuseService.copy` | `tests/test_pilot.py#test_reuse_setup_copies_links_and_targets_without_students` | Regression referenced |
+| View assigned classes and missing marks | `services/reports.py#ReportService.dashboard` | `tests/test_dashboard.py#test_dashboard_counts_and_access` | Regression referenced |
+| Import roster Preview and confirm | `services/roster.py#ImportService.confirm` | `tests/test_roster_preview.py#test_preview_http_confirm_and_tampering` | Regression referenced |
+| Manage assessments and questions Manual and MCQ marking | `services/teaching.py#TeachingService.add_assessment`; `services/teaching.py#TeachingService.save_question`; `services/teaching.py#TeachingService.save_marks` | `tests/test_teaching.py#test_optional_assessments_and_required_uniqueness`; `tests/test_teaching.py#test_question_must_have_links_and_positive_max`; `tests/test_teaching.py#test_mcq_saved_response_and_rekey_audit` | Regression referenced |
+| Import question marks Preview and confirm | `services/marks_import.py#MarksImportService.confirm` | `tests/test_marks_import.py#test_marks_excel_preview_then_commit` | Regression referenced |
+| Link questions and enter marks | `services/teaching.py#TeachingService.save_marks` | `tests/test_teaching.py#test_invalid_mark_batch_atomic` | Regression referenced |
+| Automatically suggest grade Instructor override | `services/teaching.py#TeachingService.save_grades`; `domain/calculation.py#automatic_grade` | `tests/test_teaching.py#test_automatic_grade_and_instructor_override`; `tests/test_teaching.py#test_automatic_grade_and_instructor_override` | Regression referenced |
+| Follow progress | `services/reports.py#ReportService.report` | `tests/test_dashboard.py#test_dashboard_empty_locked_and_bilingual` | Regression referenced |
+| Compute actual level | `domain/calculation.py#compute` | `tests/test_domain.py#test_achieved_uses_rounded_course_level` | Regression referenced |
+| Notify below target | `services/base.py#BaseService.refresh` | `tests/test_teaching.py#test_notifications_and_persisted_results` | Regression referenced |
+| Explain outcome calculation | `services/outcome_explanation.py#OutcomeExplanationService.explain` | `tests/test_views.py#test_outcome_explanation_shows_weighted_result_and_scopes_instructor` | Regression referenced |
+| Compare previous offering | `repository/catalog.py#CatalogRepository.previous` | `tests/test_teaching.py#test_previous_offering_approved_only` | Regression referenced |
+| Record improvement follow-up | `services/improvement.py#ImprovementService.follow_up` | `tests/test_pilot.py#test_improvement_is_locked_on_approval_and_visible_in_next_offering` | Regression referenced |
+| Manage report narratives | `services/course.py#CourseService.save_narratives` | `tests/test_final_workflows.py#test_narrative_conflict_preserves_both_versions_and_outcome_duplicate` | Regression referenced |
+| Submit section | `services/workflow.py#WorkflowService.submit_section` | `tests/test_workflow.py#test_workflow_and_reopen_audit` | Regression referenced |
+| Submit course report | `services/workflow.py#WorkflowService.submit_course` | `tests/test_workflow.py#test_workflow_and_reopen_audit` | Regression referenced |
+| Validate submission | `domain/rules.py#submission_blockers` | `tests/test_workflow.py#test_comments_and_missing_outcome_block` | Regression referenced |
+| Stamp submission date automatically | `repository/reports.py#ReportRepository.set_report_date` | `tests/test_workflow.py#test_report_date_is_stamped_only_on_successful_course_submission` | Regression referenced |
+| Approve report | `services/workflow.py#WorkflowService.approve` | `tests/test_workflow.py#test_approval_locks_every_write` | Regression referenced |
+| Reopen report | `services/workflow.py#WorkflowService.reopen` | `tests/test_workflow.py#test_workflow_and_reopen_audit` | Regression referenced |
+| Read report | `services/reports.py#ReportService.report` | `tests/test_permissions.py#test_reviewer_read_only_approved` | Regression referenced |
+| Preview PDF | `presentation/report_views.py#report_preview_pdf` | `tests/test_trash_preview.py#test_preview_and_trash_restore_preserve_data` | Regression referenced |
+| Export Arabic Word/PDF | `services/exporting.py#ExportService.export`; `services/exporting.py#render_faculty_pdf` | `tests/test_exports.py#test_faculty_word_preserves_template_and_fills_slots`; `tests/test_exports.py#test_faculty_pdf_falls_back_when_converter_missing` | Regression referenced |
+| Export faculty Excel charts | `services/faculty_template_export.py#render_template` | `tests/test_faculty_package.py#test_faculty_package_preserved` | Regression referenced |
+| Review queue / program outcome map | `services/pilot.py#PilotService.program_map`; `services/pilot.py#PilotService.review_queue` | `tests/test_pilot.py#test_review_queue_and_approved_map_enforce_roles`; `tests/test_pilot.py#test_review_queue_and_approved_map_enforce_roles` | Regression referenced |
+| Trash / restore course or semester | `services/trash.py#TrashService.change` | `tests/test_trash_preview.py#test_semester_trash_only_moves_reviewed_drafts` | Regression referenced |
+| Undo last trash action | `repository/trash.py#TrashRepository._validate_undo` | `tests/test_trash_preview.py#test_preview_and_trash_restore_preserve_data` | Regression referenced |
+| Permanently delete trashed draft | `repository/trash.py#TrashRepository.purge` | `tests/test_trash_preview.py#test_permanent_deletion_requires_trashed_draft_and_keeps_audit_history` | Regression referenced |
+| Explore diagrams Zoom / pan / download | `services/diagram_workspace.py#DiagramWorkspaceService.asset` | Not run | Excluded by user |
+| Manage staff accounts | `services/accounts.py#AccountService.create` | `tests/test_account_management.py#AccountManagementTests.test_only_admin_can_create_accounts` | Regression referenced |
+| Assign course staff | `services/assignments.py#AssignmentService.save` | `tests/test_assignments.py#test_assignments_and_stale_input` | Regression referenced |
+| Import Blackboard file Map, preview and confirm | `services/blackboard.py#BlackboardImportService.preview_columns` | `tests/test_blackboard.py#test_blackboard_upload_map_confirm_http` | Regression referenced |
+| Review submission summary | `presentation/report_views.py#submission_review` | `tests/test_dashboard.py#test_course_search_and_submission_review` | Regression referenced |
+| Review changes since reopening | `services/reports.py#ReportService.changes_since_reopen` | `tests/test_pilot.py#test_post_reopen_change_summary` | Regression referenced |
+| Add student manually | `services/roster.py#ImportService.add_student` | `tests/test_manual_students.py#test_manual_student_http_and_duplicate_preserves_status` | Regression referenced |
+| Edit enrollment status | `services/roster.py#ImportService.change_status` | `tests/test_final_workflows.py#test_status_change_is_audited_preserves_marks_and_rejects_stale` | Regression referenced |
+| Review conflicting edits | `presentation/conflicts.py#section_conflict` | `tests/test_final_workflows.py#test_stale_marks_and_grades_show_conflict_without_overwrite` | Regression referenced |

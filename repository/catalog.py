@@ -1,12 +1,14 @@
 """Authorized course listings, dashboards and prior offerings."""
 
+from .contracts import CatalogPort
+
 from typing import Any
 from django.db.models import Count, Q, OuterRef, Subquery, Value, IntegerField
 from django.db.models.functions import Coalesce
 from . import models as m
 
 
-class CatalogRepository:
+class CatalogRepository(CatalogPort):
     """Authorized course listings, dashboards and prior offerings."""
 
     def offerings(self, actor: dict, filters: dict | None = None) -> list[dict]:

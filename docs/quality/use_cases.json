@@ -1,0 +1,834 @@
+[
+  {
+    "name": "Authenticate",
+    "sources": [
+      {
+        "path": "config/urls.py",
+        "symbol": "auth.LoginView",
+        "kind": "external-route"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_permissions.py",
+        "symbol": "test_login_required_and_private_cache"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": null
+  },
+  {
+    "name": "Switch language",
+    "sources": [
+      {
+        "path": "config/urls.py",
+        "symbol": "set_language",
+        "kind": "external-route"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_requested_features.py",
+        "symbol": "test_language_toggle_persists_and_switches_direction"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": null
+  },
+  {
+    "name": "Change own password",
+    "sources": [
+      {
+        "path": "config/urls.py",
+        "symbol": "auth.PasswordChangeView",
+        "kind": "external-route"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_requested_features.py",
+        "symbol": "test_password_change_validates_old_password_and_preserves_session"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": null
+  },
+  {
+    "name": "Add subject",
+    "sources": [
+      {
+        "path": "services/subjects.py",
+        "symbol": "SubjectService.create",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_requested_features.py",
+        "symbol": "test_subject_creation_with_assignments"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "SubjectService.create"
+  },
+  {
+    "name": "Remove unsaved section assignment",
+    "sources": [
+      {
+        "path": "presentation/static/forms.js",
+        "symbol": "removeSectionAssignment",
+        "kind": "javascript"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_requested_features.py",
+        "symbol": "test_subject_form_skips_removed_row_and_validates_semester"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "removeSectionAssignment"
+  },
+  {
+    "name": "Define outcomes",
+    "sources": [
+      {
+        "path": "services/course.py",
+        "symbol": "CourseService.save_outcome",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_targets_shared_and_domain_validation"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "CourseService.save_outcome"
+  },
+  {
+    "name": "Add domain",
+    "sources": [
+      {
+        "path": "services/course.py",
+        "symbol": "CourseService.add_domain",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_requested_features.py",
+        "symbol": "test_add_domain_save_outcome_and_export"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "CourseService.add_domain"
+  },
+  {
+    "name": "Reuse approved course setup",
+    "sources": [
+      {
+        "path": "services/setup_reuse.py",
+        "symbol": "SetupReuseService.copy",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_pilot.py",
+        "symbol": "test_reuse_setup_copies_links_and_targets_without_students"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "SetupReuseService.copy"
+  },
+  {
+    "name": "View assigned classes and missing marks",
+    "sources": [
+      {
+        "path": "services/reports.py",
+        "symbol": "ReportService.dashboard",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_dashboard.py",
+        "symbol": "test_dashboard_counts_and_access"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ReportService.dashboard"
+  },
+  {
+    "name": "Import roster Preview and confirm",
+    "sources": [
+      {
+        "path": "services/roster.py",
+        "symbol": "ImportService.confirm",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_roster_preview.py",
+        "symbol": "test_preview_http_confirm_and_tampering"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ImportService.confirm"
+  },
+  {
+    "name": "Manage assessments and questions Manual and MCQ marking",
+    "sources": [
+      {
+        "path": "services/teaching.py",
+        "symbol": "TeachingService.add_assessment",
+        "kind": "python"
+      },
+      {
+        "path": "services/teaching.py",
+        "symbol": "TeachingService.save_question",
+        "kind": "python"
+      },
+      {
+        "path": "services/teaching.py",
+        "symbol": "TeachingService.save_marks",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_optional_assessments_and_required_uniqueness"
+      },
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_question_must_have_links_and_positive_max"
+      },
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_mcq_saved_response_and_rekey_audit"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "TeachingService.add_assessment"
+  },
+  {
+    "name": "Import question marks Preview and confirm",
+    "sources": [
+      {
+        "path": "services/marks_import.py",
+        "symbol": "MarksImportService.confirm",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_marks_import.py",
+        "symbol": "test_marks_excel_preview_then_commit"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "MarksImportService.confirm"
+  },
+  {
+    "name": "Link questions and enter marks",
+    "sources": [
+      {
+        "path": "services/teaching.py",
+        "symbol": "TeachingService.save_marks",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_invalid_mark_batch_atomic"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "TeachingService.save_marks"
+  },
+  {
+    "name": "Automatically suggest grade Instructor override",
+    "sources": [
+      {
+        "path": "services/teaching.py",
+        "symbol": "TeachingService.save_grades",
+        "kind": "python"
+      },
+      {
+        "path": "domain/calculation.py",
+        "symbol": "automatic_grade",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_automatic_grade_and_instructor_override"
+      },
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_automatic_grade_and_instructor_override"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "TeachingService.save_grades"
+  },
+  {
+    "name": "Follow progress",
+    "sources": [
+      {
+        "path": "services/reports.py",
+        "symbol": "ReportService.report",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_dashboard.py",
+        "symbol": "test_dashboard_empty_locked_and_bilingual"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ReportService.report"
+  },
+  {
+    "name": "Compute actual level",
+    "sources": [
+      {
+        "path": "domain/calculation.py",
+        "symbol": "compute",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_domain.py",
+        "symbol": "test_achieved_uses_rounded_course_level"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "compute"
+  },
+  {
+    "name": "Notify below target",
+    "sources": [
+      {
+        "path": "services/base.py",
+        "symbol": "BaseService.refresh",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_notifications_and_persisted_results"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "BaseService.refresh"
+  },
+  {
+    "name": "Explain outcome calculation",
+    "sources": [
+      {
+        "path": "services/outcome_explanation.py",
+        "symbol": "OutcomeExplanationService.explain",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_views.py",
+        "symbol": "test_outcome_explanation_shows_weighted_result_and_scopes_instructor"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "OutcomeExplanationService.explain"
+  },
+  {
+    "name": "Compare previous offering",
+    "sources": [
+      {
+        "path": "repository/catalog.py",
+        "symbol": "CatalogRepository.previous",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_teaching.py",
+        "symbol": "test_previous_offering_approved_only"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "CatalogRepository.previous"
+  },
+  {
+    "name": "Record improvement follow-up",
+    "sources": [
+      {
+        "path": "services/improvement.py",
+        "symbol": "ImprovementService.follow_up",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_pilot.py",
+        "symbol": "test_improvement_is_locked_on_approval_and_visible_in_next_offering"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ImprovementService.follow_up"
+  },
+  {
+    "name": "Manage report narratives",
+    "sources": [
+      {
+        "path": "services/course.py",
+        "symbol": "CourseService.save_narratives",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_final_workflows.py",
+        "symbol": "test_narrative_conflict_preserves_both_versions_and_outcome_duplicate"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "CourseService.save_narratives"
+  },
+  {
+    "name": "Submit section",
+    "sources": [
+      {
+        "path": "services/workflow.py",
+        "symbol": "WorkflowService.submit_section",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_workflow.py",
+        "symbol": "test_workflow_and_reopen_audit"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "WorkflowService.submit_section"
+  },
+  {
+    "name": "Submit course report",
+    "sources": [
+      {
+        "path": "services/workflow.py",
+        "symbol": "WorkflowService.submit_course",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_workflow.py",
+        "symbol": "test_workflow_and_reopen_audit"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "WorkflowService.submit_course"
+  },
+  {
+    "name": "Validate submission",
+    "sources": [
+      {
+        "path": "domain/rules.py",
+        "symbol": "submission_blockers",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_workflow.py",
+        "symbol": "test_comments_and_missing_outcome_block"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "submission_blockers"
+  },
+  {
+    "name": "Stamp submission date automatically",
+    "sources": [
+      {
+        "path": "repository/reports.py",
+        "symbol": "ReportRepository.set_report_date",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_workflow.py",
+        "symbol": "test_report_date_is_stamped_only_on_successful_course_submission"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ReportRepository.set_report_date"
+  },
+  {
+    "name": "Approve report",
+    "sources": [
+      {
+        "path": "services/workflow.py",
+        "symbol": "WorkflowService.approve",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_workflow.py",
+        "symbol": "test_approval_locks_every_write"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "WorkflowService.approve"
+  },
+  {
+    "name": "Reopen report",
+    "sources": [
+      {
+        "path": "services/workflow.py",
+        "symbol": "WorkflowService.reopen",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_workflow.py",
+        "symbol": "test_workflow_and_reopen_audit"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "WorkflowService.reopen"
+  },
+  {
+    "name": "Read report",
+    "sources": [
+      {
+        "path": "services/reports.py",
+        "symbol": "ReportService.report",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_permissions.py",
+        "symbol": "test_reviewer_read_only_approved"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ReportService.report"
+  },
+  {
+    "name": "Preview PDF",
+    "sources": [
+      {
+        "path": "presentation/report_views.py",
+        "symbol": "report_preview_pdf",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_trash_preview.py",
+        "symbol": "test_preview_and_trash_restore_preserve_data"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "report_preview_pdf"
+  },
+  {
+    "name": "Export Arabic Word/PDF",
+    "sources": [
+      {
+        "path": "services/exporting.py",
+        "symbol": "ExportService.export",
+        "kind": "python"
+      },
+      {
+        "path": "services/exporting.py",
+        "symbol": "render_faculty_pdf",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_exports.py",
+        "symbol": "test_faculty_word_preserves_template_and_fills_slots"
+      },
+      {
+        "path": "tests/test_exports.py",
+        "symbol": "test_faculty_pdf_falls_back_when_converter_missing"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ExportService.export"
+  },
+  {
+    "name": "Export faculty Excel charts",
+    "sources": [
+      {
+        "path": "services/faculty_template_export.py",
+        "symbol": "render_template",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_faculty_package.py",
+        "symbol": "test_faculty_package_preserved"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "render_template"
+  },
+  {
+    "name": "Review queue / program outcome map",
+    "sources": [
+      {
+        "path": "services/pilot.py",
+        "symbol": "PilotService.program_map",
+        "kind": "python"
+      },
+      {
+        "path": "services/pilot.py",
+        "symbol": "PilotService.review_queue",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_pilot.py",
+        "symbol": "test_review_queue_and_approved_map_enforce_roles"
+      },
+      {
+        "path": "tests/test_pilot.py",
+        "symbol": "test_review_queue_and_approved_map_enforce_roles"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "PilotService.program_map"
+  },
+  {
+    "name": "Trash / restore course or semester",
+    "sources": [
+      {
+        "path": "services/trash.py",
+        "symbol": "TrashService.change",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_trash_preview.py",
+        "symbol": "test_semester_trash_only_moves_reviewed_drafts"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "TrashService.change"
+  },
+  {
+    "name": "Undo last trash action",
+    "sources": [
+      {
+        "path": "repository/trash.py",
+        "symbol": "TrashRepository._validate_undo",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_trash_preview.py",
+        "symbol": "test_preview_and_trash_restore_preserve_data"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "TrashRepository._validate_undo"
+  },
+  {
+    "name": "Permanently delete trashed draft",
+    "sources": [
+      {
+        "path": "repository/trash.py",
+        "symbol": "TrashRepository.purge",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_trash_preview.py",
+        "symbol": "test_permanent_deletion_requires_trashed_draft_and_keeps_audit_history"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "TrashRepository.purge"
+  },
+  {
+    "name": "Explore diagrams Zoom / pan / download",
+    "sources": [
+      {
+        "path": "services/diagram_workspace.py",
+        "symbol": "DiagramWorkspaceService.asset",
+        "kind": "python"
+      }
+    ],
+    "tests": [],
+    "status": "excluded",
+    "oodm_symbol": null
+  },
+  {
+    "name": "Manage staff accounts",
+    "sources": [
+      {
+        "path": "services/accounts.py",
+        "symbol": "AccountService.create",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_account_management.py",
+        "symbol": "AccountManagementTests.test_only_admin_can_create_accounts"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "AccountService.create"
+  },
+  {
+    "name": "Assign course staff",
+    "sources": [
+      {
+        "path": "services/assignments.py",
+        "symbol": "AssignmentService.save",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_assignments.py",
+        "symbol": "test_assignments_and_stale_input"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "AssignmentService.save"
+  },
+  {
+    "name": "Import Blackboard file Map, preview and confirm",
+    "sources": [
+      {
+        "path": "services/blackboard.py",
+        "symbol": "BlackboardImportService.preview_columns",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_blackboard.py",
+        "symbol": "test_blackboard_upload_map_confirm_http"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "BlackboardImportService.preview_columns"
+  },
+  {
+    "name": "Review submission summary",
+    "sources": [
+      {
+        "path": "presentation/report_views.py",
+        "symbol": "submission_review",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_dashboard.py",
+        "symbol": "test_course_search_and_submission_review"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "submission_review"
+  },
+  {
+    "name": "Review changes since reopening",
+    "sources": [
+      {
+        "path": "services/reports.py",
+        "symbol": "ReportService.changes_since_reopen",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_pilot.py",
+        "symbol": "test_post_reopen_change_summary"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ReportService.changes_since_reopen"
+  },
+  {
+    "name": "Add student manually",
+    "sources": [
+      {
+        "path": "services/roster.py",
+        "symbol": "ImportService.add_student",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_manual_students.py",
+        "symbol": "test_manual_student_http_and_duplicate_preserves_status"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ImportService.add_student"
+  },
+  {
+    "name": "Edit enrollment status",
+    "sources": [
+      {
+        "path": "services/roster.py",
+        "symbol": "ImportService.change_status",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_final_workflows.py",
+        "symbol": "test_status_change_is_audited_preserves_marks_and_rejects_stale"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ImportService.change_status"
+  },
+  {
+    "name": "Review conflicting edits",
+    "sources": [
+      {
+        "path": "presentation/conflicts.py",
+        "symbol": "section_conflict",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_final_workflows.py",
+        "symbol": "test_stale_marks_and_grades_show_conflict_without_overwrite"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "section_conflict"
+  }
+]

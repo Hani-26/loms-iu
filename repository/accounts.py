@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from collections.abc import Iterator
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
-from .models import UserRole, CourseOffering, Section
+from .models import UserRole, CourseOffering
 from .provisioning import ProvisionRepository
 
 
 def protect_administrator(actor, target, roles, active):
+    """Keep self-access and the final active administrator when removing roles."""
     removing = not active or "administrator" not in roles
     if removing and UserRole.objects.filter(user=target, role="administrator").exists():
         if target.pk == actor.pk:
@@ -32,16 +30,23 @@ def protect_administrator(actor, target, roles, active):
 class AccountRepository:
     """Store accounts without exposing ORM operations to presentation."""
 
+    def __init__(self, users=None) -> None:
+        """Share the active user-model manager across account lifecycle queries."""
+        self.users = users if users is not None else get_user_model().objects
+
     def can_manage(self, user_id: int) -> bool:
-        return UserRole.objects.filter(
-            user_id=user_id, user__is_active=True, role="administrator"
+        """Check active administrator membership without exposing password data."""
+        return self.users.filter(
+            pk=user_id, is_active=True, loms_role__role="administrator"
         ).exists()
 
     def get(self, user_id: int):
-        return get_user_model().objects.get(pk=user_id)
+        """Load the requested staff account by primary key."""
+        return self.users.get(pk=user_id)
 
     def list(self, query: str = "", role: str = "", status: str = ""):
-        rows = get_user_model().objects.order_by("username").prefetch_related("loms_role")
+        """Filter staff identities by search text, role and active status."""
+        rows = self.users.order_by("username").prefetch_related("loms_role")
         if query:
             rows = rows.filter(
                 Q(username__icontains=query)
@@ -57,13 +62,14 @@ class AccountRepository:
 
     @transaction.atomic
     def create(self, values: dict) -> int:
+        """Create a validated account and its roles in one transaction."""
         user_id = ProvisionRepository().user(
             values["username"],
             tuple(values["roles"]),
             values["password"],
             full_name=values["full_name"],
         )
-        user = self.get(user_id)
+        user = self.users.get(pk=user_id)
         user.email = values["email"]
         user.full_clean()
         user.save(update_fields=["email"])
@@ -71,8 +77,9 @@ class AccountRepository:
 
     @transaction.atomic
     def update(self, actor_id: int, user_id: int, values: dict):
+        """Lock identity and affected offerings before changing account roles."""
         list(UserRole.objects.select_for_update().filter(role="administrator"))
-        target = get_user_model().objects.select_for_update(no_key=True).get(pk=user_id)
+        target = self.users.select_for_update(no_key=True).get(pk=user_id)
         protect_administrator(self.get(actor_id), target, values["roles"], values["is_active"])
         # Lock affected live offerings so assignment edits and role edits cannot
         # race past each other's validation.
@@ -117,52 +124,10 @@ class AccountRepository:
 
     @transaction.atomic
     def delete(self, actor_id: int, user_id: int, confirmation: str) -> None:
+        """Delete only after administrator continuity and exact confirmation checks."""
         list(UserRole.objects.select_for_update().filter(role="administrator"))
-        target = get_user_model().objects.select_for_update().get(pk=user_id)
+        target = self.users.select_for_update().get(pk=user_id)
         protect_administrator(self.get(actor_id), target, set(), False)
         if confirmation != target.username:
             raise ValueError("Type the exact username to confirm deletion.")
         target.delete()
-
-    def assignment_choices(self) -> dict:
-        users = get_user_model().objects.filter(is_active=True)
-
-        def choices(role):
-            return list(
-                users.filter(loms_role__role=role).values(
-                    "id", "username", "first_name", "last_name"
-                )
-            )
-
-        return {"coordinators": choices("coordinator"), "instructors": choices("instructor")}
-
-    @contextmanager
-    def locked_staff(self, user_ids: set[int]) -> Iterator[None]:
-        """Lock candidate users before offering rows, matching account-edit lock order."""
-        with transaction.atomic():
-            list(
-                get_user_model()
-                .objects.select_for_update(no_key=True)
-                .filter(pk__in=user_ids)
-                .order_by("pk")
-            )
-            yield
-
-    def assign(self, offering_id: int, coordinator_id: int, sections: dict[int, int]) -> None:
-        CourseOffering.objects.filter(pk=offering_id).update(coordinator_id=coordinator_id)
-        for section_id, instructor_id in sections.items():
-            Section.objects.filter(pk=section_id, offering_id=offering_id).update(
-                instructor_id=instructor_id
-            )
-
-    def assignments_for_user(self, user_id: int) -> list[dict]:
-        """Show the administrator which current offerings need reassignment."""
-        return list(
-            CourseOffering.objects.filter(
-                Q(coordinator_id=user_id) | Q(sections__instructor_id=user_id),
-                trashed_at__isnull=True,
-            )
-            .exclude(report__state="approved")
-            .distinct()
-            .values("id", "course_code", "hijri_year", "semester", "report__state")
-        )

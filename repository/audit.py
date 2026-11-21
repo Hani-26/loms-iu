@@ -1,9 +1,11 @@
 """Append-only change history and bounded reopening summaries."""
 
+from .contracts import AuditPort
+
 from . import models as m
 
 
-class AuditRepository:
+class AuditRepository(AuditPort):
     """Append-only change history and bounded reopening summaries."""
 
     def audit(self, actor_id: int, offering_id: int, change: dict) -> None:

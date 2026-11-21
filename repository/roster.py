@@ -1,9 +1,11 @@
 """Student identity conflicts, enrollment import and status."""
 
+from .contracts import RosterPort
+
 from . import models as m
 
 
-class RosterRepository:
+class RosterRepository(RosterPort):
     """Student identity conflicts, enrollment import and status."""
 
     def roster_section_conflicts(self, section_id: int, numbers: list[str]) -> list[str]:

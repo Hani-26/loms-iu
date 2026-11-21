@@ -1,9 +1,11 @@
 """Current and prior course improvement actions."""
 
+from .contracts import ImprovementPort
+
 from . import models as m
 
 
-class ImprovementRepository:
+class ImprovementRepository(ImprovementPort):
     """Current and prior course improvement actions."""
 
     def improvement_actions(self, offering_id):

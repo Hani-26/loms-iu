@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError, ObjectDoesNotExist
 from django.db import IntegrityError, transaction
 
 from . import models as m
+from .contracts import Repository
 from .identity import IdentityRepository
 from .catalog import CatalogRepository
 from .snapshots import SnapshotRepository
@@ -20,7 +21,7 @@ from .audit import AuditRepository
 
 
 @dataclass
-class DjangoRepository:
+class DjangoRepository(Repository):
     """Compose focused repositories using Django's shared transactional connection."""
 
     identity: IdentityRepository = field(default_factory=IdentityRepository)

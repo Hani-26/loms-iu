@@ -1,4 +1,5 @@
 """Upload, preview, and confirm marks on a single section page."""
+
 from io import BytesIO
 
 from django.contrib import messages
@@ -16,7 +17,7 @@ from services.marks_import import FILE_LIMIT, HEADERS, MarksImportService
 from services.reports import ReportService
 from .forms import RosterForm
 from .i18n import error_text, ui_text
-from .views import handled
+from .http_errors import handled
 
 SALT = "loms-marks-import"
 
@@ -44,16 +45,26 @@ def marks_import(request: HttpRequest, offering_id: int, section_id: int) -> Htt
         guide = workbook.create_sheet("Questions")
         guide.append(("question_id", "assessment_id", "question_number", "maximum", "type"))
         for item in group.items:
-            guide.append((item.id, item.assessment_id, item.number, item.max_mark,
-                          "MCQ" if item.answer_key else "Manual"))
+            guide.append(
+                (
+                    item.id,
+                    item.assessment_id,
+                    item.number,
+                    item.max_mark,
+                    "MCQ" if item.answer_key else "Manual",
+                )
+            )
             guide.cell(guide.max_row, 3).data_type = "s"
         for tab in (sheet, guide):
             tab.freeze_panes = "A2"
-            for col in "ABCDE"[:tab.max_column]:
+            for col in "ABCDE"[: tab.max_column]:
                 tab.column_dimensions[col].width = 23
         buffer = BytesIO()
         workbook.save(buffer)
-        response = HttpResponse(buffer.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        response = HttpResponse(
+            buffer.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
         response["Content-Disposition"] = 'attachment; filename="loms-marks-template.xlsx"'
         return response
     form = RosterForm(request.POST or None, request.FILES or None)
@@ -74,15 +85,26 @@ def marks_import(request: HttpRequest, offering_id: int, section_id: int) -> Htt
                 content = upload.read(FILE_LIMIT + 1)
                 tab = request.POST.get("faculty_tab", "").strip()
                 if tab:
-                    changes = service.preview_faculty(uid, offering_id, section_id, content, tab,
-                                                      request.POST.get("student_numbers", ""))
+                    changes = service.preview_faculty(
+                        uid,
+                        offering_id,
+                        section_id,
+                        content,
+                        tab,
+                        request.POST.get("student_numbers", ""),
+                    )
                 else:
                     changes = service.preview(uid, offering_id, section_id, upload.name, content)
                 if changes:
-                    token = signing.dumps({"scope": scope, "changes": changes}, salt=SALT, compress=True)
+                    token = signing.dumps(
+                        {"scope": scope, "changes": changes}, salt=SALT, compress=True
+                    )
         except signing.BadSignature:
             error = error_text("المعاينة منتهية أو غير صالحة. أعد رفع الملف")
         except ValueError as exc:
             error = error_text(exc)
-    return render(request, "marks_import.html", {**data, "form": form, "changes": changes,
-                                                  "token": token, "import_error": error})
+    return render(
+        request,
+        "marks_import.html",
+        {**data, "form": form, "changes": changes, "token": token, "import_error": error},
+    )

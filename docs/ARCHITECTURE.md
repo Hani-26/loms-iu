@@ -185,3 +185,46 @@ These decisions support the existing role, assignment and reliable grading behav
 ## DESIGN DECISION — Native PostgreSQL recovery CLI
 
 The operator script scripts/postgres_backup.py wraps native pg_dump/pg_restore to preserve schema, data, sequences and audit triggers. Checksummed archives and explicit empty recovery targets support the user-requested reliability improvements without introducing application screens. Database ownership/grants and backup scheduling remain operator responsibilities. See BACKUPS.md for the tested procedure.
+
+## DESIGN DECISION — Explicit storage contracts
+
+repository/contracts.py declares the focused identity, catalog, snapshot, outcome,
+improvement, teaching, report, roster and audit ports plus their shared unit of work.
+BaseService accepts the Repository contract; DjangoRepository remains the production
+adapter. Protocol methods are abstract interface declarations, with real overrides
+in every production adapter. They are not unfinished feature implementations.
+Contract tests reject missing methods, compare call signatures and read service
+snapshots using injected in-memory identity/snapshot storage without database access.
+This makes the existing dependency-injection boundary explicit; it adds no screens
+or business requirements. Coarse dict payloads remain a typing limitation.
+
+## DESIGN DECISION — Cohesive adapters and immutable export projections
+
+HTTP adapters are grouped by responsibility in views.py (selection/progress),
+course_editors.py, section_views.py, report_views.py, subject_views.py, review_views.py
+and trash_views.py. http_errors.py owns error translation/cache policy; conflicts.py
+preserves proposed edits. URL names and public behavior are unchanged.
+StaffingRepository owns staff choices/assignment locking; AccountRepository owns
+account lifecycle operations through one injected user-model manager. The existing
+lock order and transactions are retained.
+The faculty Excel section coordinator delegates marks, outcomes and grades to focused
+modules. SectionRows, SectionLayout and OverviewLayout calculate immutable geometry
+once; questions are indexed by assessment once. Six package-fingerprint scenarios
+verify that formulas, style XML, charts and images are preserved.
+Pure marks-import row validation is in domain/mark_import.py; the application service
+continues to own authorization, transactions, stale-preview detection and auditing.
+These internal modules support existing FR13–16/NFR4/NFR10 and user-requested account,
+export and usability features; they introduce no new product features.
+
+## DESIGN DECISION — Translation resources and checked scoring inputs
+
+The 496 interface and 51 account translation entries live in UTF-8 JSON catalogs,
+loaded once by presentation lookup functions. Fingerprints captured from the previous
+Python catalogs verify every final key/value pair, including historical overrides.
+JavaScript and Python formatting changes retain existing behavior.
+The 44 baseline use-case labels remain unchanged. docs/quality/use_cases.json records
+exact source declarations and named regression evidence. A validator rejects stale
+symbols or arbitrary scoring aliases. Two OODM reports must be kept: original name-only
+matching and explicit mapped matching. Framework-owned auth/language/password routes
+and the excluded professor workspace are left unmapped. Mapping changes are reported
+separately from code improvements; neither report is a security or acceptance audit.

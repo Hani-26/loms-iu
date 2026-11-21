@@ -1,4 +1,5 @@
 """Render a readable Arabic PDF when an Office renderer is unavailable."""
+
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -23,8 +24,11 @@ FONT = Path(__file__).resolve().parents[1] / "presentation/static/fonts/Amiri-Re
 
 def text_of(node):
     """Read text runs and explicit line breaks in source order."""
-    return "".join((child.text or "") if child.tag == W + "t" else "\n"
-                   for child in node.iter() if child.tag in {W + "t", W + "br"}).strip()
+    return "".join(
+        (child.text or "") if child.tag == W + "t" else "\n"
+        for child in node.iter()
+        if child.tag in {W + "t", W + "br"}
+    ).strip()
 
 
 def paragraph(text, size=11, alignment=TA_RIGHT, width=460, foreground=colors.black):
@@ -42,8 +46,14 @@ def paragraph(text, size=11, alignment=TA_RIGHT, width=460, foreground=colors.bl
                 line = candidate
         lines.append(line)
     markup = "<br/>".join(escape(get_display(arabic_reshaper.reshape(line))) for line in lines)
-    style = ParagraphStyle("Arabic", fontName="LOMSAmiri", fontSize=size,
-                           leading=size * 1.55, alignment=alignment, textColor=foreground)
+    style = ParagraphStyle(
+        "Arabic",
+        fontName="LOMSAmiri",
+        fontSize=size,
+        leading=size * 1.55,
+        alignment=alignment,
+        textColor=foreground,
+    )
     return Paragraph(markup or "&#160;", style)
 
 
@@ -55,10 +65,12 @@ def pdf_table(node, available):
         return None
     widths = [available * width / sum(raw_widths) for width in reversed(raw_widths)]
     content = []
-    style = [("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#8399AA")),
-             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-             ("LEFTPADDING", (0, 0), (-1, -1), 3),
-             ("RIGHTPADDING", (0, 0), (-1, -1), 3)]
+    style = [
+        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#8399AA")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+    ]
     header_count = 0
     for row_number, row in enumerate(node.findall(W + "tr")):
         entries = [""] * len(widths)
@@ -80,11 +92,19 @@ def pdf_table(node, available):
             if len(fill) == 6 and all(char in "0123456789abcdefABCDEF" for char in fill):
                 background = colors.HexColor("#" + fill)
                 style.append(("BACKGROUND", (position, row_number), (end, row_number), background))
-                if 0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue < 0.45:
+                if (
+                    0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue
+                    < 0.45
+                ):
                     foreground = colors.white
             text = text_of(cell)
-            entries[position] = paragraph(text, 8 if len(widths) > 10 else 10, TA_CENTER,
-                                          max(10, sum(widths[position:end + 1]) - 7), foreground)
+            entries[position] = paragraph(
+                text,
+                8 if len(widths) > 10 else 10,
+                TA_CENTER,
+                max(10, sum(widths[position : end + 1]) - 7),
+                foreground,
+            )
         content.append(entries)
     if not content:
         return None
@@ -98,8 +118,15 @@ def render_pdf_fallback(word):
     if "LOMSAmiri" not in pdfmetrics.getRegisteredFontNames():
         pdfmetrics.registerFont(TTFont("LOMSAmiri", str(FONT)))
     output = BytesIO()
-    document = SimpleDocTemplate(output, pagesize=A4, leftMargin=57, rightMargin=57,
-                                 topMargin=112, bottomMargin=57, title="LOMS Course Report")
+    document = SimpleDocTemplate(
+        output,
+        pagesize=A4,
+        leftMargin=57,
+        rightMargin=57,
+        topMargin=112,
+        bottomMargin=57,
+        title="LOMS Course Report",
+    )
     with ZipFile(BytesIO(word)) as archive:
         body = etree.fromstring(archive.read("word/document.xml")).find(W + "body")
         cover = ImageReader(BytesIO(archive.read("word/media/image3.jpg")))
@@ -118,7 +145,7 @@ def render_pdf_fallback(word):
                 # Word's cached page numbers belong to the source pagination.
                 runs = list(entry.iter(W + "t"))
                 if runs and (runs[-1].text or "").isdigit():
-                    label = label[:-len(runs[-1].text)]
+                    label = label[: -len(runs[-1].text)]
                 if label.strip():
                     flow.extend([Spacer(1, 9), paragraph(label, 13, width=document.width - 12)])
         elif node.tag == W + "p":

@@ -103,3 +103,15 @@ at 30 sections and 2,000 students.
 ## 2026-11-21 — Native PostgreSQL recovery drill
 
 Added an operator backup/restore CLI, exclusive backup filenames, archive checksum validation and transactional restoration into an explicit empty database. Two native PostgreSQL integration tests verify complete row recovery, password hashes, report reads, sequences, audit triggers and rejection without target-data changes. Live scheduled/offsite backup setup remains pending.
+
+## 2026-11-21 — Quality and explicit traceability checkpoint
+
+Split HTTP adapters and faculty worksheet rendering into focused modules; extracted
+pure mark-import validation; separated staffing persistence; added explicit storage
+contracts and non-ORM service injection tests. Immutable export projections preserve
+all six native workbook package fingerprints. All 547 translation pairs are preserved
+in JSON resources. Formatted Python and JavaScript without adding product features.
+210 PostgreSQL tests pass with 94.9% line coverage. OODM 2.0.1 scores 85/100 with
+original name-only matching and 90/100 with checked explicit use-case mappings.
+Both inputs/reproduction instructions are retained; maintainability index remains
+40.8. Professor workspace tests remain excluded; security review remains deferred.

@@ -1,4 +1,5 @@
 """Fill the faculty Word report without rebuilding its layout."""
+
 from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
@@ -13,13 +14,25 @@ TEMPLATE = Path(__file__).with_name("templates") / "faculty-report.docx"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 GRADE_COLUMNS = (*GRADES, "denied", "continuing", "incomplete", "pass", "fail", "withdrawn")
-METHODS = {"midterm": "الاختبار الفصلي", "final": "الاختبار النهائي",
-           "quiz": "اختبار قصير", "assignment": "واجب", "oral": "اختبار شفهي"}
+METHODS = {
+    "midterm": "الاختبار الفصلي",
+    "final": "الاختبار النهائي",
+    "quiz": "اختبار قصير",
+    "assignment": "واجب",
+    "oral": "اختبار شفهي",
+}
 COVER_SLOTS = {
-    "title": (0, 0, 3), "code": (0, 1, 2), "department": (1, 0, 2),
-    "program": (1, 1, 2), "year": (4, 0, 2), "semester": (4, 1, 2),
-    "instructors": (5, 0, 2), "coordinator": (5, 1, 2),
-    "sections": (6, 1, 1), "started": (7, 0, 3), "finished": (8, 0, 3),
+    "title": (0, 0, 3),
+    "code": (0, 1, 2),
+    "department": (1, 0, 2),
+    "program": (1, 1, 2),
+    "year": (4, 0, 2),
+    "semester": (4, 1, 2),
+    "instructors": (5, 0, 2),
+    "coordinator": (5, 1, 2),
+    "sections": (6, 1, 1),
+    "started": (7, 0, 3),
+    "finished": (8, 0, 3),
     "date": (9, 0, 2),
 }
 
@@ -66,11 +79,17 @@ def cover_values(data: dict) -> dict:
         "title": snapshot.narratives.get("course_title", ""),
         "department": snapshot.narratives.get("academic_department", ""),
         "program": snapshot.narratives.get("academic_program", ""),
-        "code": snapshot.course_code, "year": f"{snapshot.hijri_year}ه",
-        "semester": {1: "الأول", 2: "الثاني", 3: "الثالث"}.get(snapshot.semester, str(snapshot.semester)),
+        "code": snapshot.course_code,
+        "year": f"{snapshot.hijri_year}ه",
+        "semester": {1: "الأول", 2: "الثاني", 3: "الثالث"}.get(
+            snapshot.semester, str(snapshot.semester)
+        ),
         "instructors": "، ".join(dict.fromkeys(names[g.instructor_id] for g in snapshot.groups)),
-        "coordinator": names[snapshot.coordinator_id], "sections": len(snapshot.groups),
-        "started": data["started"], "finished": data["finished"], "date": date,
+        "coordinator": names[snapshot.coordinator_id],
+        "sections": len(snapshot.groups),
+        "started": data["started"],
+        "finished": data["finished"],
+        "date": date,
     }
 
 
@@ -82,8 +101,10 @@ def assessment_methods(snapshot: Snapshot) -> dict[int, str]:
         for item in group.items:
             for objective_id in item.outcome_ids:
                 kinds.setdefault(objective_id, set()).add(exams[item.assessment_id])
-    return {key: "\n".join(label for kind, label in METHODS.items() if kind in linked)
-            for key, linked in kinds.items()}
+    return {
+        key: "\n".join(label for kind, label in METHODS.items() if kind in linked)
+        for key, linked in kinds.items()
+    }
 
 
 def populate_outcomes(table: etree._Element, data: dict) -> None:
@@ -95,8 +116,11 @@ def populate_outcomes(table: etree._Element, data: dict) -> None:
         table.remove(row)
     methods = assessment_methods(data["snapshot"])
     for number, (domain, name) in enumerate(data["domain_names_ar"].items(), 1):
-        entries = [entry["result"] for entry in data["outcome_rows"]
-                   if entry["result"].objective.domain == domain]
+        entries = [
+            entry["result"]
+            for entry in data["outcome_rows"]
+            if entry["result"].objective.domain == domain
+        ]
         if not entries:
             continue
         sample = min(number - 1, 2)
@@ -107,9 +131,15 @@ def populate_outcomes(table: etree._Element, data: dict) -> None:
         for result in entries:
             outcome = result.objective
             row = deepcopy(examples[sample])
-            values = (outcome.code, outcome.statement, outcome.program_code,
-                      methods.get(outcome.id, ""), f"{outcome.target.normalize():f}%",
-                      "" if result.actual is None else f"{result.actual:f}%", outcome.measurement_comment)
+            values = (
+                outcome.code,
+                outcome.statement,
+                outcome.program_code,
+                methods.get(outcome.id, ""),
+                f"{outcome.target.normalize():f}%",
+                "" if result.actual is None else f"{result.actual:f}%",
+                outcome.measurement_comment,
+            )
             for cell, value in zip(cells(row), values):
                 set_text(cell, value)
             table.append(row)
@@ -176,7 +206,9 @@ def populate_document(document: etree._Element, data: dict) -> None:
     narratives = data["snapshot"].narratives
     for table, key in ((results, "results"), (recommendations, "recommendations")):
         set_text(cells(table.find(W + "tr"))[0], narratives.get(key, ""))
-    populate_optional_table(topics, narratives, ("topics", "topics_reason", "topics_impact", "topics_action"))
+    populate_optional_table(
+        topics, narratives, ("topics", "topics_reason", "topics_impact", "topics_action")
+    )
     populate_optional_table(plan, narratives, ("plan", "plan_actions", "plan_support"))
     remove_evidence_page(body)
     for field in document.iter(W + "fldChar"):

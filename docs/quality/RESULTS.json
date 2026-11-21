@@ -1,0 +1,184 @@
+{
+  "date": "2026-11-21",
+  "tool": "oodm-cli",
+  "version": "2.0.1",
+  "original_name_only_score": 85,
+  "explicit_mapped_score": 90,
+  "note": "Mapped score uses checked implementation references; original name-only input is preserved.",
+  "postgresql_tests": {
+    "passed": 210,
+    "excluded_file": "tests/test_diagrams.py"
+  },
+  "sqlite_tests": {
+    "passed": 200,
+    "postgresql_only_skipped": 10,
+    "excluded_file": "tests/test_diagrams.py"
+  },
+  "metrics": [
+    {
+      "id": 1,
+      "metric": "Coupling Between Objects (CBO)",
+      "dimension": "Reusability",
+      "value": 4,
+      "display": "4.00",
+      "better": "lower",
+      "source": "native",
+      "note": "avg per class; max 20 (BaseService)"
+    },
+    {
+      "id": 2,
+      "metric": "Lack of Cohesion in Methods (LCOM)",
+      "dimension": "Reusability",
+      "value": 0.9811320754716981,
+      "display": "0.98",
+      "better": "lower",
+      "source": "native",
+      "note": "CK definition; avg across 106 concrete classes (interfaces excluded); max 10 (OutcomePort)"
+    },
+    {
+      "id": 3,
+      "metric": "Reuse Index",
+      "dimension": "Reusability",
+      "value": 52.80896580723484,
+      "display": "52.81",
+      "better": "higher",
+      "source": "native (QMOOD)",
+      "note": "raw QMOOD; use --baseline old.json to normalize"
+    },
+    {
+      "id": 4,
+      "metric": "Maintainability Index (MI)",
+      "dimension": "Maintainability",
+      "value": 40.83522783126847,
+      "display": "40.8",
+      "better": "higher",
+      "source": "native",
+      "note": "0-100, mean of files; min 2.1"
+    },
+    {
+      "id": 5,
+      "metric": "Cyclomatic Complexity (CC)",
+      "dimension": "Maintainability",
+      "value": 7.626780626780627,
+      "display": "7.63",
+      "better": "lower",
+      "source": "native",
+      "note": "avg per function; max 48; 88 functions > 10"
+    },
+    {
+      "id": 6,
+      "metric": "Defect Density",
+      "dimension": "Maintainability",
+      "value": 0,
+      "display": "0.00 /KLOC",
+      "better": "lower",
+      "source": "native (proxy)",
+      "note": "0 security + 0 bug-pattern findings / 8792 SLOC"
+    },
+    {
+      "id": 7,
+      "metric": "Depth of Inheritance Tree (DIT)",
+      "dimension": "Extensibility",
+      "value": 0.8018867924528302,
+      "display": "0.80",
+      "better": "",
+      "source": "native",
+      "note": "avg per class; max 3 (BlackboardImportService)"
+    },
+    {
+      "id": 8,
+      "metric": "Number of Children (NOC)",
+      "dimension": "Extensibility",
+      "value": 0.36792452830188677,
+      "display": "0.37",
+      "better": "",
+      "source": "native",
+      "note": "avg per class; max 11 (ArabicForm)"
+    },
+    {
+      "id": 9,
+      "metric": "Polymorphism Factor (PF)",
+      "dimension": "Extensibility",
+      "value": 0.14646464646464646,
+      "display": "0.146",
+      "better": "higher",
+      "source": "native (MOOD)",
+      "note": "overridden / (new methods x descendants), 0..1"
+    },
+    {
+      "id": 10,
+      "metric": "Structural Traceability (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 95.28619528619528,
+      "display": "95.3%",
+      "better": "higher",
+      "source": "diagram vs code",
+      "note": "classes 71/72, methods 153/155, relations 59/70; 35 code classes not in diagram"
+    },
+    {
+      "id": 11,
+      "metric": "Behavioral Fidelity (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 100,
+      "display": "100.0%",
+      "better": "higher",
+      "source": "diagram vs code",
+      "note": "13/13 messages verified; static check, order not verified"
+    },
+    {
+      "id": 12,
+      "metric": "Use Case Coverage (%)",
+      "dimension": "Diagram Fidelity",
+      "value": 90.9090909090909,
+      "display": "90.9%",
+      "better": "higher",
+      "source": "usecases vs code",
+      "note": "40/44 use cases matched (name heuristic)"
+    },
+    {
+      "id": 13,
+      "metric": "Architectural Compliance (1-10)",
+      "dimension": "Design Quality",
+      "value": 10,
+      "display": "10.0/10",
+      "better": "higher",
+      "source": "rules",
+      "note": "0 violations in 106 cross-layer dependencies"
+    },
+    {
+      "id": 14,
+      "metric": "Security Issues Count (high)",
+      "dimension": "Reliability",
+      "value": 0,
+      "display": "0",
+      "better": "lower",
+      "source": "native",
+      "note": "0 medium (pattern rules; not a full audit)"
+    },
+    {
+      "id": 15,
+      "metric": "Test Coverage (%)",
+      "dimension": "Reliability",
+      "value": 94.87042479294684,
+      "display": "94.9%",
+      "better": "higher",
+      "source": "report: coverage.xml",
+      "note": "Cobertura report"
+    },
+    {
+      "id": 16,
+      "metric": "Style / Readability Score",
+      "dimension": "Maintainability",
+      "value": 8.878985937809468,
+      "display": "8.88/10",
+      "better": "higher",
+      "source": "native",
+      "note": "pylint-like formula; 141 convention, 38 refactor, 387 warning"
+    }
+  ],
+  "open_limits": [
+    "Maintainability index remains 40.8.",
+    "No new security audit or faculty acceptance claimed.",
+    "Scheduled offsite backups remain pending."
+  ]
+}

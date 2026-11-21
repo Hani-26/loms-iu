@@ -1,9 +1,11 @@
 """Course report state, sign-offs and submission dates."""
 
+from .contracts import ReportPort
+
 from . import models as m
 
 
-class ReportRepository:
+class ReportRepository(ReportPort):
     """Course report state, sign-offs and submission dates."""
 
     def invalidate(self, offering_id: int, section_id: int | None = None) -> None:

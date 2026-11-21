@@ -8,12 +8,13 @@ from domain.calculation import automatic_grade, compute
 from domain.objects import Actor, AuditChange, Group, Item, Learner, Objective, Snapshot
 from domain.rules import authorize, editable, require_role
 from repository.access import DjangoRepository
+from repository.contracts import Repository
 
 
 class BaseService:
     """Every mutation locks one offering before permission/state validation."""
 
-    def __init__(self, repository: DjangoRepository | None = None) -> None:
+    def __init__(self, repository: Repository | None = None) -> None:
         self.repository = repository or DjangoRepository()
 
     def actor(self, user_id: int) -> Actor:

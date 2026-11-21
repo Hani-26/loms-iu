@@ -1,4 +1,5 @@
 """Upload, explicitly map columns, review and confirm Blackboard exports."""
+
 from uuid import uuid4
 from django import forms
 from django.contrib import messages
@@ -12,7 +13,7 @@ from services.blackboard import BlackboardImportService, read_export
 from services.marks_import import FILE_LIMIT
 from services.reports import ReportService
 from .i18n import ui_text
-from .views import handled
+from .http_errors import handled
 
 SALT = "blackboard-column-import"
 
@@ -56,23 +57,55 @@ def blackboard_import(request, offering_id, section_id):
                 rows = cache.get(key)
                 if rows is None:
                     raise ValueError("انتهت صلاحية الملف. أعد رفعه.")
-            columns = [(str(index), f"{index + 1} · {label}") for index, label in enumerate(rows[0])]
+            columns = [
+                (str(index), f"{index + 1} · {label}") for index, label in enumerate(rows[0])
+            ]
             mapping_form = forms.Form(request.POST if action == "map" else None)
-            mapping_form.fields["student_column"] = forms.TypedChoiceField(label=ui_text("عمود رقم الطالب"), choices=columns, coerce=int)
+            mapping_form.fields["student_column"] = forms.TypedChoiceField(
+                label=ui_text("عمود رقم الطالب"), choices=columns, coerce=int
+            )
             targets = [("", ui_text("تجاهل العمود")), ("grade", ui_text("التقدير النهائي"))]
-            targets += [(str(question.id), f"{question.assessment_id} · {question.number} / {question.max_mark}") for question in data["group"].items if not question.answer_key]
+            targets += [
+                (
+                    str(question.id),
+                    f"{question.assessment_id} · {question.number} / {question.max_mark}",
+                )
+                for question in data["group"].items
+                if not question.answer_key
+            ]
             for index, label in enumerate(rows[0]):
-                mapping_form.fields[f"column_{index}"] = forms.ChoiceField(label=label, choices=targets, required=False)
+                mapping_form.fields[f"column_{index}"] = forms.ChoiceField(
+                    label=label, choices=targets, required=False
+                )
             for field in mapping_form.fields.values():
                 field.widget.attrs["class"] = "form-select"
             sample = {"headers": rows[0], "rows": rows[1:4]}
             if action == "map" and mapping_form.is_valid():
                 values = mapping_form.cleaned_data
-                preview = service.preview_columns(*scope, rows, values["student_column"], {index: values[f"column_{index}"] for index in range(len(rows[0]))})
+                preview = service.preview_columns(
+                    *scope,
+                    rows,
+                    values["student_column"],
+                    {index: values[f"column_{index}"] for index in range(len(rows[0]))},
+                )
                 if preview["marks"] or preview["grades"]:
-                    preview_token = signing.dumps({"scope": scope, "preview": preview, "key": key}, salt=SALT, compress=True)
+                    preview_token = signing.dumps(
+                        {"scope": scope, "preview": preview, "key": key}, salt=SALT, compress=True
+                    )
         except signing.BadSignature:
             error = ui_text("المعاينة منتهية أو غير صالحة. أعد رفع الملف")
         except ValueError as exc:
             error = str(exc)
-    return render(request, "blackboard_import.html", {**data, "import_error": error, "source_token": source_token, "mapping_form": mapping_form, "sample": sample, "preview": preview, "preview_token": preview_token})
+    return render(
+        request,
+        "blackboard_import.html",
+        {
+            **data,
+            "import_error": error,
+            "source_token": source_token,
+            "mapping_form": mapping_form,
+            "sample": sample,
+            "preview": preview,
+            "preview_token": preview_token,
+        },
+    )

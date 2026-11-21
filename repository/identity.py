@@ -1,10 +1,12 @@
 """Active staff identity and printable names."""
 
+from .contracts import IdentityPort
+
 from django.contrib.auth import get_user_model
 from . import models as m
 
 
-class IdentityRepository:
+class IdentityRepository(IdentityPort):
     """Active staff identity and printable names."""
 
     def identity(self, user_id: int) -> dict:

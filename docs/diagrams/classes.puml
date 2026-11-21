@@ -190,7 +190,7 @@ class AssignmentService {
 }
 BaseService <|-- AssignmentService
 class BaseService {
-  +__init__(repository: DjangoRepository | None): None
+  +__init__(repository: Repository | None): None
   +actor(user_id: int): Actor
   +snapshot(offering_id: int): Snapshot
   +writing(user_id: int, offering_id: int, roles: tuple[str, ...], section_id: int | None): Iterator[tuple[Actor, Snapshot]]
@@ -225,16 +225,15 @@ class ExportService {
   +export(user_id: int, offering_id: int, format: str): bytes
 }
 ReportService <|-- ExportService
-class OverviewLayout {
-  +overview: Worksheet
-  +summary_source: Worksheet
-  +snapshot: Snapshot
-  +sections: list[tuple[Worksheet, int, int]]
-  +average_row(): int
-  +count_row(): int
-  +means_header(): int
-  +header(): int
-  +outcome_mean(): int
+class SectionRows {
+  +start: int
+  +total: int
+  +mapping_header: int
+  +balance_header: int
+  +attainment_header: int
+  +actual_row: int
+  +grades_start: int
+  +for_questions(count: int): 'SectionRows'
 }
 class SectionLayout {
   +sheet: Worksheet
@@ -243,18 +242,25 @@ class SectionLayout {
   +group: Group
   +names: dict[int, str]
   +images: list[tuple[bytes, object]]
-  +students(): tuple[Learner, ...]
-  +outcomes(): tuple[Objective, ...]
-  +items(): tuple[Item, ...]
-  +kinds(): dict[int, str]
-  +width(): int
-  +start(): int
-  +total(): int
-  +mapping_header(): int
-  +balance_header(): int
-  +attainment_header(): int
-  +actual_row(): int
-  +grades_start(): int
+  +students: tuple[Learner, ...]
+  +outcomes: tuple[Objective, ...]
+  +items: tuple[Item, ...]
+  +kinds: dict[int, str]
+  +rows: SectionRows
+  +width: int
+  -__post_init__(): None
+}
+class OverviewLayout {
+  +overview: Worksheet
+  +summary_source: Worksheet
+  +snapshot: Snapshot
+  +sections: list[tuple[Worksheet, int, int]]
+  +average_row: int
+  +count_row: int
+  +means_header: int
+  +header: int
+  +outcome_mean: int
+  -__post_init__(): None
 }
 class FacultyMarkRow {
   +line: int
@@ -351,37 +357,97 @@ class DjangoRepository {
   +audit: AuditRepository
   +locked(offering_id: int): Iterator[None]
 }
+Repository <|.. DjangoRepository
 class AccountRepository {
+  +__init__(users: Any): None
   +can_manage(user_id: int): bool
   +get(user_id: int): Any
   +list(query: str, role: str, status: str): Any
   +create(values: dict): int
   +update(actor_id: int, user_id: int, values: dict): Any
   +delete(actor_id: int, user_id: int, confirmation: str): None
-  +assignment_choices(): dict
-  +locked_staff(user_ids: set[int]): Iterator[None]
-  +assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None
-  +assignments_for_user(user_id: int): list[dict]
 }
 class AuditRepository {
   +audit(actor_id: int, offering_id: int, change: dict): None
   +reopened_changes(offering_id: int): dict
 }
+AuditPort <|.. AuditRepository
 class CatalogRepository {
   +offerings(actor: dict, filters: dict | None): list[dict]
   +instructor_dashboard(user_id: int): list[dict]
   +previous_setup_id(snapshot: Any, actor: Any): Any
   +previous(identity: dict): dict[str, Any]
 }
+CatalogPort <|.. CatalogRepository
+interface IdentityPort {
+  +identity(user_id: int): dict
+  +report_names(user_ids: set[int]): dict[int, str]
+}
+interface CatalogPort {
+  +offerings(actor: dict, filters: dict | None): list[dict]
+  +instructor_dashboard(user_id: int): list[dict]
+  +previous_setup_id(snapshot: Any, actor: Any): Any
+  +previous(identity: dict): dict[str, Any]
+}
+interface SnapshotPort {
+  +snapshot(offering_id: int): dict
+}
+interface OutcomePort {
+  +domains(): list[dict]
+  +add_domain(names: dict[str, str]): str
+  +save_results(offering_id: int, results: list[dict], notices: list[dict]): None
+  +notifications(user_id: int, offering_id: int): list[dict]
+  +approved_outcome_map(): Any
+}
+interface ImprovementPort {
+  +improvement_actions(offering_id: Any): Any
+  +previous_improvement_actions(prior_id: Any): Any
+  +save_improvement_action(outcome_id: Any, values: Any): Any
+}
+interface TeachingPort {
+  +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]
+  +set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]
+  +set_grade(enrollment_id: int, grade: str): str
+}
+interface ReportPort {
+  +invalidate(offering_id: int, section_id: int | None): None
+  +set_state(offering_id: int, state: str, section_id: int | None): None
+  +report_id(offering_id: int): int
+  +set_report_date(offering_id: int, hijri_date: str): None
+}
+interface RosterPort {
+  +roster_section_conflicts(section_id: int, numbers: list[str]): list[str]
+  +roster_name_conflicts(rows: list[dict]): list[str]
+  +import_roster(section_id: int, rows: list[dict]): int
+  +set_enrollment_status(enrollment_id: int, status: str): None
+}
+interface AuditPort {
+  +audit(actor_id: int, offering_id: int, change: dict): None
+  +reopened_changes(offering_id: int): dict
+}
+interface Repository {
+  +identity: IdentityPort
+  +catalog: CatalogPort
+  +snapshots: SnapshotPort
+  +outcomes: OutcomePort
+  +improvements: ImprovementPort
+  +teaching: TeachingPort
+  +reports: ReportPort
+  +roster: RosterPort
+  +audit: AuditPort
+  +locked(offering_id: int): AbstractContextManager[None]
+}
 class IdentityRepository {
   +identity(user_id: int): dict
   +report_names(user_ids: set[int]): dict[int, str]
 }
+IdentityPort <|.. IdentityRepository
 class ImprovementRepository {
   +improvement_actions(offering_id: Any): Any
   +previous_improvement_actions(prior_id: Any): Any
   +save_improvement_action(outcome_id: Any, values: Any): Any
 }
+ImprovementPort <|.. ImprovementRepository
 class OutcomeRepository {
   +domains(): list[dict]
   +add_domain(names: dict[str, str]): str
@@ -389,6 +455,7 @@ class OutcomeRepository {
   +notifications(user_id: int, offering_id: int): list[dict]
   +approved_outcome_map(): Any
 }
+OutcomePort <|.. OutcomeRepository
 class ProvisionRepository {
   +assignment_choices(): dict
   +user(username: str, roles: str | tuple[str, ...], password: str): int
@@ -401,21 +468,31 @@ class ReportRepository {
   +report_id(offering_id: int): int
   +set_report_date(offering_id: int, hijri_date: str): None
 }
+ReportPort <|.. ReportRepository
 class RosterRepository {
   +roster_section_conflicts(section_id: int, numbers: list[str]): list[str]
   +roster_name_conflicts(rows: list[dict]): list[str]
   +import_roster(section_id: int, rows: list[dict]): int
   +set_enrollment_status(enrollment_id: int, status: str): None
 }
+RosterPort <|.. RosterRepository
 class SnapshotRepository {
   +snapshot(offering_id: int): dict
   -_load(offering_id: int): dict
+}
+SnapshotPort <|.. SnapshotRepository
+class StaffingRepository {
+  +assignment_choices(): dict
+  +locked_staff(user_ids: set[int]): Iterator[None]
+  +assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None
+  +assignments_for_user(user_id: int): list[dict]
 }
 class TeachingRepository {
   +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]
   +set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]
   +set_grade(enrollment_id: int, grade: str): str
 }
+TeachingPort <|.. TeachingRepository
 class TrashRepository {
   +courses(actor: Any): Any
   +listing(actor: Any): Any
@@ -425,10 +502,11 @@ class TrashRepository {
   -_record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None): None
 }
 }
-BaseService --> DjangoRepository : repository
+BaseService --> Repository : repository contract
+BaseService ..> DjangoRepository : default adapter
 ProvisionService --> ProvisionRepository
 AccountService --> AccountRepository
-AssignmentService --> AccountRepository
+AssignmentService --> StaffingRepository
 SnapshotRepository ..> CourseOffering
 AuditRepository ..> AuditEntry
 DjangoRepository *-- IdentityRepository : identity

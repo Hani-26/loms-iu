@@ -1,4 +1,5 @@
 """Shared summaries for Excel evidence exports."""
+
 from decimal import Decimal, localcontext
 
 from domain.calculation import GRADES, half_up

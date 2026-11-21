@@ -1,0 +1,28 @@
+{
+  "layers": {
+    "presentation": [
+      "/presentation/"
+    ],
+    "services": [
+      "/services/"
+    ],
+    "domain": [
+      "/domain/"
+    ],
+    "repository": [
+      "/repository/"
+    ]
+  },
+  "allow": {
+    "presentation": [
+      "services",
+      "domain"
+    ],
+    "services": [
+      "domain",
+      "repository"
+    ],
+    "domain": [],
+    "repository": []
+  }
+}

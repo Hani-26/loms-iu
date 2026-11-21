@@ -187,3 +187,53 @@ Next open work remains backup restoration, then remaining maintainability and UX
 ## 2026-11-21 — PostgreSQL recovery checkpoint
 
 Native backup and isolated empty-database restoration passed full row comparisons, account password verification, report reads, sequence continuation and audit-trigger checks. Corrupt metadata/dumps, existing archive destinations and nonempty targets were rejected. Full PostgreSQL regression: 195 passed (professor workspace excluded). Scheduled/offsite retention and live Neon recovery remain pending; no live database was replaced. Operator commands are in BACKUPS.md.
+
+## 2026-11-21 — Reproducible 90-point mapped report
+
+OODM 2.0.1 now reports **90/100 with checked explicit use-case mappings** and
+**85/100 with the original name-only input** (previous checkpoint: 81/100).
+Both reports retain all 44 baseline labels, unchanged architecture rules and coverage
+scope. The mapped input references exact implementations and named regression tests;
+40/44 cases match. Three framework-owned routes and the excluded professor workspace
+remain unmapped. The name-only check matches 12/44. The five-point difference between
+current reports is traceability configuration, not additional functionality.
+
+Actual code improvements: focused HTTP adapters; pure marks-import validation;
+separate staffing/account responsibilities; immutable Excel projections; explicit
+storage interfaces and dependency injection; preserved JSON translation catalogs;
+consistent Python/JavaScript formatting. Contract tests verify all adapter methods
+have real compatible overrides, reject incomplete adapters, and exercise non-ORM
+injection without database access. All 547 pre-refactor translation pairs match.
+Six native Excel package fingerprints still match, including formulas/charts/artwork.
+No scoring threshold, test exclusion or coverage configuration was weakened.
+
+Full PostgreSQL regression: **210 passed**; line coverage **94.9%**. Django checks
+pass; no schema migration is needed. The professor workspace test suite remains
+excluded as requested. Security auditing and real faculty acceptance remain open.
+
+| Metric | Recovery checkpoint | Current |
+| --- | ---: | ---: |
+| Name-only composite | 81/100 | 85/100 |
+| Explicit mapped composite | Not previously scored | 90/100 |
+| Cohesion (LCOM, lower is better) | 1.76 | 0.98 |
+| Average complexity | 7.87 | 7.63 |
+| Maintainability index | 42.0 | 40.8 |
+| Polymorphism factor | 0.000 | 0.146 |
+| Readability | 8.10/10 | 8.88/10 |
+| Test line coverage | 94.7% | 94.9% |
+
+The maintainability index remains weak and decreased slightly; it is not hidden by
+the composite result. Repository interfaces introduce additional declarations, and
+the analyzer counts Python Protocols as concrete classes. Explicit interfaces serve
+a real substitution/testability boundary rather than adding product features.
+Translation values now reside in JSON data resources; their Python lookup behavior
+and full-catalog fingerprints are tested. Full source scope remains included.
+
+Reproduction: docs/quality/README.md. Full HTML/JSON reports and fresh coverage are
+in the original workspace outputs/LOMS-quality-90-2026-11-21. Deployment and live
+verification are recorded separately after this checkpoint.
+
+SQLite compatibility regression also passed: 200 tests passed and 10 PostgreSQL-only
+cases skipped. Fresh PostgreSQL single-report render maximum was 0.478 seconds
+(19 queries); coverage-instrumented concurrent readers reached 6.350 seconds
+(22 queries). These local measurements exclude network and browser paint.

@@ -54,6 +54,22 @@ DR3-4: active graded students finished; every roster student started.
 
 Suggest a grade for active students once all configured questions have marks.
 
+## `domain/mark_import.py`
+
+Pure validation of section-specific marks import rows (FR13–15, NFR10).
+
+### `row_values(raw: Iterable[object], line: int): list[str] | None`
+
+Ignore empty rows, retaining exact IDs and the three-column contract.
+
+### `mark_change(student: Learner, item: Item, entry: str, line: int): dict | None`
+
+Validate one value and return only a meaningful mark/MCQ-response change.
+
+### `inspect_marks(group: Group, rows: Iterable[Iterable[object]]): list[dict]`
+
+Validate the entire input before services can commit any of its changes.
+
 ## `domain/objects.py`
 
 Immutable calculation inputs and outputs; no persistence dependencies.
@@ -253,22 +269,19 @@ Transactional persistence for application staff accounts.
 
 ### `protect_administrator(actor: Any, target: Any, roles: Any, active: Any): Any`
 
-Django schema declaration.
+Keep self-access and the final active administrator when removing roles.
 
 ### `AccountRepository`
 
 Store accounts without exposing ORM operations to presentation.
 
-- `can_manage(user_id: int): bool` — Inherited framework hook.
-- `get(user_id: int): Any` — Inherited framework hook.
-- `list(query: str, role: str, status: str): Any` — Inherited framework hook.
-- `create(values: dict): int` — Inherited framework hook.
-- `update(actor_id: int, user_id: int, values: dict): Any` — Inherited framework hook.
-- `delete(actor_id: int, user_id: int, confirmation: str): None` — Inherited framework hook.
-- `assignment_choices(): dict` — Inherited framework hook.
-- `locked_staff(user_ids: set[int]): Iterator[None]` — Lock candidate users before offering rows, matching account-edit lock order.
-- `assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Inherited framework hook.
-- `assignments_for_user(user_id: int): list[dict]` — Show the administrator which current offerings need reassignment.
+- `__init__(users: Any): None` — Share the active user-model manager across account lifecycle queries.
+- `can_manage(user_id: int): bool` — Check active administrator membership without exposing password data.
+- `get(user_id: int): Any` — Load the requested staff account by primary key.
+- `list(query: str, role: str, status: str): Any` — Filter staff identities by search text, role and active status.
+- `create(values: dict): int` — Create a validated account and its roles in one transaction.
+- `update(actor_id: int, user_id: int, values: dict): Any` — Lock identity and affected offerings before changing account roles.
+- `delete(actor_id: int, user_id: int, confirmation: str): None` — Delete only after administrator continuity and exact confirmation checks.
 
 ## `repository/audit.py`
 
@@ -293,6 +306,93 @@ Authorized course listings, dashboards and prior offerings.
 - `instructor_dashboard(user_id: int): list[dict]` — Fetch assigned, non-trashed section summaries in four bounded queries.
 - `previous_setup_id(snapshot: Any, actor: Any): Any` — Find the latest earlier approved setup the caller may access.
 - `previous(identity: dict): dict[str, Any]` — FR24 nearest earlier approved offering, matched by course and outcome code.
+
+## `repository/contracts.py`
+
+Storage ports consumed by application services, independent of Django ORM.
+
+These Protocol declarations are interfaces, not fallback implementations. Every
+production port has an explicit ORM implementation; contract tests reject missing
+methods and exercise injected non-ORM identity/snapshot implementations.
+
+### `IdentityPort`
+
+Storage contract for identity operations.
+
+- `identity(user_id: int): dict` — Resolve active identity from storage; never trust caller-supplied roles.
+- `report_names(user_ids: set[int]): dict[int, str]` — Return printable names for the assigned staff on a course report.
+
+### `CatalogPort`
+
+Storage contract for catalog operations.
+
+- `offerings(actor: dict, filters: dict | None): list[dict]` — Return only authorized offering headers, using one aggregate query.
+- `instructor_dashboard(user_id: int): list[dict]` — Fetch assigned, non-trashed section summaries in four bounded queries.
+- `previous_setup_id(snapshot: Any, actor: Any): Any` — Find the latest earlier approved setup the caller may access.
+- `previous(identity: dict): dict[str, Any]` — FR24 nearest earlier approved offering, matched by course and outcome code.
+
+### `SnapshotPort`
+
+Storage contract for snapshots operations.
+
+- `snapshot(offering_id: int): dict` — Read one committed graph, or join the caller's protected write transaction.
+
+### `OutcomePort`
+
+Storage contract for outcomes operations.
+
+- `domains(): list[dict]` — Return original domains plus user-added bilingual domains.
+- `add_domain(names: dict[str, str]): str` — Persist a validated bilingual domain without renaming original choices.
+- `save_results(offering_id: int, results: list[dict], notices: list[dict]): None` — Persist calculated postconditions and replace deduplicated current notices.
+- `notifications(user_id: int, offering_id: int): list[dict]` — Return only the recipient's current notices.
+- `approved_outcome_map(): Any` — Read approved course-outcome coverage without loading student records.
+
+### `ImprovementPort`
+
+Storage contract for improvements operations.
+
+- `improvement_actions(offering_id: Any): Any` — Read actions keyed by the course outcome ID.
+- `previous_improvement_actions(prior_id: Any): Any` — Match prior approved actions by outcome code rather than database ID.
+- `save_improvement_action(outcome_id: Any, values: Any): Any` — Save one validated action.
+
+### `TeachingPort`
+
+Storage contract for teaching operations.
+
+- `put(entity: str, values: dict, identity: dict): tuple[int, dict | None]` — Create/update one allowlisted entity with model validation.
+- `set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]` — Replace one validated nonempty link set, returning prior IDs.
+- `set_grade(enrollment_id: int, grade: str): str` — Persist a service-validated grade and return previous value.
+
+### `ReportPort`
+
+Storage contract for reports operations.
+
+- `invalidate(offering_id: int, section_id: int | None): None` — Editing invalidates affected sign-off; report state follows remaining sections.
+- `set_state(offering_id: int, state: str, section_id: int | None): None` — Persist a validated state transition.
+- `report_id(offering_id: int): int` — Resolve a report FK behind the repository boundary.
+- `set_report_date(offering_id: int, hijri_date: str): None` — DR5 stores Hijri text rather than an incorrectly labeled Gregorian date.
+
+### `RosterPort`
+
+Storage contract for roster operations.
+
+- `roster_section_conflicts(section_id: int, numbers: list[str]): list[str]` — Check duplicate course enrollment without exposing another section's roster.
+- `roster_name_conflicts(rows: list[dict]): list[str]` — Return conflicting identifiers only; do not disclose other student names.
+- `import_roster(section_id: int, rows: list[dict]): int` — Upsert supplied students atomically; omitted rows are deliberately retained.
+- `set_enrollment_status(enrollment_id: int, status: str): None` — Update only the status after service scope and state validation.
+
+### `AuditPort`
+
+Storage contract for audit operations.
+
+- `audit(actor_id: int, offering_id: int, change: dict): None` — Append user/time/old/new and optional reopen reason, NFR8.
+- `reopened_changes(offering_id: int): dict` — Return a bounded, readable summary after the latest audited reopening.
+
+### `Repository`
+
+The shared unit of work and its focused persistence collaborators.
+
+- `locked(offering_id: int): AbstractContextManager[None]` — Serialize one offering and roll back all participants on failure.
 
 ## `repository/identity.py`
 
@@ -470,6 +570,19 @@ Bounded course graph reads detached from ORM instances.
 - `snapshot(offering_id: int): dict` — Read one committed graph, or join the caller's protected write transaction.
 - `_load(offering_id: int): dict` — Materialize the entire detached graph with nine bounded data queries.
 
+## `repository/staffing.py`
+
+Staff selection and assignment persistence under the shared user-lock order.
+
+### `StaffingRepository`
+
+Keep course assignment queries separate from account lifecycle operations.
+
+- `assignment_choices(): dict` — Return active coordinators and instructors for course assignment forms.
+- `locked_staff(user_ids: set[int]): Iterator[None]` — Lock candidate users before offering rows, matching account-edit lock order.
+- `assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Update the coordinator and each section inside the caller transaction.
+- `assignments_for_user(user_id: int): list[dict]` — Show the administrator which current offerings need reassignment.
+
 ## `repository/teaching.py`
 
 Validated teaching records, outcome links and letter grades.
@@ -490,8 +603,8 @@ Persistence for recoverable course and semester removal.
 
 Serialize each user's Undo and lock affected offerings before changing visibility.
 
-- `courses(actor: Any): Any` — Inherited framework hook.
-- `listing(actor: Any): Any` — Inherited framework hook.
+- `courses(actor: Any): Any` — Select only offerings managed by the supplied identity.
+- `listing(actor: Any): Any` — List active and recoverable courses without removing stored data.
 - `purge(actor: Any, offering_id: int): None` — Remove a trashed draft while retaining its audit rows and course ID.
 - `change(actor: Any): Any` — Validate the full set under lock before moving any course or replacing Undo.
 - `_validate_undo(previous: TrashAction, locked: list[CourseOffering]): None` — Reject a stale Undo across the entire reviewed set.
@@ -510,14 +623,14 @@ Application boundary for staff account administration.
 Apply administrator and role rules before account persistence.
 
 - `__init__(): Any` — Inherited framework hook.
-- `can_manage(user_id: int): bool` — Inherited framework hook.
-- `authorize(actor_id: int): None` — Inherited framework hook.
-- `get(actor_id: int, user_id: int): Any` — Inherited framework hook.
-- `accounts(actor_id: int, query: str, role: str, status: str): Any` — Inherited framework hook.
-- `validate_roles(roles: Any): None` — Inherited framework hook.
-- `create(actor_id: int, values: dict): int` — Inherited framework hook.
-- `update(actor_id: int, user_id: int, values: dict): Any` — Inherited framework hook.
-- `delete(actor_id: int, user_id: int, confirmation: str): None` — Inherited framework hook.
+- `can_manage(user_id: int): bool` — Check whether the current identity has active administrator access.
+- `authorize(actor_id: int): None` — Reject account administration by every other identity.
+- `get(actor_id: int, user_id: int): Any` — Authorize before returning a staff account for editing.
+- `accounts(actor_id: int, query: str, role: str, status: str): Any` — Authorize before filtering the staff account directory.
+- `validate_roles(roles: Any): None` — Permit one known role or the instructor/coordinator combination.
+- `create(actor_id: int, values: dict): int` — Validate administrator access and roles before creating an account.
+- `update(actor_id: int, user_id: int, values: dict): Any` — Validate the requested roles before the repository locks and saves.
+- `delete(actor_id: int, user_id: int, confirmation: str): None` — Authorize an explicitly confirmed account deletion.
 - `assignments(actor_id: int, user_id: int): list[dict]` — Expose affected course links before editing a staff role or status.
 
 ## `services/assignments.py`
@@ -528,8 +641,8 @@ Explicit course staffing through the administrator service boundary.
 
 Validate and audit staffing changes inside the offering transaction.
 
-- `details(user_id: int, offering_id: int): dict` — Inherited framework hook.
-- `save(user_id: int, offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Inherited framework hook.
+- `details(user_id: int, offering_id: int): dict` — Authorize before exposing course details and eligible staff choices.
+- `save(user_id: int, offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Validate current staff roles under locks and audit changed assignments.
 
 ## `services/base.py`
 
@@ -539,7 +652,7 @@ Common identity, transaction, snapshot mapping, and recalculation behavior.
 
 Every mutation locks one offering before permission/state validation.
 
-- `__init__(repository: DjangoRepository | None): None` — Inherited framework hook.
+- `__init__(repository: Repository | None): None` — Inherited framework hook.
 - `actor(user_id: int): Actor` — Reload the active user's stored roles on every operation.
 - `snapshot(offering_id: int): Snapshot` — Map plain repository data into immutable domain input objects.
 - `writing(user_id: int, offering_id: int, roles: tuple[str, ...], section_id: int | None): Iterator[tuple[Actor, Snapshot]]` — Authorize and check editability inside the same database transaction.
@@ -668,6 +781,66 @@ Fill the template's seven tables and request field updates when opened in Word.
 
 Return the native Word package with its populated report body.
 
+## `services/faculty_section_context.py`
+
+Immutable worksheet inputs and row geometry for the native faculty template.
+
+### `SectionRows`
+
+Calculate native block boundaries once from the actual question count.
+
+- `for_questions(count: int): 'SectionRows'` — Preserve the faculty template's gaps and chart clearance.
+
+### `SectionLayout`
+
+Immutable worksheet projection; calculate shared inputs only once.
+
+- `__post_init__(): None` — Resolve one ordered question index and one geometry for every block.
+
+## `services/faculty_section_grades.py`
+
+Native faculty worksheet grades blocks.
+
+### `write_grades(layout: SectionLayout): None`
+
+Write grade/status counts, percentages, and chart.
+
+### `write_mean(layout: SectionLayout): None`
+
+Write the template overall mark average and letter grade.
+
+## `services/faculty_section_marks.py`
+
+Native faculty worksheet marks blocks.
+
+### `write_cover(layout: SectionLayout): None`
+
+Copy the fixed faculty cover, metadata, and artwork.
+
+### `write_marks(layout: SectionLayout): None`
+
+Write exactly the enrolled students and assessed questions.
+
+### `merge_assessment_labels(layout: SectionLayout): None`
+
+Show each assessment name once beside its contiguous question block.
+
+## `services/faculty_section_outcomes.py`
+
+Native faculty worksheet outcomes blocks.
+
+### `write_links(layout: SectionLayout): None`
+
+Write the complete question/outcome link matrix.
+
+### `write_balance(layout: SectionLayout): None`
+
+Write the native faculty question-balance formulas.
+
+### `write_attainment(layout: SectionLayout): None`
+
+Write template attainment formulas and their chart.
+
 ## `services/faculty_template_export.py`
 
 Assemble the faculty workbook from native, dynamically sized worksheets.
@@ -700,11 +873,7 @@ Course overview tables referencing the rendered faculty section sheets.
 
 Cross-sheet references and summary geometry derived from current sections.
 
-- `average_row(): int` — Grade average row after the actual sections.
-- `count_row(): int` — Student counts below averages.
-- `means_header(): int` — Overall section mark table header.
-- `header(): int` — Outcome table position, leaving space for the grade chart.
-- `outcome_mean(): int` — Outcome average row.
+- `__post_init__(): None` — Resolve cross-sheet block coordinates once for the actual sections.
 
 ### `write_overview(layout: OverviewLayout): None`
 
@@ -736,64 +905,15 @@ Apply native alignment and actual print area.
 
 ## `services/faculty_template_section.py`
 
-Render one faculty worksheet in independent, ordered table blocks.
-
-### `SectionLayout`
-
-One worksheet's input graph and derived row positions; no mutable counters.
-
-- `students(): tuple[Learner, ...]` — Actual enrollments, in repository order.
-- `outcomes(): tuple[Objective, ...]` — Current offering outcomes, without template spare columns.
-- `items(): tuple[Item, ...]` — Questions ordered by their assessment.
-- `kinds(): dict[int, str]` — Assessment kinds used for native row colors.
-- `width(): int` — Cover width or the actual widest table.
-- `start(): int` — First mark row after the fixed faculty cover.
-- `total(): int` — Mark total row.
-- `mapping_header(): int` — Question-to-outcome table header.
-- `balance_header(): int` — Question balance table header.
-- `attainment_header(): int` — Template attainment table header.
-- `actual_row(): int` — Template attainment average row.
-- `grades_start(): int` — Grade distribution after the outcome chart.
+Compose the native faculty worksheet from focused rendering blocks.
 
 ### `build_section(layout: SectionLayout): tuple[Worksheet, int, int]`
 
 Compose the faculty blocks without changing their native cell positions.
 
-### `write_cover(layout: SectionLayout): None`
-
-Copy the fixed faculty cover, metadata, and artwork.
-
-### `write_marks(layout: SectionLayout): None`
-
-Write exactly the enrolled students and assessed questions.
-
-### `write_links(layout: SectionLayout): None`
-
-Write the complete question/outcome link matrix.
-
-### `write_balance(layout: SectionLayout): None`
-
-Write the native faculty question-balance formulas.
-
-### `write_attainment(layout: SectionLayout): None`
-
-Write template attainment formulas and their chart.
-
-### `write_grades(layout: SectionLayout): None`
-
-Write grade/status counts, percentages, and chart.
-
-### `write_mean(layout: SectionLayout): None`
-
-Write the template overall mark average and letter grade.
-
 ### `configure_print(layout: SectionLayout): None`
 
 Fit the actual worksheet width for printing.
-
-### `merge_assessment_labels(layout: SectionLayout): None`
-
-Show each assessment name once beside its contiguous question block.
 
 ## `services/faculty_workbook.py`
 
@@ -858,10 +978,6 @@ Preview and commit marks from the same section-specific spreadsheet.
 ### `spreadsheet_rows(filename: str, content: bytes): Any`
 
 Read plain CSV or first-sheet Excel cells, rejecting formulas and oversized files.
-
-### `inspect_marks(group: Group, rows: Any): list[dict]`
-
-Validate uploaded rows and produce a reviewable change list.
 
 ### `MarksImportService`
 
@@ -1027,9 +1143,9 @@ Authorize recoverable course and semester operations.
 
 Only assigned coordinators and administrators manage draft courses.
 
-- `authorized_actor(user_id: Any): Any` — Inherited framework hook.
-- `listing(user_id: Any): Any` — Inherited framework hook.
-- `change(user_id: Any, action: Any, offering_id: Any, period: Any, expected_ids: Any): Any` — Inherited framework hook.
+- `authorized_actor(user_id: Any): Any` — Restrict course trash operations to administrators and coordinators.
+- `listing(user_id: Any): Any` — Return recoverable offerings visible to the authorized actor.
+- `change(user_id: Any, action: Any, offering_id: Any, period: Any, expected_ids: Any): Any` — Apply the requested trash operation through the repository transaction.
 
 ## `services/workflow.py`
 
@@ -1062,16 +1178,16 @@ Administrator account forms backed by application services.
 
 ### `AccountForm`
 
-Django schema declaration.
+Validate new staff identities and the selected application roles.
 
 - `__init__(): Any` — Inherited framework hook.
 
 ### `AccountEditForm`
 
-Django schema declaration.
+Edit account status and roles with an optional password replacement.
 
 - `__init__(): Any` — Inherited framework hook.
-- `clean_roles(): Any` — Inherited framework hook.
+- `clean_roles(): Any` — Reject unsupported combinations while preserving the dual teaching role.
 
 ### `manage_accounts(request: Any): Any`
 
@@ -1087,7 +1203,7 @@ Administrator staffing editor.
 
 ### `StaffAssignmentForm`
 
-Django schema declaration.
+Validate a coordinator and instructor choice for every current section.
 
 - `__init__(): Any` — Inherited framework hook.
 
@@ -1103,6 +1219,18 @@ Upload, explicitly map columns, review and confirm Blackboard exports.
 
 Confirm only a user-bound preview and expire temporary source rows.
 
+## `presentation/conflicts.py`
+
+Preserve proposed edits beside current stored values on HTTP 409.
+
+### `section_conflict(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
+
+Preserve proposed entries beside the latest saved values after a conflict.
+
+### `editor_conflict(request: HttpRequest, offering_id: int, outcome_id: int | None): HttpResponse`
+
+Retain proposed narrative/outcome text next to the current saved content.
+
 ## `presentation/context_processors.py`
 
 Account menu capabilities supplied by application services.
@@ -1110,6 +1238,22 @@ Account menu capabilities supplied by application services.
 ### `account_navigation(request: Any): Any`
 
 Show account management to active application administrators.
+
+## `presentation/course_editors.py`
+
+Coordinator outcome, narrative and improvement editors.
+
+### `outcome(request: HttpRequest, offering_id: int, outcome_id: int): HttpResponse`
+
+FR7 shared outcome editor, guarded by service on every save.
+
+### `narratives(request: HttpRequest, offering_id: int): HttpResponse`
+
+FR19 coordinator narrative editor.
+
+### `improvement(request: HttpRequest, offering_id: int, outcome_id: int): HttpResponse`
+
+Review an earlier action or record a new one for a missed target.
 
 ## `presentation/diagrams.py`
 
@@ -1193,6 +1337,14 @@ Manual roster entry preserves student IDs as text.
 Change one enrollment status while retaining its marks.
 
 
+## `presentation/http_errors.py`
+
+Shared HTTP error translation and private-response cache policy.
+
+### `handled(view: object): object`
+
+Render actionable Arabic errors without leaking tracebacks or private data.
+
 ## `presentation/i18n.py`
 
 Bilingual interface catalog; entered course content and Arabic exports stay unchanged.
@@ -1213,6 +1365,46 @@ Upload, preview, and confirm marks on a single section page.
 
 Use a signed, user-bound preview to confirm exactly what was reviewed.
 
+## `presentation/report_views.py`
+
+Report submission, preview and download adapters.
+
+### `workflow(request: HttpRequest, offering_id: int, action: str): HttpResponse`
+
+FR21-23 state transitions are POST-only and CSRF protected.
+
+### `export(request: HttpRequest, offering_id: int, format: str): HttpResponse`
+
+Authorized Arabic Word/PDF attachment.
+
+### `report_preview(request: Any, offering_id: Any): Any`
+
+Open the report in the browser before download.
+
+### `report_preview_pdf(request: Any, offering_id: Any): Any`
+
+Serve the same PDF as the download using inline disposition.
+
+### `submission_review(request: Any, offering_id: Any): Any`
+
+Review calculated completion and overrides before course submission.
+
+### `report_changes(request: Any, offering_id: Any): Any`
+
+Read the latest reopening reason and subsequent audited changes.
+
+## `presentation/review_views.py`
+
+Department review queue and approved outcome map adapters.
+
+### `review_queue(request: HttpRequest): HttpResponse`
+
+Show authorized department-head report work.
+
+### `program_map(request: HttpRequest): HttpResponse`
+
+Show approved outcome coverage.
+
 ## `presentation/roster_import.py`
 
 Reviewable, signed and expiring roster uploads.
@@ -1221,45 +1413,9 @@ Reviewable, signed and expiring roster uploads.
 
 Bind confirmation to user, section and a thirty-minute preview.
 
-## `presentation/submission_links.py`
+## `presentation/section_views.py`
 
-Presentation links for domain submission issues.
-
-### `issue_links(data: dict): list[dict]`
-
-Resolve issue locations within the already authorized report scope.
-
-### `destination(issue: SubmissionIssue, offering_id: int, role: str): str`
-
-Route instructors to their editors and other roles to permitted details.
-
-## `presentation/views.py`
-
-Thin HTTP adapters: services own all permissions, calculations, and mutations.
-
-### `handled(view: object): object`
-
-Render actionable Arabic errors without leaking tracebacks or private data.
-
-### `index(request: HttpRequest): HttpResponse`
-
-FR1-4 authorized course list.
-
-### `course(request: HttpRequest, offering_id: int): HttpResponse`
-
-FR16 progress, results, narratives, and state actions on one course page.
-
-### `outcome_explanation(request: HttpRequest, offering_id: int, outcome_id: int): HttpResponse`
-
-Show the evidence behind one result without editing course data.
-
-### `outcome(request: HttpRequest, offering_id: int, outcome_id: int): HttpResponse`
-
-FR7 shared outcome editor, guarded by service on every save.
-
-### `narratives(request: HttpRequest, offering_id: int): HttpResponse`
-
-FR19 coordinator narrative editor.
+Assigned section assessment, marking and roster adapters.
 
 ### `section(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
 
@@ -1273,13 +1429,17 @@ FR11-12 create or replace links with a single atomic form.
 
 Adapt POST commands; direct or forged requests still pass service authorization.
 
-### `workflow(request: HttpRequest, offering_id: int, action: str): HttpResponse`
+### `student_add(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
 
-FR21-23 state transitions are POST-only and CSRF protected.
+Manually enroll a student through the same transactional roster rules.
 
-### `export(request: HttpRequest, offering_id: int, format: str): HttpResponse`
+### `student_status(request: HttpRequest, offering_id: int, section_id: int, enrollment_id: int): HttpResponse`
 
-Authorized Arabic Word/PDF attachment.
+Review a student's current status and save through the roster service.
+
+## `presentation/subject_views.py`
+
+New subject and approved setup reuse adapters.
 
 ### `subject_new(request: HttpRequest): HttpResponse`
 
@@ -1289,25 +1449,21 @@ Create a subject and assigned sections in one validated transaction.
 
 Preview and confirm reuse of an approved course setup.
 
-### `review_queue(request: HttpRequest): HttpResponse`
+## `presentation/submission_links.py`
 
-Show authorized department-head report work.
+Presentation links for domain submission issues.
 
-### `program_map(request: HttpRequest): HttpResponse`
+### `issue_links(data: dict): list[dict]`
 
-Show approved outcome coverage.
+Resolve issue locations within the already authorized report scope.
 
-### `improvement(request: HttpRequest, offering_id: int, outcome_id: int): HttpResponse`
+### `destination(issue: SubmissionIssue, offering_id: int, role: str): str`
 
-Review an earlier action or record a new one for a missed target.
+Route instructors to their editors and other roles to permitted details.
 
-### `report_preview(request: Any, offering_id: Any): Any`
+## `presentation/trash_views.py`
 
-Open the report in the browser before download.
-
-### `report_preview_pdf(request: Any, offering_id: Any): Any`
-
-Serve the same PDF as the download using inline disposition.
+Recoverable course and semester trash adapters.
 
 ### `trash_bin(request: Any): Any`
 
@@ -1317,29 +1473,21 @@ Group managed drafts by semester and list recoverable courses.
 
 Move, restore, permanently delete, or undo a course trash operation.
 
-### `submission_review(request: Any, offering_id: Any): Any`
+## `presentation/views.py`
 
-Review calculated completion and overrides before course submission.
+Course selection and progress reads.
 
-### `report_changes(request: Any, offering_id: Any): Any`
+### `index(request: HttpRequest): HttpResponse`
 
-Read the latest reopening reason and subsequent audited changes.
+FR1-4 authorized course list.
 
-### `student_add(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
+### `course(request: HttpRequest, offering_id: int): HttpResponse`
 
-Manually enroll a student through the same transactional roster rules.
+FR16 progress, results, narratives, and state actions on one course page.
 
-### `section_conflict(request: HttpRequest, offering_id: int, section_id: int): HttpResponse`
+### `outcome_explanation(request: HttpRequest, offering_id: int, outcome_id: int): HttpResponse`
 
-Preserve proposed entries beside the latest saved values after a conflict.
-
-### `student_status(request: HttpRequest, offering_id: int, section_id: int, enrollment_id: int): HttpResponse`
-
-Review a student's current status and save through the roster service.
-
-### `editor_conflict(request: HttpRequest, offering_id: int, outcome_id: int | None): HttpResponse`
-
-Retain proposed narrative/outcome text next to the current saved content.
+Show the evidence behind one result without editing course data.
 
 ## `config/__init__.py`
 
@@ -1359,7 +1507,7 @@ Named presentation routes, without a bypassing Django admin write surface.
 
 ### `healthcheck(request: Any): Any`
 
-Django schema declaration.
+Check database connectivity for the hosting health probe.
 
 ## `config/wsgi.py`
 

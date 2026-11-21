@@ -1,4 +1,5 @@
 """Generate the UML class diagrams and API reference from current Python declarations."""
+
 import ast
 import os
 import sys
@@ -46,7 +47,10 @@ COMPOSITION_OWNERS = {
 
 MODEL_OPERATIONS = {
     "Question": ("  +outcomes: ManyToMany[Outcome] via QuestionOutcomeLink",),
-    "User": ("  +set_password(raw_password: str): None", "  +check_password(raw_password: str): bool"),
+    "User": (
+        "  +set_password(raw_password: str): None",
+        "  +check_password(raw_password: str): bool",
+    ),
 }
 
 TEMPLATE_START = ("@startuml", "!pragma layout smetana")
@@ -59,10 +63,11 @@ UML_CONSTRAINTS = (
     "end note",
 )
 SERVICE_RELATIONS = (
-    "BaseService --> DjangoRepository : repository",
+    "BaseService --> Repository : repository contract",
+    "BaseService ..> DjangoRepository : default adapter",
     "ProvisionService --> ProvisionRepository",
     "AccountService --> AccountRepository",
-    "AssignmentService --> AccountRepository",
+    "AssignmentService --> StaffingRepository",
     "SnapshotRepository ..> CourseOffering",
     "AuditRepository ..> AuditEntry",
 )
@@ -87,7 +92,8 @@ def signature(node: ast.FunctionDef) -> str:
     """Format the operation parameters and return annotation for the generated reference."""
     args = [
         f"{arg.arg}: {ast.unparse(arg.annotation) if arg.annotation else 'Any'}"
-        for arg in node.args.args if arg.arg not in ("self", "cls")
+        for arg in node.args.args
+        if arg.arg not in ("self", "cls")
     ]
     returns = ast.unparse(node.returns) if node.returns else "Any"
     return f"{node.name}({', '.join(args)}): {returns}"
@@ -110,14 +116,22 @@ def declared_classes(path: Path) -> Iterator[ast.ClassDef]:
 
 def annotated_fields(node: ast.ClassDef) -> Iterator[ast.AnnAssign]:
     """Yield simple annotated attributes declared in the class body."""
-    return (member for member in node.body
-            if isinstance(member, ast.AnnAssign) and isinstance(member.target, ast.Name))
+    return (
+        member
+        for member in node.body
+        if isinstance(member, ast.AnnAssign) and isinstance(member.target, ast.Name)
+    )
 
 
 def class_lines(node: ast.ClassDef) -> Iterator[str]:
     """Translate a class definition, its members and its service inheritance to UML."""
     enum = is_enum(node)
-    yield f"{'enum' if enum else 'class'} {node.name} {{"
+    kind = (
+        "interface"
+        if any(isinstance(b, ast.Name) and b.id == "Protocol" for b in node.bases)
+        else "class"
+    )
+    yield f"{'enum' if enum else kind} {node.name} {{"
     for member in node.body:
         if isinstance(member, ast.AnnAssign) and isinstance(member.target, ast.Name):
             yield f"  +{member.target.id}: {ast.unparse(member.annotation)}"
@@ -128,7 +142,11 @@ def class_lines(node: ast.ClassDef) -> Iterator[str]:
             yield f"  {'-' if private else '+'}{signature(member)}"
     yield "}"
     for base in node.bases:
-        if isinstance(base, ast.Name) and base.id.endswith("Service"):
+        if not isinstance(base, ast.Name):
+            continue
+        if base.id.endswith("Port") or base.id == "Repository":
+            yield f"{base.id} <|.. {node.name}"
+        elif base.id.endswith("Service"):
             yield f"{base.id} <|-- {node.name}"
 
 
@@ -164,8 +182,11 @@ def model_lines(model: type[models.Model], relations: list[str]) -> Iterator[str
 
 def repository_relations() -> Iterator[str]:
     """Read composed repositories from the declared fields of DjangoRepository."""
-    facade = next(node for node in declared_classes(ROOT / "repository/access.py")
-                  if node.name == "DjangoRepository")
+    facade = next(
+        node
+        for node in declared_classes(ROOT / "repository/access.py")
+        if node.name == "DjangoRepository"
+    )
     for member in annotated_fields(facade):
         yield f"DjangoRepository *-- {ast.unparse(member.annotation)} : {member.target.id}"
 
@@ -173,8 +194,11 @@ def repository_relations() -> Iterator[str]:
 def application_lines() -> Iterator[str]:
     """Include application services and repositories in the structural class diagram."""
     services = sorted((ROOT / "services").glob("*.py"))
-    repositories = [path for path in sorted((ROOT / "repository").glob("*.py"))
-                    if path.name not in {"models.py", "__init__.py"}]
+    repositories = [
+        path
+        for path in sorted((ROOT / "repository").glob("*.py"))
+        if path.name not in {"models.py", "__init__.py"}
+    ]
     for path in [*services, *repositories]:
         for node in declared_classes(path):
             yield from class_lines(node)
@@ -183,8 +207,12 @@ def application_lines() -> Iterator[str]:
 def class_diagram(domain_classes: list[ast.ClassDef]) -> Iterator[str]:
     """Assemble the model, application and enumeration packages in diagram order."""
     yield from TEMPLATE_START
-    yield from ("set namespaceSeparator none", "skinparam classAttributeIconSize 0",
-                "skinparam dpi 100", "hide empty methods")
+    yield from (
+        "set namespaceSeparator none",
+        "skinparam classAttributeIconSize 0",
+        "skinparam dpi 100",
+        "hide empty methods",
+    )
     yield 'package "Persisted domain model (repository.models)" {'
     relations = []
     for model in (get_user_model(), *apps.get_app_config("repository").get_models()):
@@ -219,13 +247,22 @@ def domain_diagram(domain_classes: list[ast.ClassDef]) -> Iterator[str]:
 def module_reference(path: Path) -> Iterator[str]:
     """Describe one module, its public declarations, and its class methods."""
     tree = parse_module(path)
-    yield from (f"## `{path.relative_to(ROOT).as_posix()}`", "",
-                ast.get_docstring(tree) or "Package initialization.", "")
+    yield from (
+        f"## `{path.relative_to(ROOT).as_posix()}`",
+        "",
+        ast.get_docstring(tree) or "Package initialization.",
+        "",
+    )
     for node in tree.body:
         if not isinstance(node, (ast.ClassDef, ast.FunctionDef)):
             continue
         name = node.name if isinstance(node, ast.ClassDef) else signature(node)
-        yield from (f"### `{name}`", "", ast.get_docstring(node) or "Django schema declaration.", "")
+        yield from (
+            f"### `{name}`",
+            "",
+            ast.get_docstring(node) or "Django schema declaration.",
+            "",
+        )
         if isinstance(node, ast.ClassDef):
             for member in node.body:
                 if isinstance(member, ast.FunctionDef):
@@ -237,9 +274,11 @@ def module_reference(path: Path) -> Iterator[str]:
 def api_reference() -> Iterator[str]:
     """Emit the complete module index in application layer order."""
     yield from (
-        "# API and module reference", "",
+        "# API and module reference",
+        "",
         "Generated by `python scripts/generate_reference.py` from source docstrings and "
-        "signatures. No REST API is added: the SRS requires browser interactions.", "",
+        "signatures. No REST API is added: the SRS requires browser interactions.",
+        "",
     )
     for directory in ("domain", "repository", "services", "presentation", "config"):
         for path in sorted((ROOT / directory).glob("*.py")):

@@ -10,7 +10,7 @@ from django.db import connection, connections
 
 from domain.objects import MarkSpec
 from repository import models as m
-from repository.accounts import AccountRepository
+from repository.staffing import StaffingRepository
 from services.accounts import AccountService
 from services.assignments import AssignmentService
 from services.reports import ReportService
@@ -76,7 +76,7 @@ def test_staff_assignment_serializes_with_loss_of_instructor_role(course, monkey
     admin = course["users"]["administrator"].pk
     oid = course["offering"].pk
     choices_read, finish_assignment, update_attempted = Event(), Event(), Event()
-    original = AccountRepository.assignment_choices
+    original = StaffingRepository.assignment_choices
 
     def pause_choices(self):
         choices = original(self)
@@ -121,7 +121,7 @@ def test_staff_assignment_serializes_with_loss_of_instructor_role(course, monkey
         finally:
             connections.close_all()
 
-    monkeypatch.setattr(AccountRepository, "assignment_choices", pause_choices)
+    monkeypatch.setattr(StaffingRepository, "assignment_choices", pause_choices)
     with ThreadPoolExecutor(max_workers=2) as pool:
         assignment = pool.submit(assign)
         try:

@@ -13,3 +13,9 @@ Do not regenerate these baselines simply to make a refactor pass. An intentional
 change requires review of the changed workbook parts and the corresponding semantic tests.
 These are equivalence checks against the faculty export already accepted, not independent
 proof of formula correctness or Excel recalculation.
+
+`translation_catalog_hashes.json` records final dictionary contents from commit
+4ebe9e3 before moving translations to JSON. The 496 interface and 51 account pairs
+include all ordered update blocks and override semantics. Hashing uses UTF-8 JSON
+with sorted keys and ensure_ascii=False. Do not refresh these fingerprints merely
+to make an unintended translation change pass.
