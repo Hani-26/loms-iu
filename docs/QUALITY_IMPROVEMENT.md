@@ -264,3 +264,53 @@ Fresh SQLite line coverage is 94.8%; the prior PostgreSQL run was 94.9%. The SQL
 run skips PostgreSQL-specific cases, so those percentages have different execution
 scope. Native and supplemental reports are saved in the original workspace
 outputs/LOMS-use-case-evidence-2026-11-21. No new full PostgreSQL run is claimed.
+
+## 2026-11-21 — Cyclomatic complexity first pass
+
+Baseline is b453f1a with the same OODM CLI 2.0.1, unchanged use-case inputs,
+architecture rules and source/coverage scope. No modules or difficult functions
+were excluded. Complexity is measured by the tool's original Python analyzer.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Average function complexity | 7.50 | 7.00 |
+| Maximum function complexity | 48 | 34 |
+| Functions above 10 | 90 | 88 |
+| Maintainability index | 40.5 | 40.5 |
+
+The average is still above the tool's good-range threshold of 6. Overall remains
+90/100; use-case matching remains 90.9%. This is a first pass, not completion of
+complexity work. The total number of helper functions increased; the average is
+reported alongside maximum and above-threshold counts to expose that effect.
+
+| Function | Before | After |
+| --- | ---: | ---: |
+| read_export | 48 | 8 |
+| BlackboardImportService.preview_columns | 40 | 1 |
+| blackboard_import | 37 | 19 |
+| CourseService.save_outcome | 37 | 12 |
+| pdf_table | 36 | 10 |
+| validate_framework_route | 34 | 5 |
+| validated_cases | 32 | 8 |
+
+The former import reader now delegates bounded collection, text/Excel reading,
+normalization and rectangular-table validation. Mapped-preview rules are pure domain
+functions; service authorization, transactions and confirmation stay intact. Outcome
+validation is separated from persistence/auditing, and HTTP form/source handling is
+separated from the request workflow. Quality-reference checking has focused AST and
+evidence validators. These changes preserve error ordering, grade-override semantics,
+blank-row limits and source ID strings.
+
+The PDF table renderer now separates geometry, cell shading and row composition.
+Normal and long Arabic-narrative PDF fingerprints were captured before changing it;
+complete deterministic PDF bytes remain identical. All six existing native Excel
+package fingerprints still pass. No export design or template changes were made.
+
+Full PostgreSQL regression: 246 passed in 63.04 seconds, excluding the professor
+workspace as requested. Line coverage is 95.5%. All 43 non-excluded use cases still
+have passing referenced tests. Remaining leading hotspots are the seed operation
+(34), question-mark import HTTP adapter (32), PDF document flow (32), and calculation,
+question validation and outcome explanation (31). Native HTML/JSON reports and
+per-function measurements are in the original workspace outputs/LOMS-complexity-2026-11-21.
+
+SQLite compatibility also passes: 236 passed, 10 PostgreSQL-only skips.

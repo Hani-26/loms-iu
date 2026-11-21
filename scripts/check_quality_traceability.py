@@ -43,39 +43,57 @@ def source_path(reference: dict) -> Path:
     return path
 
 
-def validate_framework_route(tree: ast.Module, reference: dict) -> None:
-    """Require the named route to use the declared imported framework handler."""
-    routes = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "path"
-        and any(
-            item.arg == "name"
-            and isinstance(item.value, ast.Constant)
-            and item.value.value == reference["route_name"]
-            for item in node.keywords
-        )
-    ]
-    if len(routes) != 1 or len(routes[0].args) < 2:
-        raise ValueError(f"Missing or ambiguous framework route: {reference['route_name']}")
-    handler = routes[0].args[1]
+def named_route(node: ast.AST, name: str) -> bool:
+    """Recognize only a path call with the requested literal route name."""
+    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+        return False
+    if node.func.id != "path":
+        return False
+    return any(route_keyword(item, name) for item in node.keywords)
+
+
+def route_keyword(item: ast.keyword, name: str) -> bool:
+    """Match a named path argument without evaluating source expressions."""
+    return item.arg == "name" and isinstance(item.value, ast.Constant) and item.value.value == name
+
+
+def route_handler(route: ast.Call) -> ast.AST:
+    """Unwrap the existing class-view factory or retain a function handler."""
+    handler = route.args[1]
     if isinstance(handler, ast.Call) and isinstance(handler.func, ast.Attribute):
         if handler.func.attr != "as_view":
             raise ValueError("Expected the framework class view factory.")
-        handler = handler.func.value
-    if ast.unparse(handler) != reference["symbol"]:
+        return handler.func.value
+    return handler
+
+
+def import_providers(tree: ast.Module, symbol: str) -> list[str]:
+    """Resolve the declared local alias against explicit from-import statements."""
+    root, *members = symbol.split(".")
+    providers = []
+    for node in tree.body:
+        if not isinstance(node, ast.ImportFrom) or not node.module:
+            continue
+        for alias in node.names:
+            if (alias.asname or alias.name) == root:
+                providers.append(".".join([node.module, alias.name, *members]))
+    return providers
+
+
+def unique_framework_route(tree: ast.Module, name: str) -> ast.Call:
+    """Resolve one unambiguous path declaration with a callable argument."""
+    routes = [node for node in ast.walk(tree) if named_route(node, name)]
+    if len(routes) != 1 or len(routes[0].args) < 2:
+        raise ValueError(f"Missing or ambiguous framework route: {name}")
+    return routes[0]
+
+
+def validate_framework_route(tree: ast.Module, reference: dict) -> None:
+    """Require the named route to use the declared imported framework handler."""
+    route = unique_framework_route(tree, reference["route_name"])
+    if ast.unparse(route_handler(route)) != reference["symbol"]:
         raise ValueError(f"Framework route handler changed: {reference['route_name']}")
-    root, *members = reference["symbol"].split(".")
-    providers = [
-        ".".join([node.module, alias.name, *members])
-        for node in tree.body
-        if isinstance(node, ast.ImportFrom) and node.module
-        for alias in node.names
-        if (alias.asname or alias.name) == root
-    ]
-    if providers != [reference["provider"]]:
+    if import_providers(tree, reference["symbol"]) != [reference["provider"]]:
         raise ValueError(f"Framework import changed: {reference['symbol']}")
 
 
@@ -98,36 +116,56 @@ def validate_source(reference: dict) -> None:
         raise ValueError(f"Unsupported reference kind: {kind}")
 
 
-def validated_cases() -> list[dict]:
-    """Fail on stale symbols, missing test functions or changes to the baseline use-case list."""
-    cases = json.loads((QUALITY / "use_cases.json").read_text(encoding="utf-8"))
-    baseline = [
+def validate_test_reference(reference: dict) -> None:
+    """Require an actual named test function for a regression reference."""
+    node = declaration(source_path(reference), reference["symbol"])
+    if not isinstance(node, ast.FunctionDef) or not node.name.startswith("test_"):
+        raise ValueError("Regression evidence must name a real test function.")
+
+
+def validate_case_references(case: dict) -> None:
+    """Check implementation declarations, named tests and review scope for one case."""
+    for reference in case["sources"]:
+        validate_source(reference)
+    for reference in case["tests"]:
+        validate_test_reference(reference)
+    if case["status"] not in {"tested", "excluded"}:
+        raise ValueError("Each case needs an explicit regression scope.")
+    if case["status"] == "tested" and not case["tests"]:
+        raise ValueError(f"Missing regression evidence: {case['name']}")
+    validate_scoring_symbol(case)
+
+
+def validate_scoring_symbol(case: dict) -> None:
+    """Allow scoring aliases only for exact tested implementation declarations."""
+    symbol = case["oodm_symbol"]
+    if symbol and (
+        case["status"] != "tested"
+        or not any(
+            item["kind"] in {"python", "javascript"} and item["symbol"] == symbol
+            for item in case["sources"]
+        )
+    ):
+        raise ValueError("Scored keywords must be exact, tested implementation symbols.")
+
+
+def baseline_labels() -> list[str]:
+    """Read the unchanged use-case labels independently of the selected mapping."""
+    return [
         line.strip()
         for line in (QUALITY / "usecases-name-only.txt").read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.startswith("#")
     ]
+
+
+def validated_cases() -> list[dict]:
+    """Fail on stale symbols, missing test functions or changes to the baseline use-case list."""
+    cases = json.loads((QUALITY / "use_cases.json").read_text(encoding="utf-8"))
+    baseline = baseline_labels()
     if [row["name"] for row in cases] != baseline or len(set(baseline)) != 44:
         raise ValueError("Keep all 44 baseline use-case labels, in their original order.")
     for case in cases:
-        for reference in case["sources"]:
-            validate_source(reference)
-        for reference in case["tests"]:
-            node = declaration(source_path(reference), reference["symbol"])
-            if not isinstance(node, ast.FunctionDef) or not node.name.startswith("test_"):
-                raise ValueError("Regression evidence must name a real test function.")
-        if case["status"] not in {"tested", "excluded"}:
-            raise ValueError("Each case needs an explicit regression scope.")
-        if case["status"] == "tested" and not case["tests"]:
-            raise ValueError(f"Missing regression evidence: {case['name']}")
-        symbol = case["oodm_symbol"]
-        if symbol and (
-            case["status"] != "tested"
-            or not any(
-                item["kind"] in {"python", "javascript"} and item["symbol"] == symbol
-                for item in case["sources"]
-            )
-        ):
-            raise ValueError("Scored keywords must be exact, tested implementation symbols.")
+        validate_case_references(case)
     return cases
 
 

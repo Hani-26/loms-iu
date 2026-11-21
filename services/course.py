@@ -1,11 +1,9 @@
 """Coordinator-owned outcome and narrative editing (FR6-7, FR19-20, DR5)."""
 
 from dataclasses import asdict
-from decimal import Decimal
 from domain.revisions import require_content_revision
-from domain.calculation import half_up
-from domain.objects import FACULTY_FIELDS, AuditChange, Objective, OutcomeDomain, Role
-from domain.rules import require_role
+from domain.objects import FACULTY_FIELDS, AuditChange, Objective, Role
+from domain.outcomes import validate_outcome_identity, validate_outcome_fields
 from .base import BaseService
 
 
@@ -40,25 +38,10 @@ class CourseService(BaseService):
     ) -> int:
         """Save a shared outcome, audit target, and reject foreign outcome IDs."""
         with self.writing(user_id, offering_id, (Role.COORDINATOR,)) as (actor, snapshot):
-            if not outcome.id and any(row.code == outcome.code for row in snapshot.objectives):
-                raise ValueError("رمز مخرج التعلم موجود بالفعل. استخدم تعديل المخرج.")
-            if outcome.id:
-                stored = next((row for row in snapshot.objectives if row.id == outcome.id), None)
-                require_content_revision(stored, expected_revision)
-            if outcome.id and outcome.id not in {o.id for o in snapshot.objectives}:
-                raise ValueError("المخرج لا ينتمي إلى المقرر")
-            if outcome.domain not in {
-                d["code"] for d in self.repository.outcomes.domains()
-            } or not all(
-                x.strip() for x in (outcome.code, outcome.statement, outcome.program_code)
-            ):
-                raise ValueError("حقول مخرج التعلم غير مكتملة")
-            if (
-                not outcome.target.is_finite()
-                or not Decimal(0) <= outcome.target <= Decimal(100)
-                or half_up(outcome.target, 2) != outcome.target
-            ):
-                raise ValueError("المستهدف يجب أن يكون بين صفر و١٠٠ بمنزلتين عشريتين كحد أقصى")
+            validate_outcome_identity(snapshot, outcome, expected_revision)
+            validate_outcome_fields(
+                outcome, {d["code"] for d in self.repository.outcomes.domains()}
+            )
             values = asdict(outcome)
             values.pop("id")
             identity = (

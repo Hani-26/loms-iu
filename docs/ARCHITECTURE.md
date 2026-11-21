@@ -239,3 +239,22 @@ mapping as the explicit mapped report. The original name-only baseline remains i
 Framework references validate the actual named route, handler and Django import,
 with independent HTTP behavior tests. These checks support traceability and do not
 add product features or extend the professor-account review scope.
+
+## DESIGN DECISION — Separate validation from control flow
+
+Existing mapped-file imports use services/tabular_reader.py for bounded source
+reading and domain/column_mapping.py for pure selection and grade validation.
+The service retains authorization, the offering transaction, stale-preview binding,
+mark validation and audit writes. The HTTP adapter delegates source retrieval and
+form construction to focused helpers. Existing limits, diagnostics and validation
+order remain unchanged.
+Outcome identity/revision and field checks live in domain/outcomes.py. CourseService
+continues to own persistence, target auditing and sign-off invalidation. The stale
+revision check still precedes rejecting a foreign existing outcome ID.
+The PDF fallback separates grid geometry, cell shading and row composition from
+table assembly. Deterministic normal and long-narrative PDF fingerprints preserve
+complete output bytes during this refactor. Existing worksheet package fingerprints
+continue to protect the Excel renderer.
+The quality checker separates AST route recognition, import resolution and regression
+reference checks. These are cohesive internal design choices supporting existing
+behavior, not new screens, requirements or scoring exclusions.

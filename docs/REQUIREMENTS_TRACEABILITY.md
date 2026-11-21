@@ -206,3 +206,10 @@ USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the curr
 | --- | --- | --- | --- |
 | Existing Authenticate, Switch language and Change own password use cases | Configured Django built-in handlers in config/urls.py | tests/test_framework_use_cases.py, nine cases | Actual route resolution and HTTP behavior verified |
 | User-requested use-case coverage improvement; internal DESIGN DECISION | Root usecases.txt, scripts/check_quality_traceability.py, scripts/use_case_evidence.py | tests/test_use_case_evidence.py, tests/test_quality_traceability.py, full-suite JUnit output | 40/44 native matches; 43/44 passing linked regressions; professor workspace excluded |
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| Existing target/outcome editing, FR6–7 | domain/outcomes.py; CourseService.save_outcome | tests/test_edit_validation.py; existing target/stale/audit suites | Pure validation extracted with original checks/order preserved |
+| Existing mapped-file import, user-requested amendment | tabular_reader.py; domain/column_mapping.py; BlackboardImportService and HTTP helpers | tests/test_tabular_reader.py; tests/test_blackboard.py; tests/test_edit_validation.py | Existing behavior preserved; no new integration features |
+| Arabic PDF export, NFR6–7 | report_pdf table geometry/shading/row helpers | tests/test_pdf_equivalence.py, normal and long narrative; tests/test_exports.py | Full deterministic fallback PDF bytes preserved |
+| User-requested cyclomatic complexity improvement; internal DESIGN DECISION | Focused validators, parsers and request/render helpers | OODM 2.0.1 before/after, full regression | Average 7.50 to 7.00; max 48 to 34; above-10 count 90 to 88 |

@@ -18,6 +18,53 @@ from .http_errors import handled
 SALT = "blackboard-column-import"
 
 
+def source_rows(request, scope: list, action: str) -> tuple:
+    """Read an upload or reload its scoped, expiring source without writing marks."""
+    if action == "upload":
+        upload = request.FILES.get("file")
+        if not upload:
+            raise ValueError("اختر ملف درجات Blackboard.")
+        rows = read_export(upload.name, upload.read(FILE_LIMIT + 1))
+        key = "blackboard-source:" + uuid4().hex
+        cache.set(key, rows, timeout=1800)
+        source_token = signing.dumps({"scope": scope, "key": key}, salt=SALT)
+    else:
+        source_token = request.POST.get("source", "")
+        payload = signing.loads(source_token, salt=SALT, max_age=1800)
+        if payload["scope"] != scope:
+            raise signing.BadSignature()
+        key = payload["key"]
+        rows = cache.get(key)
+        if rows is None:
+            raise ValueError("انتهت صلاحية الملف. أعد رفعه.")
+    return rows, key, source_token
+
+
+def column_form(rows: list[list[str]], group, post) -> forms.Form:
+    """Build the existing student-column and manual-question mapping fields."""
+    columns = [(str(index), f"{index + 1} · {label}") for index, label in enumerate(rows[0])]
+    mapping_form = forms.Form(post)
+    mapping_form.fields["student_column"] = forms.TypedChoiceField(
+        label=ui_text("عمود رقم الطالب"), choices=columns, coerce=int
+    )
+    targets = [("", ui_text("تجاهل العمود")), ("grade", ui_text("التقدير النهائي"))]
+    targets += [
+        (
+            str(question.id),
+            f"{question.assessment_id} · {question.number} / {question.max_mark}",
+        )
+        for question in group.items
+        if not question.answer_key
+    ]
+    for index, label in enumerate(rows[0]):
+        mapping_form.fields[f"column_{index}"] = forms.ChoiceField(
+            label=label, choices=targets, required=False
+        )
+    for field in mapping_form.fields.values():
+        field.widget.attrs["class"] = "form-select"
+    return mapping_form
+
+
 @login_required
 @handled
 def blackboard_import(request, offering_id, section_id):
@@ -40,45 +87,10 @@ def blackboard_import(request, offering_id, section_id):
                 cache.delete(payload["key"])
                 messages.success(request, ui_text("تم الحفظ بنجاح"))
                 return redirect("section", offering_id=offering_id, section_id=section_id)
-            if action == "upload":
-                upload = request.FILES.get("file")
-                if not upload:
-                    raise ValueError("اختر ملف درجات Blackboard.")
-                rows = read_export(upload.name, upload.read(FILE_LIMIT + 1))
-                key = "blackboard-source:" + uuid4().hex
-                cache.set(key, rows, timeout=1800)
-                source_token = signing.dumps({"scope": scope, "key": key}, salt=SALT)
-            else:
-                source_token = request.POST.get("source", "")
-                payload = signing.loads(source_token, salt=SALT, max_age=1800)
-                if payload["scope"] != scope:
-                    raise signing.BadSignature()
-                key = payload["key"]
-                rows = cache.get(key)
-                if rows is None:
-                    raise ValueError("انتهت صلاحية الملف. أعد رفعه.")
-            columns = [
-                (str(index), f"{index + 1} · {label}") for index, label in enumerate(rows[0])
-            ]
-            mapping_form = forms.Form(request.POST if action == "map" else None)
-            mapping_form.fields["student_column"] = forms.TypedChoiceField(
-                label=ui_text("عمود رقم الطالب"), choices=columns, coerce=int
+            rows, key, source_token = source_rows(request, scope, action)
+            mapping_form = column_form(
+                rows, data["group"], request.POST if action == "map" else None
             )
-            targets = [("", ui_text("تجاهل العمود")), ("grade", ui_text("التقدير النهائي"))]
-            targets += [
-                (
-                    str(question.id),
-                    f"{question.assessment_id} · {question.number} / {question.max_mark}",
-                )
-                for question in data["group"].items
-                if not question.answer_key
-            ]
-            for index, label in enumerate(rows[0]):
-                mapping_form.fields[f"column_{index}"] = forms.ChoiceField(
-                    label=label, choices=targets, required=False
-                )
-            for field in mapping_form.fields.values():
-                field.widget.attrs["class"] = "form-select"
             sample = {"headers": rows[0], "rows": rows[1:4]}
             if action == "map" and mapping_form.is_valid():
                 values = mapping_form.cleaned_data

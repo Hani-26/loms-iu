@@ -125,3 +125,12 @@ failed and skipped linked tests. All 43 non-excluded cases have passing referenc
 tests; the professor workspace remains excluded. 212 SQLite tests pass with ten
 PostgreSQL-only skips. Native OODM use-case coverage remains 90.9%, overall 90/100.
 No application features or OODM scoring thresholds changed.
+
+## 2026-11-21 — Complexity refactor first pass
+
+Separated bounded grade-file reading, pure mapped-preview/outcome validation,
+import-screen form/source handling and quality-checker AST operations. Split PDF
+table geometry, shading and row composition with pre-refactor deterministic output
+fingerprints. Average OODM complexity falls from 7.50 to 7.00, maximum from 48 to 34,
+and functions above 10 from 90 to 88. Overall remains 90/100. 246 PostgreSQL tests
+pass with 95.5% line coverage; professor workspace tests remain excluded.

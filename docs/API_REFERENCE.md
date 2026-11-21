@@ -54,6 +54,34 @@ DR3-4: active graded students finished; every roster student started.
 
 Suggest a grade for active students once all configured questions have marks.
 
+## `domain/column_mapping.py`
+
+Pure validation of existing mapped question marks and final letter grades.
+
+### `selected_targets(mapping: dict[int, str]): list[str]`
+
+Require at least one selected target and prohibit duplicate destinations.
+
+### `validate_student_column(width: int, student_column: int, mapping: dict[int, str]): None`
+
+Keep the student identifier independent of selected mark and grade columns.
+
+### `validate_mapping(group: Group, width: int, student_column: int, mapping: dict[int, str]): None`
+
+Require distinct targets, a separate student column and manual question IDs.
+
+### `grade_change(student: Learner, value: str, line: int): dict | None`
+
+Preserve explicit grade overrides even when the suggested grade already matches.
+
+### `student_changes(student: Learner, row: list[str], mapping: dict[int, str], line: int): tuple`
+
+Separate a student's selected mark cells from their explicit grade override.
+
+### `mapped_changes(group: Group, rows: list[list[str]], student_column: int, mapping: dict): tuple`
+
+Collect one complete preview without touching persistence or course state.
+
 ## `domain/mark_import.py`
 
 Pure validation of section-specific marks import rows (FR13–15, NFR10).
@@ -164,6 +192,22 @@ Manual mark or stored MCQ response.
 
 One immutable audit command, keeping persistence calls cohesive.
 
+
+## `domain/outcomes.py`
+
+Pure outcome editing invariants, independent of transactions and persistence.
+
+### `validate_new_outcome_code(snapshot: Snapshot, outcome: Objective): None`
+
+Prevent a new outcome from overwriting an existing code's definition.
+
+### `validate_outcome_identity(snapshot: Snapshot, outcome: Objective, expected_revision: str | None): None`
+
+Reject duplicate new codes and stale/foreign existing IDs in the original order.
+
+### `validate_outcome_fields(outcome: Objective, domain_codes: set[str]): None`
+
+Require an available domain, meaningful text and a finite two-decimal target.
 
 ## `domain/questions.py`
 
@@ -666,10 +710,6 @@ Every mutation locks one offering before permission/state validation.
 
 Column-mapped Blackboard exports using existing mark and grade commands.
 
-### `read_export(filename: str, content: bytes): list[list[str]]`
-
-Read CSV/TSV or the first XLSX worksheet while preserving textual IDs.
-
 ### `fingerprint(group: Any): str`
 
 Bind confirmation to the section marks, setup, roster and grades reviewed.
@@ -678,7 +718,7 @@ Bind confirmation to the section marks, setup, roster and grades reviewed.
 
 Preview question marks and explicit letter grades without estimating CLO marks.
 
-- `preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any): Any` — Inherited framework hook.
+- `preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any): Any` — Authorize, validate the mapped preview and bind it to current section data.
 - `confirm_columns(user_id: Any, offering_id: Any, section_id: Any, preview: Any): Any` — Inherited framework hook.
 
 ## `services/course.py`
@@ -1044,9 +1084,21 @@ Read text runs and explicit line breaks in source order.
 
 Wrap logical words before shaping each Arabic line.
 
+### `table_widths(node: Any, available: Any): Any`
+
+Scale the source grid into the available width in right-to-left order.
+
+### `cell_foreground(cell: Any, region: tuple, style: list): Any`
+
+Preserve valid source shading and choose the original contrast threshold.
+
+### `table_row(row: Any, row_number: int, widths: list, style: list): Any`
+
+Render one RTL row with its physical column spans and source cell colors.
+
 ### `pdf_table(node: Any, available: Any): Any`
 
-Preserve column spans, approximate widths, and source shading.
+Compose a source-styled table while keeping leading header rows repeatable.
 
 ### `render_pdf_fallback(word: Any): Any`
 
@@ -1120,6 +1172,38 @@ Administrators and coordinators can create explicitly assigned offerings.
 
 - `choices(user_id: int): dict` — Return assignment candidates only to authorized subject creators.
 - `create(user_id: int, values: dict, sections: list[dict]): int` — Validate assignment scope, reject duplicate sections and create atomically.
+
+## `services/tabular_reader.py`
+
+Bounded plain-table readers for existing CSV, TSV and Excel grade imports.
+
+### `collect_rows(rows: Iterable[Sequence], convert: Callable): list[list[str]]`
+
+Apply the source-row limits before conversion or blank-row removal.
+
+### `text_rows(content: bytes): list[list[str]]`
+
+Detect the existing supported delimiters and preserve textual identifiers.
+
+### `cell_values(row: Sequence): list[str]`
+
+Reject executable formulas and error cells before converting literal values.
+
+### `excel_rows(content: bytes): list[list[str]]`
+
+Read the first worksheet and close its stream even on validation failure.
+
+### `trimmed_rows(rows: list[list[str]]): list[list[str]]`
+
+Normalize cell whitespace without retaining completely blank source rows.
+
+### `normalized_table(rows: list[list[str]]): list[list[str]]`
+
+Trim cells, remove blank rows and require a rectangular populated table.
+
+### `read_export(filename: str, content: bytes): list[list[str]]`
+
+Read a supported grade export with the original limits and diagnostics.
 
 ## `services/teaching.py`
 
@@ -1214,6 +1298,14 @@ Review every existing section before atomically saving staffing.
 ## `presentation/blackboard.py`
 
 Upload, explicitly map columns, review and confirm Blackboard exports.
+
+### `source_rows(request: Any, scope: list, action: str): tuple`
+
+Read an upload or reload its scoped, expiring source without writing marks.
+
+### `column_form(rows: list[list[str]], group: Any, post: Any): forms.Form`
+
+Build the existing student-column and manual-question mapping fields.
 
 ### `blackboard_import(request: Any, offering_id: Any, section_id: Any): Any`
 

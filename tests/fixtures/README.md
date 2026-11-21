@@ -19,3 +19,10 @@ proof of formula correctness or Excel recalculation.
 include all ordered update blocks and override semantics. Hashing uses UTF-8 JSON
 with sorted keys and ensure_ascii=False. Do not refresh these fingerprints merely
 to make an unintended translation change pass.
+
+`fallback_pdf_hashes.json` was captured from the unmodified fallback PDF table
+renderer at b453f1a before changing its control flow. Cases use the course fixture
+and a long Arabic narrative; ReportLab invariant mode removes volatile timestamps
+and document IDs. Each baseline was rendered twice to confirm determinism. The
+comparison covers complete PDF bytes using the pinned ReportLab version and committed
+Amiri font. Do not refresh the hashes to conceal an unintended layout change.

@@ -15,7 +15,7 @@ from domain.objects import MarkSpec, Role
 
 from .teaching import TeachingService
 
-FILE_LIMIT = 2 * 1024 * 1024
+from .tabular_reader import FILE_LIMIT
 
 
 def spreadsheet_rows(filename: str, content: bytes):

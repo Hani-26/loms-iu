@@ -1,5 +1,6 @@
 """Render a readable Arabic PDF when an Office renderer is unavailable."""
 
+import re
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -57,13 +58,57 @@ def paragraph(text, size=11, alignment=TA_RIGHT, width=460, foreground=colors.bl
     return Paragraph(markup or "&#160;", style)
 
 
-def pdf_table(node, available):
-    """Preserve column spans, approximate widths, and source shading."""
+def table_widths(node, available):
+    """Scale the source grid into the available width in right-to-left order."""
     grid = node.find(W + "tblGrid")
-    raw_widths = [int(col.get(W + "w", "0")) for col in grid] if grid is not None else []
-    if not raw_widths or not sum(raw_widths):
+    raw = [int(col.get(W + "w", "0")) for col in grid] if grid is not None else []
+    if not raw or not sum(raw):
+        return []
+    return [available * width / sum(raw) for width in reversed(raw)]
+
+
+def cell_foreground(cell, region: tuple, style: list):
+    """Preserve valid source shading and choose the original contrast threshold."""
+    shading = cell.find(f"{W}tcPr/{W}shd")
+    fill = shading.get(W + "fill", "") if shading is not None else ""
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", fill):
+        return colors.black
+    background = colors.HexColor("#" + fill)
+    style.append(("BACKGROUND", *region, background))
+    brightness = 0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue
+    return colors.white if brightness < 0.45 else colors.black
+
+
+def table_row(row, row_number: int, widths: list, style: list):
+    """Render one RTL row with its physical column spans and source cell colors."""
+    entries = [""] * len(widths)
+    position = len(widths)
+    for cell in row.findall(W + "tc"):
+        span = cell.find(f"{W}tcPr/{W}gridSpan")
+        span = int(span.get(W + "val")) if span is not None else 1
+        end = position - 1
+        position -= span
+        if position < 0:
+            break
+        region = ((position, row_number), (end, row_number))
+        if span > 1:
+            style.append(("SPAN", *region))
+        foreground = cell_foreground(cell, region, style)
+        entries[position] = paragraph(
+            text_of(cell),
+            8 if len(widths) > 10 else 10,
+            TA_CENTER,
+            max(10, sum(widths[position : end + 1]) - 7),
+            foreground,
+        )
+    return entries
+
+
+def pdf_table(node, available):
+    """Compose a source-styled table while keeping leading header rows repeatable."""
+    widths = table_widths(node, available)
+    if not widths:
         return None
-    widths = [available * width / sum(raw_widths) for width in reversed(raw_widths)]
     content = []
     style = [
         ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#8399AA")),
@@ -73,39 +118,9 @@ def pdf_table(node, available):
     ]
     header_count = 0
     for row_number, row in enumerate(node.findall(W + "tr")):
-        entries = [""] * len(widths)
-        position = len(widths)
         if row.find(f"{W}trPr/{W}tblHeader") is not None and row_number == header_count:
             header_count += 1
-        for cell in row.findall(W + "tc"):
-            span = cell.find(f"{W}tcPr/{W}gridSpan")
-            span = int(span.get(W + "val")) if span is not None else 1
-            end = position - 1
-            position -= span
-            if position < 0:
-                break
-            if span > 1:
-                style.append(("SPAN", (position, row_number), (end, row_number)))
-            shading = cell.find(f"{W}tcPr/{W}shd")
-            fill = shading.get(W + "fill", "") if shading is not None else ""
-            foreground = colors.black
-            if len(fill) == 6 and all(char in "0123456789abcdefABCDEF" for char in fill):
-                background = colors.HexColor("#" + fill)
-                style.append(("BACKGROUND", (position, row_number), (end, row_number), background))
-                if (
-                    0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue
-                    < 0.45
-                ):
-                    foreground = colors.white
-            text = text_of(cell)
-            entries[position] = paragraph(
-                text,
-                8 if len(widths) > 10 else 10,
-                TA_CENTER,
-                max(10, sum(widths[position : end + 1]) - 7),
-                foreground,
-            )
-        content.append(entries)
+        content.append(table_row(row, row_number, widths, style))
     if not content:
         return None
     result = Table(content, colWidths=widths, repeatRows=header_count, splitInRow=1)

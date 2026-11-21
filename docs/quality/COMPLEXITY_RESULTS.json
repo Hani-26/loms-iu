@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-21",
+  "baseline_revision": "b453f1a",
+  "tool": "oodm-cli 2.0.1",
+  "before": {
+    "average_cc": 7.49597855227882,
+    "maximum_cc": 48,
+    "functions_above_10": 90
+  },
+  "after": {
+    "average_cc": 7.0049751243781095,
+    "maximum_cc": 34,
+    "functions_above_10": 88
+  },
+  "postgresql_passed": 246,
+  "line_coverage": "95.5%",
+  "overall_score": 90,
+  "use_case_coverage": "90.9%",
+  "functions": [
+    {
+      "function": "read_export",
+      "before_path": "services/blackboard.py",
+      "after_path": "services/tabular_reader.py",
+      "before": 48,
+      "after": 8,
+      "sha256": "2ed42f22e81e414be6cb587a6956d92d3f112897307e69b7ad5ce10c7c4aa94e"
+    },
+    {
+      "function": "BlackboardImportService.preview_columns",
+      "before_path": "services/blackboard.py",
+      "after_path": "services/blackboard.py",
+      "before": 40,
+      "after": 1,
+      "sha256": "bbd7f4d092c64b0a72301dd277e7f3a78b6a2689e5f1f584e1262d11358b489a"
+    },
+    {
+      "function": "blackboard_import",
+      "before_path": "presentation/blackboard.py",
+      "after_path": "presentation/blackboard.py",
+      "before": 37,
+      "after": 19,
+      "sha256": "d7c17493bd99f32e658d917d22a381993aba64e1ffb51d3feb6577f7b3a4277c"
+    },
+    {
+      "function": "CourseService.save_outcome",
+      "before_path": "services/course.py",
+      "after_path": "services/course.py",
+      "before": 37,
+      "after": 12,
+      "sha256": "1c6fe0a90105378e55cc56b86cff40898a24bff19a969913d500dce3970799aa"
+    },
+    {
+      "function": "pdf_table",
+      "before_path": "services/report_pdf.py",
+      "after_path": "services/report_pdf.py",
+      "before": 36,
+      "after": 10,
+      "sha256": "fed05340dc135401d20c276a7c9d8ebfb769034d301b3d07a2c7bf6574e6ee3f"
+    },
+    {
+      "function": "validate_framework_route",
+      "before_path": "scripts/check_quality_traceability.py",
+      "after_path": "scripts/check_quality_traceability.py",
+      "before": 34,
+      "after": 5,
+      "sha256": "8ad5df173735a2d16afd7660bedb5fcf895c2711ad6780b46d69d81104ed0daa"
+    },
+    {
+      "function": "validated_cases",
+      "before_path": "scripts/check_quality_traceability.py",
+      "after_path": "scripts/check_quality_traceability.py",
+      "before": 32,
+      "after": 8,
+      "sha256": "8ad5df173735a2d16afd7660bedb5fcf895c2711ad6780b46d69d81104ed0daa"
+    }
+  ]
+}
