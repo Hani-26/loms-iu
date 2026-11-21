@@ -30,3 +30,8 @@ their code lookup and package-inclusion behavior remain part of the application.
 To review a mapping change, edit use_cases.json, verify its named source and tests,
 then run `python scripts/check_quality_traceability.py --write`. The checker preserves
 all original labels and refuses nonexistent implementation/test declarations.
+
+Latest verified checkpoint: 90/100 mapped; 85/100 name-only; 210 PostgreSQL tests
+passed; 200 SQLite tests passed with 10 PostgreSQL-only skips; 94.9% line coverage.
+Exact metric values are retained in RESULTS.json. Maintainability index is still
+40.7, so the composite score does not mean every metric is excellent.

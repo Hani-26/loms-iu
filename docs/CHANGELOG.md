@@ -114,4 +114,4 @@ in JSON resources. Formatted Python and JavaScript without adding product featur
 210 PostgreSQL tests pass with 94.9% line coverage. OODM 2.0.1 scores 85/100 with
 original name-only matching and 90/100 with checked explicit use-case mappings.
 Both inputs/reproduction instructions are retained; maintainability index remains
-40.8. Professor workspace tests remain excluded; security review remains deferred.
+40.7. Professor workspace tests remain excluded; security review remains deferred.

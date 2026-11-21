@@ -216,10 +216,10 @@ excluded as requested. Security auditing and real faculty acceptance remain open
 | Name-only composite | 81/100 | 85/100 |
 | Explicit mapped composite | Not previously scored | 90/100 |
 | Cohesion (LCOM, lower is better) | 1.76 | 0.98 |
-| Average complexity | 7.87 | 7.63 |
-| Maintainability index | 42.0 | 40.8 |
+| Average complexity | 7.87 | 7.42 |
+| Maintainability index | 42.0 | 40.7 |
 | Polymorphism factor | 0.000 | 0.146 |
-| Readability | 8.10/10 | 8.88/10 |
+| Readability | 8.10/10 | 8.94/10 |
 | Test line coverage | 94.7% | 94.9% |
 
 The maintainability index remains weak and decreased slightly; it is not hidden by
