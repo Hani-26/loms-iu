@@ -177,5 +177,15 @@ USE_CASE_TRACEABILITY.md. The professor workspace remains excluded from the curr
 
 | Source | Implementation | Verification | Status |
 | --- | --- | --- | --- |
-| NFR1, user request for dependable exports | config/gunicorn.py; ExportService rendering admission; handled ExportBusy response; report-export.js | tests/test_export_availability.py | Automated regression verified, live verification pending |
+| NFR1, user request for dependable exports | config/gunicorn.py; ExportService rendering admission; handled ExportBusy response; report-export.js | tests/test_export_availability.py | Automated regression and live export/page/health checks verified (c102ebe) |
 | Internal runtime design supporting the preceding requirement | Single process rendering lock and four request threads | test_production_server_reserves_request_threads; test_failed_renderer_releases_capacity_for_next_export | DESIGN DECISION in ARCHITECTURE.md |
+
+
+| Source | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| NFR4 deterministic report inputs, FR16 progress consistency | SnapshotRepository.snapshot/_load | test_report_snapshot_keeps_one_committed_version_during_mark_save | PostgreSQL verified |
+| FR2–5 staff/assignment validity, user-requested multi-user consistency | AccountRepository.locked_staff/update, AssignmentService.save, ProvisionRepository.offering | test_staff_assignment_serializes_with_loss_of_instructor_role; test_new_subject_rechecks_staff_roles_after_its_choices_were_loaded | Verified |
+| Audit retention during concurrent account and mark writes, NFR8 | AccountRepository user locks and BaseService audit | test_account_edit_waiting_for_mark_save_does_not_block_its_audit_commit | PostgreSQL verified |
+| NFR10 atomic roster import | ImportService.preview/confirm and offering lock | test_two_sections_cannot_commit_the_same_new_student | PostgreSQL verified |
+| FR20–23 validated submission | WorkflowService and offering lock | test_course_submission_waits_for_last_section_signoff | PostgreSQL verified |
+| NFR1, concurrent instructor usability requested by user | ReportService, roster/teaching/workflow services | test_four_instructors_write_while_four_readers_render_2000_student_report; docs/CONCURRENT_PERFORMANCE.json | Verified at stated local PostgreSQL test-client scope |

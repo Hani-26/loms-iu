@@ -1,0 +1,86 @@
+{
+  "database": "postgresql",
+  "sections": 30,
+  "initial_students": 2000,
+  "concurrent_readers": 4,
+  "concurrent_instructors": 4,
+  "scope": "Django full HTTP render with concurrent roster preview/confirm, mark/grade saves and section submission; excludes network and browser paint",
+  "results": [
+    {
+      "kind": "reader",
+      "seconds": [
+        4.808015799993882,
+        5.321077399989008,
+        4.193309999987832
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "reader",
+      "seconds": [
+        4.283852600012324,
+        4.853534800000489,
+        4.967371000006096
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "reader",
+      "seconds": [
+        6.929869900006452,
+        4.769743600001675,
+        3.475733500003116
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "reader",
+      "seconds": [
+        6.572299199993722,
+        4.7376878000068245,
+        3.8489460999990115
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "writer",
+      "section": 283,
+      "seconds": 24.049322899998515
+    },
+    {
+      "kind": "writer",
+      "section": 284,
+      "seconds": 24.702660399998422
+    },
+    {
+      "kind": "writer",
+      "section": 285,
+      "seconds": 25.396865500006243
+    },
+    {
+      "kind": "writer",
+      "section": 286,
+      "seconds": 23.450021199998446
+    }
+  ],
+  "maximum_report_seconds": 6.929869900006452,
+  "final_students": 2004,
+  "coverage_collection": true,
+  "run": "193-test PostgreSQL regression"
+}

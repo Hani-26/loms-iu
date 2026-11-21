@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from collections.abc import Iterator
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -69,7 +72,7 @@ class AccountRepository:
     @transaction.atomic
     def update(self, actor_id: int, user_id: int, values: dict):
         list(UserRole.objects.select_for_update().filter(role="administrator"))
-        target = get_user_model().objects.select_for_update().get(pk=user_id)
+        target = get_user_model().objects.select_for_update(no_key=True).get(pk=user_id)
         protect_administrator(self.get(actor_id), target, values["roles"], values["is_active"])
         # Lock affected live offerings so assignment edits and role edits cannot
         # race past each other's validation.
@@ -132,6 +135,18 @@ class AccountRepository:
             )
 
         return {"coordinators": choices("coordinator"), "instructors": choices("instructor")}
+
+    @contextmanager
+    def locked_staff(self, user_ids: set[int]) -> Iterator[None]:
+        """Lock candidate users before offering rows, matching account-edit lock order."""
+        with transaction.atomic():
+            list(
+                get_user_model()
+                .objects.select_for_update(no_key=True)
+                .filter(pk__in=user_ids)
+                .order_by("pk")
+            )
+            yield
 
     def assign(self, offering_id: int, coordinator_id: int, sections: dict[int, int]) -> None:
         CourseOffering.objects.filter(pk=offering_id).update(coordinator_id=coordinator_id)

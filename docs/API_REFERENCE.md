@@ -266,6 +266,7 @@ Store accounts without exposing ORM operations to presentation.
 - `update(actor_id: int, user_id: int, values: dict): Any` — Inherited framework hook.
 - `delete(actor_id: int, user_id: int, confirmation: str): None` — Inherited framework hook.
 - `assignment_choices(): dict` — Inherited framework hook.
+- `locked_staff(user_ids: set[int]): Iterator[None]` — Lock candidate users before offering rows, matching account-edit lock order.
 - `assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None` — Inherited framework hook.
 - `assignments_for_user(user_id: int): list[dict]` — Show the administrator which current offerings need reassignment.
 
@@ -466,7 +467,8 @@ Bounded course graph reads detached from ORM instances.
 
 Bounded course graph reads detached from ORM instances.
 
-- `snapshot(offering_id: int): dict` — Load a complete course in nine queries, independent of student count.
+- `snapshot(offering_id: int): dict` — Read one committed graph, or join the caller's protected write transaction.
+- `_load(offering_id: int): dict` — Materialize the entire detached graph with nine bounded data queries.
 
 ## `repository/teaching.py`
 

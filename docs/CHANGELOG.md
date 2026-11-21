@@ -90,3 +90,12 @@ Use four request threads in one Gunicorn worker. Bound uncached report rendering
 one job per process with clear HTTP 429 retry responses for overlapping exports.
 Cached exports still follow authorization before download. Added concurrent-export,
 page/health availability, error recovery, and production configuration regression cases.
+
+
+## 2026-11-21 — Consistent concurrent reads and staffing
+
+Prevent report snapshots from mixing old report state with newer marks or section
+sign-off. Serialize staff assignment and role edits with a consistent user/course
+lock order, compatible with audit foreign-key checks. Recheck active roles during
+subject creation. Added real PostgreSQL regressions and an eight-client workload
+at 30 sections and 2,000 students.

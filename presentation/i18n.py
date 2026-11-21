@@ -624,3 +624,6 @@ CATALOG["طالب مسجل"] = "enrolled students"
 CATALOG["يجري تجهيز تقرير آخر. يرجى المحاولة مرة أخرى بعد قليل."] = (
     "Another report is being prepared. Please try again shortly."
 )
+
+
+CATALOG["اختر أعضاء هيئة تدريس نشطين بالأدوار المطلوبة."] = "Select active staff with the required teaching roles."

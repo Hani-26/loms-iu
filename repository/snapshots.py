@@ -1,5 +1,6 @@
 """Bounded course graph reads detached from ORM instances."""
 
+from django.db import connection, transaction
 from django.db.models import Prefetch
 from . import models as m
 
@@ -8,7 +9,17 @@ class SnapshotRepository:
     """Bounded course graph reads detached from ORM instances."""
 
     def snapshot(self, offering_id: int) -> dict:
-        """Load a complete course in nine queries, independent of student count."""
+        """Read one committed graph, or join the caller's protected write transaction."""
+        if connection.in_atomic_block:
+            return self._load(offering_id)
+        with transaction.atomic():
+            if connection.vendor == "postgresql":
+                with connection.cursor() as cursor:
+                    cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            return self._load(offering_id)
+
+    def _load(self, offering_id: int) -> dict:
+        """Materialize the entire detached graph with nine bounded data queries."""
         enrollments = m.Enrollment.objects.select_related("student").prefetch_related("marks")
         assessments = m.Assessment.objects.prefetch_related("questions__links")
         sections = m.Section.objects.prefetch_related(

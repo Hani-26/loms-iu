@@ -1,0 +1,113 @@
+{
+  "database": "postgresql",
+  "tracing_enabled": false,
+  "sections": 30,
+  "initial_students": 2000,
+  "concurrent_readers": 4,
+  "concurrent_instructors": 4,
+  "scope": "Django full HTTP render with concurrent roster preview/confirm, mark/grade saves and section submission; excludes network and browser paint",
+  "results": [
+    {
+      "kind": "reader",
+      "seconds": [
+        1.7755209000024479,
+        0.7260818999930052,
+        0.7625389000022551
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "reader",
+      "seconds": [
+        1.7629582999943523,
+        0.7119677000009688,
+        0.7011791999975685
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "reader",
+      "seconds": [
+        1.7565899000037462,
+        0.7729611999966437,
+        0.7469638000038685
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "reader",
+      "seconds": [
+        1.7682291999954032,
+        0.6146731000044383,
+        0.6511801000015112
+      ],
+      "queries": [
+        22,
+        22,
+        22
+      ]
+    },
+    {
+      "kind": "writer",
+      "section": 1,
+      "seconds": 11.897708699994837,
+      "actions_seconds": {
+        "roster_preview": 0.6383841999922879,
+        "roster_confirm": 5.287929100013571,
+        "mark_save": 2.641327300007106,
+        "grade_save": 1.3336210999987088,
+        "section_submit": 1.4696616000001086
+      }
+    },
+    {
+      "kind": "writer",
+      "section": 2,
+      "seconds": 11.52497250000306,
+      "actions_seconds": {
+        "roster_preview": 0.46928989999287296,
+        "roster_confirm": 4.645305700003519,
+        "mark_save": 2.6487819999892963,
+        "grade_save": 1.6906263999990188,
+        "section_submit": 1.4521086000022478
+      }
+    },
+    {
+      "kind": "writer",
+      "section": 3,
+      "seconds": 10.7984967000084,
+      "actions_seconds": {
+        "roster_preview": 0.14744469999277499,
+        "roster_confirm": 3.3725400999974227,
+        "mark_save": 2.8303765000018757,
+        "grade_save": 2.430698600001051,
+        "section_submit": 1.4519620000064606
+      }
+    },
+    {
+      "kind": "writer",
+      "section": 4,
+      "seconds": 11.159873399999924,
+      "actions_seconds": {
+        "roster_preview": 0.3212160999974003,
+        "roster_confirm": 3.989274599996861,
+        "mark_save": 2.856784899995546,
+        "grade_save": 2.0489603000023635,
+        "section_submit": 1.4545459999935701
+      }
+    }
+  ],
+  "maximum_report_seconds": 1.7755209000024479,
+  "final_students": 2004
+}

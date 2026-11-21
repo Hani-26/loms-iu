@@ -359,6 +359,7 @@ class AccountRepository {
   +update(actor_id: int, user_id: int, values: dict): Any
   +delete(actor_id: int, user_id: int, confirmation: str): None
   +assignment_choices(): dict
+  +locked_staff(user_ids: set[int]): Iterator[None]
   +assign(offering_id: int, coordinator_id: int, sections: dict[int, int]): None
   +assignments_for_user(user_id: int): list[dict]
 }
@@ -408,6 +409,7 @@ class RosterRepository {
 }
 class SnapshotRepository {
   +snapshot(offering_id: int): dict
+  -_load(offering_id: int): dict
 }
 class TeachingRepository {
   +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]

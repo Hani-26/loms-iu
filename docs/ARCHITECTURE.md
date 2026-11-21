@@ -157,3 +157,27 @@ export workflow. It does not add a background job system.
 
 References: [Gunicorn worker design](https://gunicorn.org/design/) and
 [Render health checks](https://render.com/docs/health-checks).
+
+
+## DESIGN DECISION — Consistent concurrent course reads
+
+Standalone SnapshotRepository.snapshot reads use one PostgreSQL read-only
+REPEATABLE READ transaction for all nine graph queries. This keeps report state,
+section sign-off, enrollment status, links and marks at the same committed version
+even when an instructor commits during prefetch. The graph is fully detached before
+the transaction ends. Existing service write transactions retain their offering lock
+and read their own changes. SQLite standalone reads use an atomic transaction.
+The standalone HTTP report now includes transaction-control queries and uses 22
+queries in the concurrent PostgreSQL test. Reads inside an existing write transaction
+retain nine graph queries.
+
+## DESIGN DECISION — Staff locks before assignment locks
+
+Staffing edits lock candidate users in primary-key order before locking course
+offerings. Account role/status edits lock their target user before affected offerings.
+Course creation locks all selected users and rechecks active roles before inserting
+assignments, including after a stale form supplied previously valid choices.
+FOR NO KEY UPDATE protects role edits while allowing audit and enrollment foreign-key
+checks to acquire KEY SHARE locks. This avoids an account edit waiting on an offering
+from preventing the current mark writer's audit transaction from committing.
+These decisions support the existing role, assignment and reliable grading behavior.

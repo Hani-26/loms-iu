@@ -8,7 +8,7 @@ database PostgreSQL as DB
 User -> V : open progress
 V -> S : report(user_id, offering_id)
 S -> R : snapshot(offering_id)
-R -> DB : select_related / prefetch_related
+R -> DB : repeatable-read transaction\nselect_related / prefetch_related
 DB --> R : offering graph
 R --> S : plain records
 S -> S : enforce role and section access

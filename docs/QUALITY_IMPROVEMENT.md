@@ -149,3 +149,37 @@ Tests cover normal page/health requests during a held PDF render, cached downloa
 permissions during busy rendering, retry responses and capacity after rendering errors.
 Native workbook package equivalence tests continue to pass. Live verification follows
 deployment and is recorded in the original workspace outputs/export-availability-live.json.
+
+
+## 2026-11-21 — Step 2, concurrent instructor workflows
+
+Reproduced two PostgreSQL consistency failures before the changes. A multi-query
+report read could combine an old report state with newly committed marks and
+section sign-off. A staffing edit could validate a candidate, then assign them
+after their instructor role had been removed. Both failing scenarios now pass.
+
+Standalone snapshot reads now use repeatable-read, read-only PostgreSQL transactions.
+Staff assignment and account edits lock users before offerings. Non-key user locks
+also let a current mark writer finish its audit commit while a role edit waits.
+New subject creation revalidates roles under the same user locking discipline.
+
+193 tests pass on PostgreSQL, excluding the professor workspace as requested.
+34 focused SQLite compatibility tests pass. Regressions include same-student imports
+into competing sections with loser-file rollback, last-section submission racing
+with course submission, read consistency, role/assignment races and audit progress.
+
+The untraced eight-client workload uses four instructors and four HTTP report readers
+at 30 sections and 2,000 starting students. Report requests took at most 1.776 seconds
+with 22 queries. Individual writer actions took at most 5.288 seconds. All four
+instructors completed roster preview/confirm, mark entry, grade override and section
+submission. Final count was 2,004 students, with original marks preserved.
+The same workload under full-suite coverage instrumentation reached 6.930 seconds
+for a report request, still below the 10-second budget. Full writer sequences then
+took 23.45–25.40 seconds across their multiple commands and reloads.
+Both runs are retained in CONCURRENT_PERFORMANCE*.json with their scope identified.
+These are local PostgreSQL test-client measurements, excluding network and browser paint.
+
+OODM remains 81/100, with line coverage 94.6%, readability 8.06 and architecture 10/10.
+Fresh analysis is in the original workspace outputs/LOMS-concurrency-2026-11-21.
+Deployment and live role/export verification follow this checkpoint.
+Next open work remains backup restoration, then remaining maintainability and UX findings.
