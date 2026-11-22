@@ -12,6 +12,7 @@ from domain.rules import editable, require_role
 from services.proportional import ProportionalService
 from services.reports import ReportService
 from .http_errors import handled
+from .assessment_forms import ASSESSMENTS
 from .i18n import ui_text, error_text
 from .signed_previews import verified_preview
 
@@ -34,7 +35,7 @@ def score_form(post, group) -> forms.Form:
     form.fields["assessment"] = forms.TypedChoiceField(
         label=ui_text("نطاق التوزيع"),
         choices=[("", ui_text("جميع أسئلة الشعبة"))]
-        + [(str(a["id"]), f"{a['id']} · {ui_text(a['kind'])}") for a in group.assessments],
+        + [(str(a["id"]), f"{a['id']} · {ui_text(dict(ASSESSMENTS)[a['kind']])}") for a in group.assessments],
         coerce=int,
         empty_value=None,
         required=False,

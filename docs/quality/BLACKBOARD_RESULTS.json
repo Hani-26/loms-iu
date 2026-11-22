@@ -25,7 +25,7 @@
     {
       "metric": "Maintainability Index (MI)",
       "before": 41.88166063087254,
-      "after": 41.815375863882885
+      "after": 41.813394249560204
     },
     {
       "metric": "Cyclomatic Complexity (CC)",
@@ -80,12 +80,12 @@
     {
       "metric": "Test Coverage (%)",
       "before": 95.88700564971751,
-      "after": 95.92827004219409
+      "after": 95.92998734711092
     },
     {
       "metric": "Style / Readability Score",
       "before": 9.046233925290876,
-      "after": 9.056140857266561
+      "after": 9.053527629490693
     }
   ],
   "coverage": {
@@ -105,9 +105,9 @@
     "marks": 12000,
     "database": "postgresql",
     "seconds": [
-      0.47835160000249743,
-      0.5017065999854822,
-      0.9224952000076883
+      0.9548877000052016,
+      0.9742995999986306,
+      0.9393228999979328
     ],
     "query_counts": [
       19,
@@ -118,7 +118,7 @@
     "scope": "Django test-client complete HTTP render; excludes network/browser paint"
   },
   "concurrent_instrumented": {
-    "maximum_report_seconds": 4.957348199997796
+    "maximum_report_seconds": 2.0466592999873683
   },
   "source_file_acceptance": {
     "university_roster_students": 30,

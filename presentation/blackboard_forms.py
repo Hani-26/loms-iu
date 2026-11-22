@@ -4,6 +4,7 @@ from decimal import Decimal
 from django import forms
 from domain.assessment_columns import source_maximum
 from domain.source_rosters import ID_HEADERS
+from .assessment_forms import ASSESSMENTS
 from .i18n import ui_text
 
 
@@ -32,7 +33,7 @@ def assessment_targets(group) -> list[tuple[str, str]]:
     return [
         (
             f"assessment:{a['id']}",
-            f"{ui_text('توزيع إجمالي التقييم تقديرياً')} · {a['id']} · {ui_text(a['kind'])}",
+            f"{ui_text('توزيع إجمالي التقييم تقديرياً')} · {a['id']} · {ui_text(dict(ASSESSMENTS)[a['kind']])}",
         )
         for a in group.assessments
     ]
