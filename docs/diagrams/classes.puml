@@ -293,7 +293,7 @@ class PilotService {
 }
 ReportService <|-- PilotService
 class ProvisionService {
-  +create_user(username: str, role: str | tuple[str, ...], password: str): int
+  +create_user(username: str, role: str | tuple[str, ...], password: str, full_name: str): int
   +create_offering(values: dict, assignments: dict[str, str]): int
   +seed(sections: int, students: int, password: str): int
 }
@@ -413,7 +413,7 @@ interface ImprovementPort {
 interface TeachingPort {
   +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]
   +set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]
-  +set_grade(enrollment_id: int, grade: str): str
+  +set_grade(enrollment_id: int, grade: str, override: bool): str
 }
 interface ReportPort {
   +invalidate(offering_id: int, section_id: int | None): None
@@ -464,11 +464,14 @@ class OutcomeRepository {
 OutcomePort <|.. OutcomeRepository
 class ProvisionRepository {
   +assignment_choices(): dict
-  +user(username: str, roles: str | tuple[str, ...], password: str): int
+  +user(username: str, roles: str | tuple[str, ...], password: str, full_name: str): int
   +offering(values: dict, section_assignments: dict[str, str]): int
   +seed(sections: int, students: int, password: str): int
 }
 class ReportRepository {
+  -_reports: Manager[m.Report]
+  -_sections: Manager[m.Section]
+  +__init__(reports: Manager[m.Report] | None, sections: Manager[m.Section] | None): None
   +invalidate(offering_id: int, section_id: int | None): None
   +set_state(offering_id: int, state: str, section_id: int | None): None
   +report_id(offering_id: int): int
@@ -476,6 +479,10 @@ class ReportRepository {
 }
 ReportPort <|.. ReportRepository
 class RosterRepository {
+  -_students: Manager[m.Student]
+  -_sections: Manager[m.Section]
+  -_enrollments: Manager[m.Enrollment]
+  +__init__(students: Manager[m.Student] | None, sections: Manager[m.Section] | None, enrollments: Manager[m.Enrollment] | None): None
   +roster_section_conflicts(section_id: int, numbers: list[str]): list[str]
   +roster_name_conflicts(rows: list[dict]): list[str]
   +import_roster(section_id: int, rows: list[dict]): int
@@ -496,14 +503,14 @@ class StaffingRepository {
 class TeachingRepository {
   +put(entity: str, values: dict, identity: dict): tuple[int, dict | None]
   +set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]
-  +set_grade(enrollment_id: int, grade: str): str
+  +set_grade(enrollment_id: int, grade: str, override: bool): str
 }
 TeachingPort <|.. TeachingRepository
 class TrashRepository {
   +courses(actor: Any): Any
   +listing(actor: Any): Any
   +purge(actor: Any, offering_id: int): None
-  +change(actor: Any): Any
+  +change(actor: Any, offering_id: Any, period: Any, trash: Any, undo: Any, expected_ids: Any): Any
   -_validate_undo(previous: TrashAction, locked: list[CourseOffering]): None
   -_record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None): None
   -_validate_move(actor: Any, locked: list[CourseOffering], operation: tuple): None

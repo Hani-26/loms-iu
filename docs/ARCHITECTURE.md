@@ -354,3 +354,28 @@ functions, lambda-hidden branches, scoring changes or source exclusions are used
 to meet the target. Both native OODM source discovery and the existing exclusions
 remain unchanged. The full API index and the class/domain diagrams are regenerated
 from current declarations, including private plan fields and new operations.
+
+## DESIGN DECISION — Explicit repository stores, 2026-11-22
+
+`ReportRepository` now receives report and section managers as keyword-only
+constructor dependencies. `RosterRepository` receives student, section and
+enrollment managers in the same way. Defaults bind the original Django managers;
+all production queries, validation calls, update fields and service transaction
+boundaries are unchanged. Explicit `None` checks retain false-valued injected
+stores without evaluating them or falling back to live database access.
+
+These adapters already represent cohesive report-lifecycle and roster operations.
+Their shared storage resources were previously hidden behind module-global model
+access. Making those real dependencies explicit supports isolated non-database
+tests and accurately exposes their shared state to the native LCOM analysis. No
+unused cohesion field, class-count inflation, static-method relabeling, interface
+removal or analyzer change is involved. The same 108 analyzed concrete classes
+remain; both affected adapters now have LCOM zero under the unchanged CK formula.
+
+Trade-off: constructors expose optional persistence dependencies and retain manager
+references for each adapter's lifetime. They do not evaluate queries, cache rows,
+pin database aliases or change the shared Django transactional connection. These
+are internal design choices supporting existing requirements, not product fields
+or new SRS requirements. The API/UML generator now includes keyword-only parameters
+in its existing typed operation representation, so the injected stores appear in
+the class diagram and module reference.

@@ -167,3 +167,12 @@ lookup, preview-binding and assessment-index rules. Native average CC is
 259 PostgreSQL tests and 20,062 deterministic comparisons pass; line coverage
 95.9%. Existing export fingerprints pass. Regenerated
 class/domain diagrams and API reference. No schema or product-feature changes.
+
+## 2026-11-22 — LCOM below one with explicit repository stores
+
+Report and roster repositories now expose their real persistence dependencies as
+optional keyword-only constructor stores. Defaults and all queries/transactions
+are preserved. Added database-free store and constructor-documentation regressions.
+Native LCOM improves 1.06 to 0.94; both adapters 6 to 0; class count unchanged.
+Average CC remains 4.99. 265 PostgreSQL tests pass, with updated API/class diagrams.
+No database migration or product feature was added.

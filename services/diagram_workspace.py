@@ -16,7 +16,7 @@ DIAGRAMS = (
     ("architecture", "Architecture"),
 )
 
-DIAGRAMS_UPDATED = "2026-11-21"
+DIAGRAMS_UPDATED = "2026-11-22"
 
 
 def diagram_revision() -> str:

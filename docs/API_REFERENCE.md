@@ -661,7 +661,7 @@ Storage contract for teaching operations.
 
 - `put(entity: str, values: dict, identity: dict): tuple[int, dict | None]` — Create/update one allowlisted entity with model validation.
 - `set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]` — Replace one validated nonempty link set, returning prior IDs.
-- `set_grade(enrollment_id: int, grade: str): str` — Persist a service-validated grade and return previous value.
+- `set_grade(enrollment_id: int, grade: str, override: bool): str` — Persist a service-validated grade and return previous value.
 
 ### `ReportPort`
 
@@ -829,7 +829,7 @@ Operator-only setup and reproducible bulk fixtures; no public HTTP interface.
 Bootstrap infrastructure for FR2, FR5, FR8, and NFR1-2 validation.
 
 - `assignment_choices(): dict` — Active coordinator/instructor accounts for authorized subject setup.
-- `user(username: str, roles: str | tuple[str, ...], password: str): int` — Create a staff user and all their roles in one transaction.
+- `user(username: str, roles: str | tuple[str, ...], password: str, full_name: str): int` — Create a staff user and all their roles in one transaction.
 - `offering(values: dict, section_assignments: dict[str, str]): int` — Create an offering and explicitly assigned sections, never choose counts.
 - `seed(sections: int, students: int, password: str): int` — Bulk deterministic demo with audited targets, links, marks, and grades.
 
@@ -873,6 +873,7 @@ Course report state, sign-offs and submission dates.
 
 Course report state, sign-offs and submission dates.
 
+- `__init__(reports: Manager[m.Report] | None, sections: Manager[m.Section] | None): None` — Share the report/section stores across this report lifecycle adapter.
 - `invalidate(offering_id: int, section_id: int | None): None` — Editing invalidates affected sign-off; report state follows remaining sections.
 - `set_state(offering_id: int, state: str, section_id: int | None): None` — Persist a validated state transition.
 - `report_id(offering_id: int): int` — Resolve a report FK behind the repository boundary.
@@ -886,6 +887,7 @@ Student identity conflicts, enrollment import and status.
 
 Student identity conflicts, enrollment import and status.
 
+- `__init__(students: Manager[m.Student] | None, sections: Manager[m.Section] | None, enrollments: Manager[m.Enrollment] | None): None` — Share enrollment/identity stores for conflict checks, imports and status changes.
 - `roster_section_conflicts(section_id: int, numbers: list[str]): list[str]` — Check duplicate course enrollment without exposing another section's roster.
 - `roster_name_conflicts(rows: list[dict]): list[str]` — Return conflicting identifiers only; do not disclose other student names.
 - `import_roster(section_id: int, rows: list[dict]): int` — Upsert supplied students atomically; omitted rows are deliberately retained.
@@ -941,7 +943,7 @@ Validated teaching records, outcome links and letter grades.
 
 - `put(entity: str, values: dict, identity: dict): tuple[int, dict | None]` — Create/update one allowlisted entity with model validation.
 - `set_links(question_id: int, outcome_ids: tuple[int, ...]): list[int]` — Replace one validated nonempty link set, returning prior IDs.
-- `set_grade(enrollment_id: int, grade: str): str` — Persist a service-validated grade and return previous value.
+- `set_grade(enrollment_id: int, grade: str, override: bool): str` — Persist a service-validated grade and return previous value.
 
 ## `repository/trash.py`
 
@@ -954,7 +956,7 @@ Serialize each user's Undo and lock affected offerings before changing visibilit
 - `courses(actor: Any): Any` — Select only offerings managed by the supplied identity.
 - `listing(actor: Any): Any` — List active and recoverable courses without removing stored data.
 - `purge(actor: Any, offering_id: int): None` — Remove a trashed draft while retaining its audit rows and course ID.
-- `change(actor: Any): Any` — Validate the full set under lock before moving any course or replacing Undo.
+- `change(actor: Any, offering_id: Any, period: Any, trash: Any, undo: Any, expected_ids: Any): Any` — Validate the full set under lock before moving any course or replacing Undo.
 - `_validate_undo(previous: TrashAction, locked: list[CourseOffering]): None` — Reject a stale Undo across the entire reviewed set.
 - `_record_move(user_id: int, ids: list[int], trash: bool, previous: TrashAction | None): None` — Update visibility, audit entries and the last action in the caller's transaction.
 - `_validate_move(actor: Any, locked: list[CourseOffering], operation: tuple): None` — Validate states and current visibility for the entire locked set.
@@ -1584,7 +1586,7 @@ Trusted command-line setup; no self-registration or extra user-facing features.
 
 Operator deployment tooling, a design decision supporting FR2/5/8.
 
-- `create_user(username: str, role: str | tuple[str, ...], password: str): int` — Bootstrap user; invoking process must already possess server access.
+- `create_user(username: str, role: str | tuple[str, ...], password: str, full_name: str): int` — Bootstrap user; invoking process must already possess server access.
 - `create_offering(values: dict, assignments: dict[str, str]): int` — Use explicit department-supplied section assignments and Hijri period.
 - `seed(sections: int, students: int, password: str): int` — Seed a fresh development database and compute initial outcomes/notices.
 
@@ -1964,7 +1966,7 @@ Outcome, assessment and linked-question form validation (FR7, FR10–13).
 
 FR7 required outcome fields plus FR20 measurement comment.
 
-- `__init__(): None` — Inherited framework hook.
+- `__init__(domains: list): None` — Inherited framework hook.
 
 ### `AssessmentForm`
 
@@ -1975,7 +1977,7 @@ FR10 required and optional assessments.
 
 FR11-13 atomic question and outcome-link editor.
 
-- `__init__(): None` — Inherited framework hook.
+- `__init__(assessments: tuple, outcomes: tuple): None` — Inherited framework hook.
 
 ## `presentation/assignments.py`
 
@@ -1985,7 +1987,7 @@ Administrator staffing editor.
 
 Validate a coordinator and instructor choice for every current section.
 
-- `__init__(): Any` — Inherited framework hook.
+- `__init__(choices: Any): Any` — Inherited framework hook.
 
 ### `assignments(request: Any, offering_id: Any): Any`
 
@@ -2242,13 +2244,13 @@ NFR10 strict uploaded roster file.
 
 Offering identity and coordinator for the requested subject creation screen.
 
-- `__init__(): None` — Inherited framework hook.
+- `__init__(coordinators: list): None` — Inherited framework hook.
 
 ### `SectionAssignmentForm`
 
 One explicit department-selected section assignment.
 
-- `__init__(): None` — Inherited framework hook.
+- `__init__(instructors: list): None` — Inherited framework hook.
 
 ### `StudentForm`
 

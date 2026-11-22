@@ -9,7 +9,7 @@ def signature(node: ast.FunctionDef) -> str:
     """Format the operation parameters and return annotation for the generated reference."""
     args = [
         f"{arg.arg}: {ast.unparse(arg.annotation) if arg.annotation else 'Any'}"
-        for arg in node.args.args
+        for arg in (*node.args.args, *node.args.kwonlyargs)
         if arg.arg not in ("self", "cls")
     ]
     returns = ast.unparse(node.returns) if node.returns else "Any"

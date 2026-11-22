@@ -393,3 +393,28 @@ PostgreSQL HTTP render takes **0.43–0.47 seconds**, with **19 queries**; the c
 coverage-instrumented maximum is **5.33 seconds**. These timings exclude network
 latency and browser paint. Updated class/domain UML includes new domain operations,
 the pure import plan and grade command; PlantUML PNG/SVG output was visually checked.
+
+## 2026-11-22 — Native LCOM below one
+
+Native OODM LCOM improves **1.06 → 0.94**.
+ReportRepository and RosterRepository each improve **6 → 0** by sharing their real
+injected Django manager dependencies across lifecycle/roster operations. The same
+**108 concrete classes** remain. No interface removal, unused field, class-count
+inflation, static-method relabeling or analyzer/threshold change is involved.
+
+The adapters retain the same queries, field updates, validation order and caller
+transaction boundaries. Default managers remain unchanged; optional keyword-only
+stores support tests without database access. New regressions verify report-date
+queries, reopen sign-off ordering, textual student identity conflicts, status-only
+updates, false-valued store retention and generated constructor documentation.
+The class diagram/API reference now includes private stores and keyword-only
+constructor parameters; the professor workspace's publication date is refreshed.
+
+**265 PostgreSQL tests passed**; **255 SQLite tests passed** with ten PostgreSQL-only
+skips. Line coverage: **95.9%**. Existing export
+fingerprints passed unchanged. Average CC remains **4.99**
+(raw 4.994991652754591); the small constructor-related increase remains visible.
+Overall native mapped score improves **90 → 92/100**. Native MI is
+**41.9**; this pass does not claim to
+resolve the remaining maintainability issues. Full native rows, before/after
+method-field sets and verification evidence are in `quality/COHESION_RESULTS.json`.
