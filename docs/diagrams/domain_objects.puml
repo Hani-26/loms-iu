@@ -48,6 +48,7 @@ class Learner {
   +marks: dict[int, Decimal]
   +responses: dict[int, str]
   +grade_override: bool
+  +estimated_marks: tuple[int, ...]
   +has_marks_for(items: tuple[Item, ...]): bool
 }
 class Item {
@@ -133,6 +134,12 @@ class GradeUpdate {
   +learner: Learner
   +letter_grade: str
   +override: bool
+}
+class OverallScore {
+  +enrollment_id: int
+  +earned: Decimal
+  +maximum: Decimal
+  +assessment_id: int | None
 }
 class AuditChange {
   +entity: str

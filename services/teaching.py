@@ -80,17 +80,34 @@ class TeachingService(BaseService):
             self.changed(offering_id, section_id)
             return key
 
-    def _save_mark(self, actor: Actor, offering_id: int, spec: MarkSpec) -> None:
+    def _save_mark(
+        self,
+        actor: Actor,
+        offering_id: int,
+        spec: MarkSpec,
+        *,
+        source: str = "entered",
+        reason: str = ""
+    ) -> None:
         """Persist one validated mark with previous numeric value in audit."""
         key, previous = self.repository.teaching.put(
             "mark",
-            {"value": spec.value, "response": spec.response},
+            {"value": spec.value, "response": spec.response, "source": source},
             {"enrollment_id": spec.enrollment_id, "question_id": spec.question_id},
         )
         self.audit(
             actor,
             offering_id,
-            AuditChange("mark", key, "value", previous["value"] if previous else None, spec.value),
+            AuditChange(
+                "mark", key, "value", previous["value"] if previous else None, spec.value, reason
+            ),
+        )
+        self.audit(
+            actor,
+            offering_id,
+            AuditChange(
+                "mark", key, "source", previous["source"] if previous else "entered", source, reason
+            ),
         )
 
     def save_marks(

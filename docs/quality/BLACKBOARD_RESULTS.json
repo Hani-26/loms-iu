@@ -1,0 +1,145 @@
+{
+  "baseline_commit": "90d41d25c5e85c5ddc206919fb9489cc552a7b49",
+  "feature_amendment": "CR-BB-20261122",
+  "analyzer": "Unmodified OODM CLI 2.0.1; same source collection/configuration",
+  "overall_before": 92,
+  "overall_after": 92,
+  "class_count_before": 108,
+  "class_count_after": 110,
+  "metric_comparison": [
+    {
+      "metric": "Coupling Between Objects (CBO)",
+      "before": 3.685185185185185,
+      "after": 3.6545454545454548
+    },
+    {
+      "metric": "Lack of Cohesion in Methods (LCOM)",
+      "before": 0.9444444444444444,
+      "after": 0.9363636363636364
+    },
+    {
+      "metric": "Reuse Index",
+      "before": 53.90274042950514,
+      "after": 54.90805715316429
+    },
+    {
+      "metric": "Maintainability Index (MI)",
+      "before": 41.88166063087254,
+      "after": 41.815375863882885
+    },
+    {
+      "metric": "Cyclomatic Complexity (CC)",
+      "before": 4.994991652754591,
+      "after": 4.964723926380368
+    },
+    {
+      "metric": "Defect Density",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "metric": "Depth of Inheritance Tree (DIT)",
+      "before": 0.7870370370370371,
+      "after": 0.7909090909090909
+    },
+    {
+      "metric": "Number of Children (NOC)",
+      "before": 0.3611111111111111,
+      "after": 0.36363636363636365
+    },
+    {
+      "metric": "Polymorphism Factor (PF)",
+      "before": 0.145,
+      "after": 0.13551401869158877
+    },
+    {
+      "metric": "Structural Traceability (%)",
+      "before": 95.52715654952077,
+      "after": 95.61128526645768
+    },
+    {
+      "metric": "Behavioral Fidelity (%)",
+      "before": 100,
+      "after": 100
+    },
+    {
+      "metric": "Use Case Coverage (%)",
+      "before": 90.9090909090909,
+      "after": 91.11111111111111
+    },
+    {
+      "metric": "Architectural Compliance (1-10)",
+      "before": 10,
+      "after": 10
+    },
+    {
+      "metric": "Security Issues Count (high)",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "metric": "Test Coverage (%)",
+      "before": 95.88700564971751,
+      "after": 95.92827004219409
+    },
+    {
+      "metric": "Style / Readability Score",
+      "before": 9.046233925290876,
+      "after": 9.056140857266561
+    }
+  ],
+  "coverage": {
+    "line_rate": 0.9593,
+    "branch_rate": 0.8532
+  },
+  "tests": {
+    "postgresql_passed": 298,
+    "sqlite_passed": 288,
+    "sqlite_postgresql_only_skipped": 10,
+    "professor_workspace_exclusion": "unchanged; tests/test_diagrams.py excluded"
+  },
+  "performance": {
+    "sections": 30,
+    "students": 2000,
+    "questions": 180,
+    "marks": 12000,
+    "database": "postgresql",
+    "seconds": [
+      0.47835160000249743,
+      0.5017065999854822,
+      0.9224952000076883
+    ],
+    "query_counts": [
+      19,
+      19,
+      19
+    ],
+    "budget_seconds": 10,
+    "scope": "Django test-client complete HTTP render; excludes network/browser paint"
+  },
+  "concurrent_instrumented": {
+    "maximum_report_seconds": 4.957348199997796
+  },
+  "source_file_acceptance": {
+    "university_roster_students": 30,
+    "blackboard_students": 30,
+    "blackboard_nonstudent_rows_omitted": 1,
+    "assessment_score_cells_imported": 53,
+    "cross_file_id_overlap": 0,
+    "mismatched_roster_rejected": true,
+    "confirmation_and_stale_rejection_passed": true,
+    "database": "isolated pytest database; no live changes"
+  },
+  "limits": [
+    "Estimates are derived from overall scores, not independent CLO measurements.",
+    "Question marks round half-up to two decimal places.",
+    "MI changes slightly; this is not a claim that every quality metric improved.",
+    "CBO remains above three; this feature does not claim to meet that earlier optimization target.",
+    "Native class averages now include two real feature classes: OverallScore and ProportionalService."
+  ],
+  "preserved": [
+    "Original export golden fixtures and translation pair hashes",
+    "Original 44 baseline use cases; one explicit extension added",
+    "Existing service permissions, transactions, report locking and grade overrides"
+  ]
+}

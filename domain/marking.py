@@ -34,6 +34,6 @@ def exam_total(learner: Learner, items: tuple[Item, ...]) -> Decimal:
 def mcq_rekey_specs(group: Group, item: Item) -> Iterator[MarkSpec]:
     """Recalculate existing responses after an MCQ key or maximum changes."""
     for student in group.learners:
-        if item.id in student.marks:
+        if item.id in student.marks and item.id not in student.estimated_marks:
             response = student.responses[item.id]
             yield MarkSpec(student.id, item.id, auto_mark(item, response), response)

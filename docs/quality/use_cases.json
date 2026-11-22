@@ -204,6 +204,18 @@
       {
         "path": "tests/test_roster_preview.py",
         "symbol": "test_preview_http_confirm_and_tampering"
+      },
+      {
+        "path": "tests/test_source_imports.py",
+        "symbol": "test_real_biff_roster_format_anonymized"
+      },
+      {
+        "path": "tests/test_source_imports.py",
+        "symbol": "test_university_roster_atomic_import_and_repeat"
+      },
+      {
+        "path": "tests/test_source_imports.py",
+        "symbol": "test_blackboard_identity_import_preserves_existing_withdrawal"
       }
     ],
     "status": "tested",
@@ -766,6 +778,14 @@
       {
         "path": "tests/test_blackboard.py",
         "symbol": "test_blackboard_upload_map_confirm_http"
+      },
+      {
+        "path": "tests/test_source_imports.py",
+        "symbol": "test_blackboard_total_requires_explicit_maximum_and_mapping"
+      },
+      {
+        "path": "tests/test_source_imports.py",
+        "symbol": "test_blackboard_estimate_http_requires_consent"
       }
     ],
     "status": "tested",

@@ -14,6 +14,7 @@ from presentation import subject_views
 from presentation import review_views
 from presentation import trash_views
 from presentation.blackboard import blackboard_import
+from presentation.proportional import proportional_marks
 from presentation.assignments import assignments
 from presentation.accounts import manage_accounts, edit_account
 from presentation import diagrams
@@ -32,6 +33,11 @@ def healthcheck(request):
 
 
 urlpatterns = [
+    path(
+        "courses/<int:offering_id>/sections/<int:section_id>/students/<int:enrollment_id>/proportional-marks/",
+        proportional_marks,
+        name="proportional_marks",
+    ),
     path(
         "courses/<int:offering_id>/sections/<int:section_id>/students/<int:enrollment_id>/status/",
         section_views.student_status,

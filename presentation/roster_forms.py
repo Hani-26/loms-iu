@@ -9,7 +9,8 @@ class RosterForm(ArabicForm):
     """NFR10 strict uploaded roster file."""
 
     file = forms.FileField(
-        label="قائمة الطلاب CSV أو XLSX", widget=forms.FileInput(attrs={"accept": ".csv,.xlsx"})
+        label="قائمة الطلاب CSV أو XLS أو XLSX",
+        widget=forms.FileInput(attrs={"accept": ".csv,.xls,.xlsx,.tsv,.txt"}),
     )
 
 

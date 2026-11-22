@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<a class="breadcrumb-link" href="{% url 'section' snapshot.id group.id %}#marks">{% ui 'الشعبة' %} {{ group.number }}</a>
+<h1 class="h3 my-3">{% ui 'توزيع الدرجة الإجمالية على الأسئلة' %}</h1>
+<p>{{ student.name }} · <bdi>{{ student.number }}</bdi></p>
+<div class="alert alert-warning">{% ui 'هذه درجات تقديرية مشتقة من الإجمالي وليست قياساً مستقلاً لكل مخرج. مثلاً 60 من 100 تمنح كل سؤال 60% من درجته القصوى. تقرب درجة كل سؤال إلى منزلتين عشريتين. تستبدل القيم والإجابات السابقة بعد التأكيد فقط.' %}</div>
+{% if import_error %}<div class="alert alert-danger" role="alert">{{ import_error }}</div>{% endif %}
+<form method="post" class="card p-4 mb-4">{% csrf_token %}{{ form.as_p }}
+<button class="btn btn-primary">{% ui 'معاينة التغييرات' %}</button></form>
+{% if token %}<section class="card p-4">
+<h2 class="h4">{% ui 'معاينة الدرجات التقديرية' %}</h2>
+<div class="table-responsive"><table class="table"><thead><tr>
+<th>{% ui 'التقييم' %}</th><th>{% ui 'السؤال' %}</th><th>{% ui 'السابق' %}</th><th>{% ui 'الدرجة الجديدة' %}</th><th>{% ui 'الدرجة القصوى' %}</th>
+</tr></thead><tbody>{% for row in preview.changes %}<tr><td>{{ row.assessment }}</td><td>{{ row.question }}</td><td>{{ row.old|default_if_none:'—' }}</td><td>{{ row.value }}</td><td>{{ row.maximum }}</td></tr>{% endfor %}</tbody></table></div>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="preview" value="{{ token }}">
+<button class="btn btn-primary">{% ui 'تأكيد توزيع الدرجات التقديرية' %}</button>
+<a class="btn btn-outline-secondary" href="{% url 'section' snapshot.id group.id %}">{% ui 'إلغاء' %}</a></form></section>{% endif %}
+{% endblock %}

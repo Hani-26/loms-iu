@@ -176,3 +176,10 @@ are preserved. Added database-free store and constructor-documentation regressio
 Native LCOM improves 1.06 to 0.94; both adapters 6 to 0; class count unchanged.
 Average CC remains 4.99. 265 PostgreSQL tests pass, with updated API/class diagrams.
 No database migration or product feature was added.
+
+
+## 2026-11-22 — University/Blackboard source files and explicit proportional estimates
+
+Added read-only BIFF XLS and Blackboard UTF-16 text-XLS import support. University Arabic roster statuses map explicitly; Blackboard identity imports preserve existing statuses. Grades match student IDs and reject mismatched/duplicate identities atomically. Assessment-total mappings require a source maximum, explicit consent and preview/confirmation.
+
+Added an instructor action to distribute an overall score across all questions or one assessment. Each mark uses Decimal half-up rounding, retains estimated provenance and a source-ratio audit, and follows existing CLO/grade/workflow rules. MCQ estimates do not fabricate responses. Existing Word/PDF/Excel layout fixtures remain unchanged. Updated bilingual guidance, requirements/assumptions, use-case traceability and generated diagrams.

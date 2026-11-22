@@ -379,3 +379,18 @@ are internal design choices supporting existing requirements, not product fields
 or new SRS requirements. The API/UML generator now includes keyword-only parameters
 in its existing typed operation representation, so the injected stores appear in
 the class diagram and module reference.
+
+
+## DESIGN DECISION — Blackboard source adapters and proportional estimates, 2026-11-22
+
+CR-BB-20261122 is a user-requested extension to roster/mark entry (FR8–15), not an original SRS requirement. `legacy_tables.py` detects genuine BIFF versus text XLS and uses pinned xlrd 2.0.2 for read-only BIFF extraction. `source_rosters.py` recognizes explicit source headers and status labels; existing identity conflict checks and atomic roster confirmation remain shared. No new role, account provisioning, Blackboard login or network connector is introduced.
+
+Pure `proportional_marks.py` validates an OverallScore command and builds question marks with local Decimal precision 50 and explicit half-up rounding. `assessment_columns.py` validates source mappings, duplicate destinations, assessment/question overlap and complete estimate plans. The original CLO aggregation, grade denominators and exclusion rules are unchanged.
+
+Application services authorize assigned instructors and hold the existing offering write lock during preview validation and confirmation. Signed previews expire after 30 minutes and are bound to user/course/section (and student for manual distribution). Confirmation recomputes or validates the planned changes against the current snapshot, then persists marks, provenance audits, automatic grades and invalidated sign-offs atomically. Explicit letter-grade overrides survive automatic recalculation.
+
+`Mark.source` is a required provenance field for the requested estimation method. Its migration defaults existing marks to entered and constrains values to entered/overall. Detached Learner snapshots carry estimated question IDs, adding no queries to the prefetched graph. The UI labels estimates and keeps an untouched blank estimated-MCQ response from becoming a zero on an unrelated save. Actual MCQ responses continue using the existing answer-key calculation. Re-keying ignores estimates because they contain no observed answer. Word/PDF/Excel formats remain unchanged.
+
+Trade-offs: two-decimal question storage can introduce small proportional rounding differences; estimates are not independent CLO evidence. The instructor must explicitly review replacements, including MCQ responses. Files remain bounded, source identity/name conflicts remain rejected, and the source workbooks are never edited. The committed BIFF regression fixture replaces all student identities/contact values with synthetic data; real-file acceptance ran only in a disposable test database.
+
+Quality evidence preserves the unmodified OODM tool, source scope, original 44 baseline use cases and professor-workspace exclusion. The newly requested distribution action is an additional validated use case. Translation regression checks retain the original pair hashes and verify every baseline key/value while allowing authorized new UI messages. Neither the original translation hashes nor export golden fixtures were regenerated.

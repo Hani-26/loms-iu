@@ -66,6 +66,7 @@ def learner_record(enrollment: m.Enrollment) -> dict:
         "grade_override": enrollment.grade_override,
         "marks": {x.question_id: x.value for x in marks},
         "responses": {x.question_id: x.response for x in marks},
+        "estimated_marks": tuple(sorted(x.question_id for x in marks if x.source == "overall")),
     }
 
 

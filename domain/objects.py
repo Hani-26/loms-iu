@@ -79,6 +79,7 @@ class Learner:
     marks: dict[int, Decimal] = field(default_factory=dict)
     responses: dict[int, str] = field(default_factory=dict)
     grade_override: bool = False
+    estimated_marks: tuple[int, ...] = ()
 
     def has_marks_for(self, items: tuple[Item, ...]) -> bool:
         """Distinguish an explicit zero from a missing configured question mark."""
@@ -230,6 +231,16 @@ class GradeUpdate:
     learner: Learner
     letter_grade: str
     override: bool
+
+
+@dataclass(frozen=True)
+class OverallScore:
+    """Explicit request to estimate question marks from a student's overall score."""
+
+    enrollment_id: int
+    earned: Decimal
+    maximum: Decimal
+    assessment_id: int | None = None
 
 
 @dataclass(frozen=True)

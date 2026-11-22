@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Distribute overall score across questions",
+    "sources": [
+      {
+        "path": "services/proportional.py",
+        "symbol": "ProportionalService.preview",
+        "kind": "python"
+      },
+      {
+        "path": "services/proportional.py",
+        "symbol": "ProportionalService.confirm",
+        "kind": "python"
+      }
+    ],
+    "tests": [
+      {
+        "path": "tests/test_proportional.py",
+        "symbol": "test_proportional_preview_confirm_and_provenance"
+      },
+      {
+        "path": "tests/test_proportional.py",
+        "symbol": "test_three_clos_receive_sixty_percent_without_double_counting"
+      }
+    ],
+    "status": "tested",
+    "oodm_symbol": "ProportionalService.preview"
+  }
+]

@@ -42,3 +42,4 @@ Review changes since reopening | ReportService.changes_since_reopen
 Add student manually | ImportService.add_student
 Edit enrollment status | ImportService.change_status
 Review conflicting edits | section_conflict
+Distribute overall score across questions | ProportionalService.preview

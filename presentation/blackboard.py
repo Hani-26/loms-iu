@@ -15,6 +15,12 @@ from services.marks_import import FILE_LIMIT
 from services.reports import ReportService
 from .i18n import ui_text
 from .http_errors import handled
+from .blackboard_forms import (
+    column_form,
+    mapping_values,
+    maximum_values,
+    require_estimate_agreement,
+)
 
 SALT = "blackboard-column-import"
 
@@ -26,31 +32,6 @@ def source_rows(request, scope: list, action: str) -> tuple:
     return cached_source(request, scope)
 
 
-def column_form(rows: list[list[str]], group, post) -> forms.Form:
-    """Build the existing student-column and manual-question mapping fields."""
-    columns = [(str(index), f"{index + 1} · {label}") for index, label in enumerate(rows[0])]
-    mapping_form = forms.Form(post)
-    mapping_form.fields["student_column"] = forms.TypedChoiceField(
-        label=ui_text("عمود رقم الطالب"), choices=columns, coerce=int
-    )
-    targets = [("", ui_text("تجاهل العمود")), ("grade", ui_text("التقدير النهائي"))]
-    targets += [
-        (
-            str(question.id),
-            f"{question.assessment_id} · {question.number} / {question.max_mark}",
-        )
-        for question in group.items
-        if not question.answer_key
-    ]
-    for index, label in enumerate(rows[0]):
-        mapping_form.fields[f"column_{index}"] = forms.ChoiceField(
-            label=label, choices=targets, required=False
-        )
-    for field in mapping_form.fields.values():
-        field.widget.attrs["class"] = "form-select"
-    return mapping_form
-
-
 @login_required
 @handled
 def blackboard_import(request, offering_id, section_id):
@@ -59,7 +40,6 @@ def blackboard_import(request, offering_id, section_id):
     data = ReportService().section(*scope)
     require_role(data["actor"], Role.INSTRUCTOR)
     editable(data["snapshot"])
-    service = BlackboardImportService()
     error, source_token, preview_token = "", "", ""
     mapping_form, sample, preview = None, None, None
     if request.method == "POST":
@@ -110,13 +90,16 @@ def preview_mapping(source: tuple, mapping_form: forms.Form, scope: list) -> tup
     service = BlackboardImportService()
     preview_token = ""
     values = mapping_form.cleaned_data
+    mapping = mapping_values(values, len(rows[0]))
+    require_estimate_agreement(mapping, values["allow_estimates"])
     preview = service.preview_columns(
         *scope,
         rows,
         values["student_column"],
-        {index: values[f"column_{index}"] for index in range(len(rows[0]))},
+        mapping,
+        maximum_values(values, len(rows[0])),
     )
-    if preview["marks"] or preview["grades"]:
+    if any((preview["marks"], preview["grades"], preview["estimates"])):
         preview_token = signing.dumps(
             {"scope": scope, "preview": preview, "key": key}, salt=SALT, compress=True
         )

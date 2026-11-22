@@ -114,3 +114,26 @@ Assigned instructors can open their section and use Add student / إضافة ط�
 - اختر «تعديل حالة الطالب» بجوار الطالب، ثم حدد الحالة واحفظ. تحفظ الدرجات، ويعاد حساب النتائج وتحتاج الشعبة إلى مراجعة تقديمها.
 - قبل إزالة دور المدرس أو المنسق أو تعطيل حساب له عمل غير معتمد، أعد تعيين مقرراته من الروابط المعروضة. المقرر المقدم للاعتماد يحتاج إكمال مسار المراجعة قبل تعديل التعيين.
 - الشعبة الفارغة تقود إلى إضافة الطالب مباشرة، مع بقاء خيار استيراد القائمة.
+
+
+## Blackboard/university files and overall-score estimates (2026-11-22)
+
+### Instructor — English
+
+1. Open your section. Under Import student roster, upload the original university XLS or the Blackboard grade export. Review the names/IDs/statuses and confirm. Existing statuses survive a Blackboard identity import; new Blackboard students default to active. Use the correct course/section and verify this default before entering grades.
+2. Add assessments and questions, their maxima, and CLO links. Then choose Import Blackboard grades. Upload the original XLS, CSV, TSV or XLSX. The student-ID selector suggests the Blackboard Student ID column. Match IDs to the section roster; unknown or duplicate IDs stop the import.
+3. For each score column choose a manual question, final letter grade, Ignore, or Estimate questions from assessment total. For a total, review the source maximum (for example 22), explicitly agree to estimation, preview every replacement, then confirm. A blank cell retains its mark. A total and its own question cannot be imported together.
+4. To enter an overall score manually, choose Distribute overall score across questions beside a student. Enter 60 out of 100, select all questions or one assessment, preview and confirm. Each selected question receives 60% of its own maximum, rounded half-up to two decimals. The normal section/course CLO calculation then runs.
+5. Estimated cells are labeled Overall-score estimate. They contain no invented MCQ answer. A blank estimated MCQ response preserves the estimate during other saves; entering an observed response marks that question normally. Actual question imports replace estimates even when the numeric value matches. Final letter-grade overrides remain under instructor control.
+
+Coordinators, heads, reviewers and administrators keep their existing permissions; distribution/import is available to assigned instructor identities, including dual instructor/coordinator accounts. Report approval continues to lock marks. These are file uploads; no Blackboard credentials are requested.
+
+### المدرس — العربية
+
+1. افتح الشعبة، ثم ارفع ملف الجامعة XLS أو ملف Blackboard الأصلي من «استيراد قائمة الطلاب». راجع الأسماء والأرقام والحالات ثم أكد. ملف Blackboard لا يغير الحالات المحفوظة، والطالب الجديد فيه يسجل كمنتظم؛ راجع الحالة قبل إدخال درجاته.
+2. أضف التقييمات والأسئلة ودرجاتها القصوى وروابط مخرجات التعلم. افتح «استيراد درجات Blackboard»، ثم اختر الملف وعمود «معرف الطالب». يجب تطابق الأرقام مع قائمة الشعبة. الأرقام غير المسجلة أو المكررة تمنع الحفظ.
+3. اربط كل عمود بسؤال يدوي أو تقدير حرفي أو اختر تجاهله. يمكنك اختيار «توزيع إجمالي التقييم تقديرياً» وتحديد الدرجة القصوى الأصلية مثل 22. وافق صراحة على التقدير وراجع التغييرات ثم أكد. الخلايا الفارغة تحتفظ بقيمها ولا يجوز ربط إجمالي تقييم وأحد أسئلته معاً.
+4. لإدخال إجمالي طالب يدوياً اختر «توزيع الدرجة الإجمالية على الأسئلة» بجوار اسمه. أدخل مثلاً 60 من 100، واختر جميع الأسئلة أو تقييماً محدداً، ثم عاين وأكد. يحصل كل سؤال على 60% من درجته القصوى مع التقريب إلى منزلتين، ثم تحسب المخرجات وفق القواعد المعتادة.
+5. تظهر علامة «تقدير من الدرجة الإجمالية» على الخلايا الناتجة. لا ينشئ النظام إجابات اختيار متعدد وهمية؛ ترك إجابة تقديرية فارغة يحفظ التقدير عند تعديل أسئلة أخرى، وإدخال الإجابة الفعلية يصحح السؤال بالطريقة المعتادة. استيراد درجة السؤال الفعلية يستبدل التقدير. تبقى التقديرات الحرفية المعدلة يدوياً محفوظة.
+
+تبقى صلاحيات الأدوار وقفل التقرير المعتمد كما هي. هذه العملية استيراد ملفات ولا تتطلب كلمة مرور Blackboard.

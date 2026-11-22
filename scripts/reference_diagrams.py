@@ -160,7 +160,7 @@ def class_diagram(domain_classes: list[ast.ClassDef]) -> Iterator[str]:
     yield from repository_relations()
     yield 'package "Pure validation and grade commands" {'
     for node in domain_classes:
-        if node.name in {"MarkImportPlan", "SubmissionIssue", "GradeUpdate"}:
+        if node.name in {"MarkImportPlan", "SubmissionIssue", "GradeUpdate", "OverallScore"}:
             yield from class_lines(node)
     yield "}"
     yield 'package "Enumerations (domain.objects)" {'

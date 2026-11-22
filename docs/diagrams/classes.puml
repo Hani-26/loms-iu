@@ -94,6 +94,7 @@ class Mark {
   +question: Question
   +value: Decimal
   +response: str
+  +source: str
 }
 class Report {
   +id: int
@@ -202,8 +203,9 @@ class BaseService {
   +group(snapshot: Snapshot, section_id: int): Group
 }
 class BlackboardImportService {
-  +preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any): Any
+  +preview_columns(user_id: Any, offering_id: Any, section_id: Any, rows: Any, student_column: Any, mapping: Any, maxima: Any): Any
   +confirm_columns(user_id: Any, offering_id: Any, section_id: Any, preview: Any): Any
+  -_apply_estimates(actor: Any, scope: tuple[int, int], estimates: list[dict]): None
   -_apply_import_marks(actor: Any, scope: tuple[int, int], marks: list[dict]): None
 }
 MarksImportService <|-- BlackboardImportService
@@ -292,6 +294,11 @@ class PilotService {
   +program_map(user_id: int): list[dict]
 }
 ReportService <|-- PilotService
+class ProportionalService {
+  +preview(user_id: int, offering_id: int, section_id: int, score: OverallScore): dict
+  +confirm(user_id: int, offering_id: int, section_id: int, preview: dict): None
+}
+TeachingService <|-- ProportionalService
 class ProvisionService {
   +create_user(username: str, role: str | tuple[str, ...], password: str, full_name: str): int
   +create_offering(values: dict, assignments: dict[str, str]): int
@@ -332,7 +339,7 @@ BaseService <|-- SubjectService
 class TeachingService {
   +add_assessment(user_id: int, offering_id: int, section_id: int, kind: str): int
   +save_question(user_id: int, offering_id: int, section_id: int, spec: QuestionSpec): int
-  -_save_mark(actor: Actor, offering_id: int, spec: MarkSpec): None
+  -_save_mark(actor: Actor, offering_id: int, spec: MarkSpec, source: str, reason: str): None
   +save_marks(user_id: int, offering_id: int, section_id: int, marks: tuple[MarkSpec, ...], expected_revision: str | None): None
   +save_grades(user_id: int, offering_id: int, section_id: int, grades: dict[int, str], expected_revision: str | None): None
   -_apply_grade(actor: Actor, offering_id: int, change: GradeUpdate): None
@@ -537,6 +544,12 @@ class GradeUpdate {
   +learner: Learner
   +letter_grade: str
   +override: bool
+}
+class OverallScore {
+  +enrollment_id: int
+  +earned: Decimal
+  +maximum: Decimal
+  +assessment_id: int | None
 }
 class MarkImportPlan {
   -_students: dict[str, Learner]

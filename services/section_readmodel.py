@@ -54,6 +54,7 @@ def student_row(learner, group: Group, assessment_items: dict) -> dict:
                 "question": q,
                 "value": learner.marks.get(q.id),
                 "response": learner.responses.get(q.id, ""),
+                "estimated": q.id in learner.estimated_marks,
             }
             for q in group.items
         ],

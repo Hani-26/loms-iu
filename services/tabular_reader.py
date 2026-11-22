@@ -69,7 +69,15 @@ def normalized_table(rows: list[list[str]]) -> list[list[str]]:
     return cleaned
 
 
-READERS = {".csv": text_rows, ".tsv": text_rows, ".txt": text_rows, ".xlsx": excel_rows}
+from .legacy_tables import xls_rows
+
+READERS = {
+    ".csv": text_rows,
+    ".tsv": text_rows,
+    ".txt": text_rows,
+    ".xlsx": excel_rows,
+    ".xls": xls_rows,
+}
 
 
 def read_export(filename: str, content: bytes) -> list[list[str]]:

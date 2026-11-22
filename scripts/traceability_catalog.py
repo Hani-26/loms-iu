@@ -49,6 +49,10 @@ def validated_cases() -> list[dict]:
     baseline = baseline_labels()
     if [row["name"] for row in cases] != baseline or len(set(baseline)) != 44:
         raise ValueError("Keep all 44 baseline use-case labels, in their original order.")
-    for case in cases:
+    extensions = json.loads((QUALITY / "use_cases_extensions.json").read_text(encoding="utf-8"))
+    combined = cases + extensions
+    if len({case["name"] for case in combined}) != len(combined):
+        raise ValueError("Duplicate baseline or extension use-case label.")
+    for case in combined:
         validate_case_references(case)
-    return cases
+    return combined

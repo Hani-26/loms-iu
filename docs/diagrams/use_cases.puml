@@ -76,6 +76,7 @@ rectangle "LOMS" {
     usecase "Add student manually" as ManualStudent
     usecase "Edit enrollment status" as StudentStatus
     usecase "Review conflicting edits" as Conflicts
+    usecase "Distribute overall score\nacross questions" as Proportional
 }
 Subject <-- A
 C --> Category
@@ -171,4 +172,7 @@ A --> ManualStudent
 I --> StudentStatus
 A --> StudentStatus
 Conflicts ..> Marks : <<extend>>\n[newer saved data]
+I --> Proportional
+Proportional ..> Marks : <<extend>>\n[overall score selected]
+Proportional ..> Compute : <<include>>
 @enduml

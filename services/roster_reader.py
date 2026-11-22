@@ -34,6 +34,10 @@ def _file_rows(filename: str, content: bytes) -> Iterator[Sequence[object]]:
             yield from csv.reader(StringIO(content.decode("utf-8-sig")), strict=True)
         elif suffix == ".xlsx":
             yield from _worksheet_rows(content)
+        elif suffix in {".xls", ".tsv", ".txt"}:
+            from .tabular_reader import read_export
+
+            yield from read_export(filename, content)
         else:
             raise ValueError("اختر ملف CSV أو XLSX")
     except (

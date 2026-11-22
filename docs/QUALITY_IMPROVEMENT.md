@@ -418,3 +418,36 @@ Overall native mapped score improves **90 → 92/100**. Native MI is
 **41.9**; this pass does not claim to
 resolve the remaining maintainability issues. Full native rows, before/after
 method-field sets and verification evidence are in `quality/COHESION_RESULTS.json`.
+
+
+## 2026-11-22 — Blackboard/university formats and explicit estimates
+
+User amendment CR-BB-20261122 adds direct reading of university BIFF XLS and
+Blackboard UTF-16 text XLS. Actual supplied files passed an isolated end-to-end
+acceptance run: 30 university identities, 30 Blackboard identities, one non-student
+row omitted, and 53 populated assessment scores imported. The files contain
+nonmatching cohorts, which are rejected when combined. No real student identities
+or contact values were committed; the BIFF regression fixture is anonymized.
+
+Overall scores can explicitly generate proportional question marks. Each estimate
+retains its source and ratio audit; actual question imports can replace estimates,
+and source-only changes also invalidate older actual-import previews. Assigned
+instructor permissions, approval locks, full-batch atomicity and letter-grade
+overrides are preserved. Existing export golden fingerprints passed unchanged.
+
+**298 PostgreSQL tests passed; 288 SQLite tests passed with 10 PostgreSQL-only
+skips.** Line coverage is **95.93%**. Native mapped health remains **92/100**.
+After the normal static build, CBO is **3.65** (previous 3.69), LCOM **0.94**,
+average CC **4.96** (previous 4.99), and MI **41.8** (previous 41.9).
+The small MI reduction is disclosed; it is not rounded into an improvement.
+Class count is 110 rather than 108 because OverallScore and ProportionalService
+implement the requested feature. These averages therefore compare expanded code,
+not an identical class/function set. CBO below three remains unachieved.
+
+The initial feature draft raised average CC above five; form factories, mapping
+validation and shared preview serializers were separated by responsibility before
+release. No analyzer rule, source exclusion, threshold or export golden changed.
+The original 44 use-case labels remain frozen; the new distribution action is an
+additional tested mapping. Translation checks preserve the original pair hashes
+and every original key/value while allowing new requested interface messages.
+See `quality/BLACKBOARD_RESULTS.json` for raw values, performance and limitations.

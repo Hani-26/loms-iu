@@ -241,4 +241,7 @@ def parsed_marks(post) -> list[MarkSpec]:
             _, enrollment_id, question_id = key.split("_")
             # Blank means unanswered; explicit zero is saved for MCQ.
             marks.append(MarkSpec(int(enrollment_id), int(question_id), response=value))
+        elif key.startswith("estimated_response_") and value.strip():
+            _, _, enrollment_id, question_id = key.split("_")
+            marks.append(MarkSpec(int(enrollment_id), int(question_id), response=value))
     return marks

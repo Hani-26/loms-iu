@@ -35,7 +35,11 @@ def mark_change(student: Learner, item: Item, entry: str, line: int) -> dict | N
             f"(maximum {item.max_mark})."
         ) from exc
     old = student.marks.get(item.id)
-    if old == value and student.responses.get(item.id, "") == response:
+    if (
+        old == value
+        and student.responses.get(item.id, "") == response
+        and item.id not in student.estimated_marks
+    ):
         return None
     return mark_preview(student, item, (value, response, old))
 
@@ -119,6 +123,7 @@ def mark_preview(student: Learner, item: Item, values: tuple) -> dict:
         "response": response,
         "old": None if old is None else str(old),
         "old_response": student.responses.get(item.id, ""),
+        "old_source": "overall" if item.id in student.estimated_marks else "entered",
         "maximum": str(item.max_mark),
         "question_version": sha256(item.answer_key.encode()).hexdigest(),
     }

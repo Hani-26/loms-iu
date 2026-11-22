@@ -71,3 +71,19 @@ a target **below 5 for the native OODM average**, as stated in the initial progr
 update. This is a user-requested quality target and DESIGN DECISION, not a new SRS
 requirement. The maximum and remaining high-complexity functions are reported
 separately; an average below five does not mean every function is below five.
+
+
+## User amendment CR-BB-20261122 — Source exports and overall-score estimates
+
+These are explicitly requested additions, not requirements invented from the SRS.
+
+- The supplied university roster is BIFF XLS, with course metadata before the Arabic headers. Identify the header by its column names, not a fixed row number. Read student number/name/status only; contact fields are not imported.
+- The supplied Blackboard XLS is actually BOM-marked UTF-16 TSV. Dispatch by content. Arabic and English Blackboard identity headers are supported. Match by Student ID only, preserving text and leading zeroes; do not infer identity from username, names or row order.
+- The supplied files have no overlapping populated IDs. Treat them as separate cohorts. A grade import into the wrong roster is rejected atomically. The Blackboard file can itself supply the matching names/IDs through roster import.
+- Blackboard availability and last-access fields are not academic enrollment statuses. Preserve an existing student's status when the source lacks status; new Blackboard identities default to active. A university status, when supplied, remains authoritative. Unknown status labels are rejected.
+- Recognizable Blackboard rows without both a student ID and score cells are non-student rows. Omit them and show their count in the grade preview. A score-bearing row without an ID is rejected.
+- The user explicitly chose proportional question marks: earned/source maximum multiplies each selected question maximum, rounded half-up to two decimals. The scope is all section questions, or an explicitly chosen assessment. Each question remains counted once in totals and fully for every linked CLO. Very small question maxima can cause rounding differences from the requested percentage.
+- Aggregate grades do not independently measure each CLO. Persist Mark.source=overall, show estimate labels, and audit the source ratio and previous values. MCQ estimates contain no fabricated response and are not re-marked when the answer key changes. Entering a real response or importing an actual question mark replaces the estimate source.
+- A direct numeric MCQ score remains prohibited in ordinary Blackboard question mapping. Explicit assessment-total estimation is a separate instructor choice, requiring agreement and preview/confirmation.
+- Empty source score cells preserve stored marks. An assessment-total destination cannot overlap one of its individual-question destinations. Source maxima are read from header text when available and remain visible/editable; never infer maxima from the highest student score.
+- Ordinary formula-free XLSX rules remain unchanged. The BIFF reader imports cached literal/cell results and does not execute spreadsheet formulas, macros, or external links. This supports the supplied XLS format; it is not a spreadsheet recalculation engine.

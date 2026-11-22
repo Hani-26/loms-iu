@@ -231,11 +231,19 @@ class Mark(models.Model):
     question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="marks")
     value = models.DecimalField(max_digits=8, decimal_places=2)
     response = models.CharField(max_length=100, blank=True)
+    source = models.CharField(
+        max_length=12,
+        default="entered",
+        choices=(("entered", "Entered"), ("overall", "Overall estimate")),
+    )
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["enrollment", "question"], name="mark_identity"),
             models.CheckConstraint(condition=Q(value__gte=0), name="nonnegative_mark"),
+            models.CheckConstraint(
+                condition=Q(source__in=("entered", "overall")), name="valid_mark_source"
+            ),
         ]
 
 

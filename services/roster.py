@@ -16,8 +16,9 @@ class ImportService(BaseService):
     ) -> dict:
         """Validate the entire upload and prepare changes without writing records."""
         with self.writing(user_id, offering_id, (Role.INSTRUCTOR,), section_id) as (_, snapshot):
-            rows = [asdict(row) for row in parse_roster(filename, content)]
-            return self._preview(self.group(snapshot, section_id), rows)
+            group = self.group(snapshot, section_id)
+            rows = parse_for_group(group, filename, content)
+            return self._preview(group, rows)
 
     def _preview(self, group, rows: list[dict]) -> dict:
         """Compare uploaded identities with the current section and shared roster."""
@@ -77,7 +78,7 @@ class ImportService(BaseService):
             snapshot,
         ):
             group = self.group(snapshot, section_id)
-            rows = [asdict(row) for row in parse_roster(filename, content)]
+            rows = parse_for_group(group, filename, content)
             self._apply_changes(actor, offering_id, group, self._preview(group, rows)["changes"])
             return len(rows)
 
@@ -123,6 +124,16 @@ class ImportService(BaseService):
             )
             self.update_automatic_grades(actor, offering_id, section_id)
             self.changed(offering_id, section_id)
+
+
+def parse_for_group(group: Group, filename: str, content: bytes) -> list[dict]:
+    """Preserve existing statuses when Blackboard supplies identities without status data."""
+    return [
+        asdict(row)
+        for row in parse_roster(
+            filename, content, current_statuses={s.number: s.status for s in group.learners}
+        )
+    ]
 
 
 def roster_changes(group: Group, rows: list[dict]) -> list[dict]:
